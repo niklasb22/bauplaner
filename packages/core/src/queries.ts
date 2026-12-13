@@ -1,8 +1,25 @@
 import { z } from "zod";
-import { describeEvent } from "./describe.ts";
-import { upcastEvent } from "./events.ts";
-import { defineQuery, type Query } from "./registry.ts";
-import { applyEvent, initialState, PROJECT_STREAM } from "./state.ts";
+import { contactRef, positionRef } from "./commands/shared.ts";
+import { type Area, describeEvent, eventAreas } from "./describe.ts";
+import { type PositionStatus, upcastEvent } from "./events.ts";
+import { defineQuery, type Query, type QueryContext } from "./registry.ts";
+import {
+  applyEvent,
+  type Contact,
+  initialState,
+  type Position,
+  PROJECT_STREAM,
+  type State,
+} from "./state.ts";
+import {
+  childrenOf,
+  isHidden,
+  positionPath,
+  resolveContact,
+  resolvePosition,
+  rollup,
+  subtreeIds,
+} from "./tree.ts";
 
 export interface ProjectOverview {
   name: string;
@@ -16,15 +33,137 @@ export interface TimelineEntry {
   seq: number;
   zeitpunkt: string;
   quelle: string;
+  bereich: Area;
   text: string;
 }
+
+export interface PositionNode {
+  id: string;
+  name: string;
+  pfad: string;
+  uebergeordnetId: string | null;
+  status: PositionStatus;
+  fortschritt: number;
+  dauerTage: number | null;
+  /** Fortschritt und Dauer stammen aus den Unterpositionen. */
+  berechnet: boolean;
+  kontakt: { id: string; name: string } | null;
+  eigenleistung: boolean;
+  /** Selbst oder über eine übergeordnete Position archiviert. */
+  archiviert: boolean;
+  version: number;
+  kinder: PositionNode[];
+}
+
+export interface PositionDetail extends PositionNode {
+  beschreibung: string;
+  verlauf: TimelineEntry[];
+}
+
+export interface ContactInfo {
+  id: string;
+  name: string;
+  ansprechpartner: string;
+  telefon: string;
+  email: string;
+  notiz: string;
+  archiviert: boolean;
+  version: number;
+}
+
+export interface ContactDetail extends ContactInfo {
+  positionen: { id: string; pfad: string }[];
+}
+
+/** Zusätzliche Eingaben für Abfragen, die auch frühere Datenstände zeigen können. */
+const standFields = {
+  standSeq: z
+    .number()
+    .int()
+    .nonnegative()
+    .optional()
+    .describe("Früherer Datenstand: Zustand nach der Änderung mit dieser Nummer aus der Zeitachse"),
+  standDatum: z.iso.date().optional().describe("Früherer Datenstand: Zustand am Ende dieses Tages"),
+};
+
+function toNode(state: State, position: Position, includeArchived: boolean): PositionNode {
+  const { progress, weight, computed } = rollup(state, position);
+  const contact = position.contactId ? state.contacts.get(position.contactId) : undefined;
+  return {
+    id: position.id,
+    name: position.name,
+    pfad: positionPath(state, position),
+    uebergeordnetId: position.parentId,
+    status: position.status,
+    fortschritt: Math.round(progress),
+    dauerTage: computed ? weight : position.durationDays,
+    berechnet: computed,
+    kontakt: contact ? { id: contact.id, name: contact.name } : null,
+    eigenleistung: position.selfPerformed,
+    archiviert: isHidden(state, position),
+    version: state.streamVersions.get(`position-${position.id}`) ?? 0,
+    kinder: childrenOf(state, position.id)
+      .filter((child) => includeArchived || !child.archived)
+      .map((child) => toNode(state, child, includeArchived)),
+  };
+}
+
+const toContact = (state: State, contact: Contact): ContactInfo => ({
+  id: contact.id,
+  name: contact.name,
+  ansprechpartner: contact.contactPerson,
+  telefon: contact.phone,
+  email: contact.email,
+  notiz: contact.note,
+  archiviert: contact.archived,
+  version: state.streamVersions.get(`contact-${contact.id}`) ?? 0,
+});
+
+interface TimelineFilter {
+  limit: number;
+  vorSeq?: number;
+  quelle?: string;
+  bereich?: Area;
+  streams?: Set<string>;
+}
+
+/** Die neuesten passenden Einträge, neueste zuerst. */
+function timeline(events: QueryContext["events"], filter: TimelineFilter): TimelineEntry[] {
+  const state = initialState();
+  const entries: TimelineEntry[] = [];
+  for (const stored of events()) {
+    const event = upcastEvent(stored);
+    const bereich = eventAreas[event.type];
+    const matches =
+      (filter.vorSeq === undefined || event.seq < filter.vorSeq) &&
+      (filter.quelle === undefined || event.meta.source === filter.quelle) &&
+      (filter.bereich === undefined || bereich === filter.bereich) &&
+      (filter.streams === undefined || filter.streams.has(event.streamId));
+    if (matches) {
+      entries.push({
+        seq: event.seq,
+        zeitpunkt: event.recordedAt,
+        quelle: event.meta.source,
+        bereich,
+        text: describeEvent(state, event),
+      });
+      if (entries.length > filter.limit) entries.shift();
+    }
+    applyEvent(state, event);
+  }
+  return entries.reverse();
+}
+
+const positionStreams = (state: State, id: string) =>
+  new Set(subtreeIds(state, id).map((child) => `position-${child}`));
 
 export const queries: Query[] = [
   defineQuery({
     name: "projekt_uebersicht",
     title: "Projektübersicht",
     description: "Liefert Projektname, Projektstart, aktuelle Version und Anzahl gespeicherter Dateien.",
-    input: z.object({}),
+    historic: true,
+    input: z.object({ ...standFields }),
     run({ state }): ProjectOverview {
       return {
         name: state.project.name,
@@ -36,34 +175,81 @@ export const queries: Query[] = [
     },
   }),
   defineQuery({
+    name: "positionen_lesen",
+    title: "Baustruktur lesen",
+    description:
+      "Liefert alle Positionen als Baum mit Status, Fortschritt, Dauer und Kontakt. " +
+      "Mit standSeq oder standDatum auch für frühere Datenstände.",
+    historic: true,
+    input: z.object({ mitArchivierten: z.boolean().default(false), ...standFields }),
+    run({ state }, input): PositionNode[] {
+      return childrenOf(state, null)
+        .filter((p) => input.mitArchivierten || !p.archived)
+        .map((p) => toNode(state, p, input.mitArchivierten));
+    },
+  }),
+  defineQuery({
+    name: "position_lesen",
+    title: "Position lesen",
+    description: "Liefert eine Position mit Beschreibung, Unterpositionen und Änderungsverlauf.",
+    historic: true,
+    input: z.object({ position: positionRef, ...standFields }),
+    run({ state, events }, input): PositionDetail {
+      const position = resolvePosition(state, input.position, { includeHidden: true });
+      return {
+        ...toNode(state, position, false),
+        beschreibung: position.description,
+        verlauf: timeline(events, { limit: 50, streams: positionStreams(state, position.id) }),
+      };
+    },
+  }),
+  defineQuery({
+    name: "kontakte_lesen",
+    title: "Kontakte lesen",
+    description: "Liefert alle Kontakte, alphabetisch.",
+    historic: true,
+    input: z.object({ mitArchivierten: z.boolean().default(false), ...standFields }),
+    run({ state }, input): ContactInfo[] {
+      return [...state.contacts.values()]
+        .filter((c) => input.mitArchivierten || !c.archived)
+        .sort((a, b) => a.name.localeCompare(b.name, "de"))
+        .map((c) => toContact(state, c));
+    },
+  }),
+  defineQuery({
+    name: "kontakt_lesen",
+    title: "Kontakt lesen",
+    description: "Liefert einen Kontakt mit den Positionen, die er ausführt.",
+    historic: true,
+    input: z.object({ kontakt: contactRef, ...standFields }),
+    run({ state }, input): ContactDetail {
+      const contact = resolveContact(state, input.kontakt, { includeArchived: true });
+      return {
+        ...toContact(state, contact),
+        positionen: [...state.positions.values()]
+          .filter((p) => p.contactId === contact.id && !isHidden(state, p))
+          .map((p) => ({ id: p.id, pfad: positionPath(state, p) })),
+      };
+    },
+  }),
+  defineQuery({
     name: "zeitachse_lesen",
     title: "Zeitachse lesen",
-    description: "Liefert die letzten Änderungen als lesbare Sätze, neueste zuerst.",
+    description:
+      "Liefert die letzten Änderungen als lesbare Sätze, neueste zuerst. " +
+      "Die Nummer seq kann bei anderen Abfragen als standSeq verwendet werden.",
     input: z.object({
       limit: z.number().int().min(1).max(500).default(50),
       vorSeq: z.number().int().positive().optional().describe("Nur Einträge vor dieser Nummer (Blättern)"),
       quelle: z.enum(["ui", "mcp", "system"]).optional().describe("Nur Änderungen aus dieser Quelle"),
+      bereich: z.enum(["projekt", "positionen", "kontakte", "dateien"]).optional(),
+      position: positionRef.optional().describe("Nur diese Position samt Unterpositionen"),
     }),
-    run({ events }, input): TimelineEntry[] {
-      const state = initialState();
-      const entries: TimelineEntry[] = [];
-      for (const stored of events()) {
-        const event = upcastEvent(stored);
-        const matches =
-          (input.vorSeq === undefined || event.seq < input.vorSeq) &&
-          (input.quelle === undefined || event.meta.source === input.quelle);
-        if (matches) {
-          entries.push({
-            seq: event.seq,
-            zeitpunkt: event.recordedAt,
-            quelle: event.meta.source,
-            text: describeEvent(state, event),
-          });
-          if (entries.length > input.limit) entries.shift();
-        }
-        applyEvent(state, event);
-      }
-      return entries.reverse();
+    run({ state, events }, input): TimelineEntry[] {
+      const streams = input.position
+        ? positionStreams(state, resolvePosition(state, input.position, { includeHidden: true }).id)
+        : undefined;
+      return timeline(events, { ...input, streams });
     },
   }),
 ];

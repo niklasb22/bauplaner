@@ -1,0 +1,6 @@
+import type { Command } from "../registry.ts";
+import { contactCommands } from "./contacts.ts";
+import { positionCommands } from "./positions.ts";
+import { projectCommands } from "./project.ts";
+
+export const commands: Command[] = [...projectCommands, ...positionCommands, ...contactCommands];

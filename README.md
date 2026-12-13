@@ -3,7 +3,7 @@
 Selbst gehostete App zur Planung eines Hausbaus. Anforderungen: [spezifikation.md](spezifikation.md),
 Vorgehen: [umsetzungsplan.md](umsetzungsplan.md).
 
-**Stand:** Phase 0 (Grundgerüst) und Phase 1 (Datenfundament).
+**Stand:** Phase 0 bis 2: Grundgerüst, Datenfundament, Positionen, Kontakte, Zeitachse mit früheren Ständen.
 
 ## Entwickeln
 

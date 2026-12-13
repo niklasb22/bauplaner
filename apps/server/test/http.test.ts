@@ -92,11 +92,12 @@ describe("MCP", () => {
     await client.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`)));
 
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual([
-      "einstellungen_aendern",
-      "projekt_uebersicht",
-      "zeitachse_lesen",
-    ]);
+    expect(tools.map((t) => t.name)).toEqual(
+      expect.arrayContaining(["position_anlegen", "kontakt_anlegen", "positionen_lesen", "zeitachse_lesen"]),
+    );
+
+    const created = await client.callTool({ name: "position_anlegen", arguments: { name: "Rohbau" } });
+    expect(JSON.parse((created.content as { text: string }[])[0]!.text)).toMatchObject({ geaendert: true });
 
     await client.callTool({ name: "einstellungen_aendern", arguments: { projektstart: "2027-03-01" } });
     const conflict = await client.callTool({

@@ -106,8 +106,10 @@ export class Bauplaner {
     const command = commands.find((c) => c.name === name);
     if (!command) throw new DomainError("nicht_gefunden", `Unbekannter Befehl „${name}“`);
     const input = parseInput(command.input, rawInput);
-    const written = this.write(command.handle(this.state, input), origin);
-    return { geaendert: written.length > 0, standSeq: this.state.lastSeq };
+    const written = this.write(command.handle(this.state, input, { newId: uuidv7 }), origin);
+    // Bei neuen Objekten braucht der Aufrufer die ID, z. B. für den nächsten Befehl.
+    const id = /^(?:position|contact)-(.+)$/.exec(written[0]?.streamId ?? "")?.[1];
+    return { geaendert: written.length > 0, standSeq: this.state.lastSeq, ...(id && { id }) };
   }
 
   query(name: string, rawInput: unknown): unknown {
@@ -115,7 +117,25 @@ export class Bauplaner {
     const query = queries.find((q) => q.name === name);
     if (!query) throw new DomainError("nicht_gefunden", `Unbekannte Abfrage „${name}“`);
     const input = parseInput(query.input, rawInput);
-    return query.run({ state: this.state, events: () => this.store.readAll() }, input);
+    const { standSeq, standDatum } = input as { standSeq?: number; standDatum?: string };
+    if (!query.historic || (standSeq === undefined && standDatum === undefined)) {
+      return query.run({ state: this.state, events: () => this.store.readAll() }, input);
+    }
+    const past = this.eventsUntil(standSeq, standDatum);
+    return query.run({ state: replay(past), events: () => past }, input);
+  }
+
+  /** Ereignisse bis zu einem früheren Stand. Sie werden nur gelesen, nie verändert. */
+  private eventsUntil(seq: number | undefined, date: string | undefined): StoredEvent[] {
+    // „sv-SE“ formatiert als JJJJ-MM-TT.
+    const berlinDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" });
+    return this.store
+      .readAll()
+      .filter(
+        (e) =>
+          (seq === undefined || e.seq <= seq) &&
+          (date === undefined || berlinDate.format(new Date(e.recordedAt)) <= date),
+      );
   }
 
   private write(events: NewEvent[], origin: Origin): StoredEvent[] {

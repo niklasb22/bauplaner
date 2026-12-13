@@ -18,12 +18,16 @@ export interface QueryContext {
   events(): Iterable<StoredEvent>;
 }
 
+export interface CommandContext {
+  newId(): string;
+}
+
 export interface Command<S extends z.ZodObject = z.ZodObject> {
   name: string;
   title: string;
   description: string;
   input: S;
-  handle(state: State, input: z.infer<S>): NewEvent[];
+  handle(state: State, input: z.infer<S>, context: CommandContext): NewEvent[];
 }
 
 export interface Query<S extends z.ZodObject = z.ZodObject> {
@@ -31,6 +35,8 @@ export interface Query<S extends z.ZodObject = z.ZodObject> {
   title: string;
   description: string;
   input: S;
+  /** Kann auch gegen einen früheren Datenstand ausgeführt werden. */
+  historic?: boolean;
   run(context: QueryContext, input: z.infer<S>): unknown;
 }
 

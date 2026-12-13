@@ -1,0 +1,109 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const actions = (page: Page, name: string) => page.getByRole("button", { name: `Aktionen für ${name}` });
+const row = (page: Page, name: string) => actions(page, name).locator("..");
+/** Am Desktop die Seitenleiste, am Handy die Leiste unten. */
+const goTo = (page: Page, label: string) => {
+  const mobile = page.viewportSize()!.width < 768;
+  return page
+    .getByRole(mobile ? "contentinfo" : "navigation")
+    .getByRole("link", { name: label })
+    .click();
+};
+
+async function create(page: Page, name: string, parent?: string) {
+  if (parent) {
+    await actions(page, parent).click();
+    await page.getByRole("menuitem", { name: "Unterposition anlegen" }).click();
+  } else {
+    await page.getByRole("button", { name: "Position anlegen" }).click();
+  }
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByRole("button", { name: "Anlegen" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(actions(page, name)).toBeVisible();
+}
+
+async function edit(
+  page: Page,
+  name: string,
+  fill: (dialog: ReturnType<Page["getByRole"]>) => Promise<void>,
+) {
+  await page.getByRole("button", { name, exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await fill(dialog);
+  const save = dialog.getByRole("button", { name: "Speichern" });
+  await save.click();
+  await expect(save).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+}
+
+test("Baustruktur pflegen, früheren Stand ansehen, archivieren", async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const suffix = info.project.name;
+  const [shell, masonry, concrete, company] = ["Rohbau", "Mauerwerk", "Beton", "Müller Bau"].map(
+    (n) => `${n} ${suffix}`,
+  ) as [string, string, string, string];
+
+  await page.goto("/");
+  await create(page, shell);
+  await create(page, masonry, shell);
+  await create(page, concrete, shell);
+
+  await edit(page, masonry, async (dialog) => {
+    await dialog.getByLabel("Dauer (Tage)").fill("10");
+    await dialog.getByLabel("Fortschritt").fill("100");
+    // Neuen Kontakt direkt in der Auswahl anlegen.
+    const contact = dialog.getByRole("combobox", { name: "Ausführender Kontakt" });
+    await contact.fill(company);
+    await page.getByRole("option", { name: `„${company}“ neu anlegen` }).click();
+    await expect(contact).toHaveValue(company);
+  });
+  await edit(page, concrete, async (dialog) => {
+    await dialog.getByLabel("Dauer (Tage)").fill("30");
+  });
+  await expect(row(page, masonry)).toContainText(company);
+  // (10 Tage × 100 % + 30 Tage × 0 %) / 40 Tage
+  await expect(row(page, shell)).toContainText("25 % · 40 Tage");
+
+  const order = () =>
+    page.getByRole("button", { name: new RegExp(`^Aktionen für (Mauerwerk|Beton) ${suffix}`) });
+  await actions(page, concrete).click();
+  await page.getByRole("menuitem", { name: "Nach oben" }).click();
+  await expect(order().first()).toHaveAccessibleName(`Aktionen für ${concrete}`);
+
+  if (suffix === "desktop") {
+    // Drag & Drop: Mauerwerk wieder vor Beton ziehen.
+    await row(page, masonry).dragTo(row(page, concrete), { targetPosition: { x: 100, y: 3 } });
+    await expect(order().first()).toHaveAccessibleName(`Aktionen für ${masonry}`);
+  }
+  await page.screenshot({ path: info.outputPath("positionen.png") });
+
+  await goTo(page, "Zeitachse");
+  const created = page.getByText(`Position „${shell}“ angelegt`).locator("../..");
+  await created.getByRole("button", { name: "Stand ansehen" }).click();
+  await expect(page.getByText("(nur ansehen)")).toBeVisible();
+  await expect(row(page, shell)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: shell, exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: masonry, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Position anlegen" })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("frueherer-stand.png") });
+  await page.getByRole("button", { name: "Zum aktuellen Stand" }).click();
+  await expect(page.getByRole("button", { name: masonry, exact: true })).toBeVisible();
+
+  await actions(page, shell).click();
+  await page.getByRole("menuitem", { name: "Archivieren" }).click();
+  await expect(page.getByRole("button", { name: masonry, exact: true })).toHaveCount(0);
+  await page.getByRole("switch", { name: "Archivierte anzeigen" }).click();
+  await actions(page, shell).click();
+  await page.getByRole("menuitem", { name: "Wiederherstellen" }).click();
+  await expect(page.getByRole("button", { name: masonry, exact: true })).toBeVisible();
+
+  await goTo(page, "Kontakte");
+  await page.getByRole("button", { name: company }).click();
+  await expect(page.getByRole("dialog")).toContainText(`${shell} › ${masonry}`);
+  expect(errors).toEqual([]);
+});

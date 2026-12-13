@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { type Command, defineCommand } from "./registry.ts";
-import { PROJECT_STREAM } from "./state.ts";
+import { type Command, defineCommand } from "../registry.ts";
+import { PROJECT_STREAM } from "../state.ts";
 
-export const commands: Command[] = [
+export const projectCommands: Command[] = [
   defineCommand({
     name: "einstellungen_aendern",
     title: "Projekteinstellungen ändern",

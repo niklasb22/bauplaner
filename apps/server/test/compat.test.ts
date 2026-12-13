@@ -26,6 +26,16 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v0.2 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v0.2.jsonl"));
+    expect([...state.positions.values()].map((p) => [p.name, p.progress, p.archived])).toEqual([
+      ["Rohbau", 0, false],
+      ["Mauerwerk", 60, false],
+    ]);
+    expect(state.children.get("")).toHaveLength(2);
+    expect([...state.contacts.values()]).toMatchObject([{ phone: "0170 1", archived: false }]);
+  });
+
   it("v0.1 ergibt den erwarteten Zustand", () => {
     const state = replay(read("v0.1.jsonl"));
     expect(state.project).toEqual({ name: "Haus Muster", startDate: null });

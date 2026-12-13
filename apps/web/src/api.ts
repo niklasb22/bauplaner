@@ -1,3 +1,13 @@
+import type { ContactInfo, PositionNode, ProjectOverview } from "@bauplaner/core";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSearch } from "@tanstack/react-router";
+
+export interface CommandResult {
+  geaendert: boolean;
+  standSeq: number;
+  id?: string;
+}
+
 async function send<T>(url: string, init: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   const body = await response.json().catch(() => ({}));
@@ -12,10 +22,41 @@ const json = (body: unknown): RequestInit => ({
 });
 
 export const query = <T>(name: string, input: object = {}) => send<T>(`/api/abfragen/${name}`, json(input));
-export const command = (name: string, input: object) => send(`/api/befehle/${name}`, json(input));
+export const command = (name: string, input: object) =>
+  send<CommandResult>(`/api/befehle/${name}`, json(input));
 
 export function restore(file: File) {
   const form = new FormData();
   form.append("datei", file);
   return send<{ ereignisse: number }>("/api/wiederherstellen", { method: "POST", body: form });
 }
+
+/** Gewählter früherer Datenstand. `undefined` = aktueller Stand, nur dann darf bearbeitet werden. */
+export const useStand = (): number | undefined => useSearch({ strict: false }).stand;
+
+/** Abfrage, die dem gewählten Datenstand folgt. */
+export function useData<T>(name: string, input: object = {}, enabled = true) {
+  const standSeq = useStand();
+  return useQuery({
+    queryKey: [name, input, standSeq ?? null],
+    queryFn: () => query<T>(name, { ...input, standSeq }),
+    enabled,
+  });
+}
+
+export const useProject = () => useData<ProjectOverview>("projekt_uebersicht");
+export const usePositions = (mitArchivierten = false) =>
+  useData<PositionNode[]>("positionen_lesen", { mitArchivierten });
+export const useContacts = (mitArchivierten = false) =>
+  useData<ContactInfo[]>("kontakte_lesen", { mitArchivierten });
+
+/** Führt einen Befehl aus. Die Ansichten aktualisieren sich über die Server-Ereignisse. */
+export const useCommand = (onSuccess?: (result: CommandResult) => void) =>
+  useMutation({
+    mutationFn: ({ name, input }: { name: string; input: object }) => command(name, input),
+    onSuccess,
+  });
+
+/** Alle Positionen des Baums als flache Liste. */
+export const flatten = (nodes: PositionNode[]): PositionNode[] =>
+  nodes.flatMap((node) => [node, ...flatten(node.kinder)]);

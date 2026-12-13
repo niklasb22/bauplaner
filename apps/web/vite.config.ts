@@ -3,6 +3,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
+  // Selbst gehostet im LAN: ein Bündel ist einfacher als Aufteilen.
+  build: { chunkSizeWarningLimit: 1500 },
   server: {
     port: 5173,
     // changeOrigin aus: Der Server vergleicht Host und Origin (Schutz vor fremden Webseiten).

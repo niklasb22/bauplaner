@@ -35,7 +35,56 @@ const define = <S extends z.ZodType>(
   upcasters: EventDefinition["upcasters"] = {},
 ) => ({ version, schema, upcasters });
 
+export const positionStatus = z.enum(["geplant", "beauftragt", "in_arbeit", "abgeschlossen"]);
+export type PositionStatus = z.infer<typeof positionStatus>;
+
+const id = z.uuid();
+const days = z.number().int().nonnegative().nullable();
+const contactFields = {
+  name: z.string(),
+  contactPerson: z.string(),
+  phone: z.string(),
+  email: z.string(),
+  note: z.string(),
+};
+
 export const eventDefinitions = {
+  PositionCreated: define(
+    1,
+    z.object({
+      positionId: id,
+      name: z.string(),
+      parentId: id.nullable(),
+      description: z.string().optional(),
+      status: positionStatus.optional(),
+      durationDays: days.optional(),
+      contactId: id.nullable().optional(),
+      selfPerformed: z.boolean().optional(),
+    }),
+  ),
+  PositionChanged: define(
+    1,
+    z.object({
+      positionId: id,
+      name: z.string().optional(),
+      description: z.string().optional(),
+      status: positionStatus.optional(),
+      progress: z.number().int().min(0).max(100).optional(),
+      durationDays: days.optional(),
+      contactId: id.nullable().optional(),
+      selfPerformed: z.boolean().optional(),
+    }),
+  ),
+  PositionMoved: define(
+    1,
+    z.object({ positionId: id, parentId: id.nullable(), index: z.number().int().nonnegative() }),
+  ),
+  PositionArchived: define(1, z.object({ positionId: id })),
+  PositionRestored: define(1, z.object({ positionId: id })),
+  ContactCreated: define(1, z.object({ contactId: id, ...contactFields })),
+  ContactChanged: define(1, z.object({ contactId: id, ...z.object(contactFields).partial().shape })),
+  ContactArchived: define(1, z.object({ contactId: id })),
+  ContactRestored: define(1, z.object({ contactId: id })),
   ProjectSettingsChanged: define(
     1,
     z.object({ name: z.string().optional(), startDate: z.iso.date().nullable().optional() }),

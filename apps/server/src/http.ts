@@ -146,6 +146,12 @@ export async function createHttpServer(app: Bauplaner, config: Config) {
 
   if (fs.existsSync(config.webDir)) {
     await server.register(fastifyStatic, { root: config.webDir });
+    // Direktaufrufe wie /positionen liefern die Web-App, die selbst weiterleitet.
+    server.setNotFoundHandler((request, reply) => {
+      const api = /^\/(api|mcp|health)(\/|\?|$)/.test(request.url);
+      if (request.method !== "GET" || api) return reply.code(404).send({ fehler: "Nicht gefunden" });
+      return reply.sendFile("index.html");
+    });
   }
   return server;
 }
