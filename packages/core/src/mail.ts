@@ -48,15 +48,15 @@ export function mailAddresses(mail: Pick<Mail, "from" | "to" | "cc">): Set<strin
   return new Set(addresses.map((address) => address.trim().toLowerCase()).filter((a) => a.includes("@")));
 }
 
-/** Die Adressen im E-Mail-Feld eines Kontakts, auch „Name <adresse>“ oder mehrere mit Komma. */
-export const contactAddresses = (contact: { email: string }): Set<string> =>
-  mailAddresses({ from: contact.email, to: [], cc: [] });
+/** Die Adressen eines Kontakts, klein geschrieben. Ein Eintrag darf „Name <adresse>“ lauten. */
+export const contactAddresses = (emails: string[]): Set<string> =>
+  mailAddresses({ from: "", to: emails, cc: [] });
 
 /** Ob eine Adresse des Kontakts als Absender, Empfänger oder Kopie vorkommt. Nie beim Bauherrn. */
 export function isContactOf(contact: Contact, mail: Mail): boolean {
   if (contact.client) return false;
   const addresses = mailAddresses(mail);
-  return [...contactAddresses(contact)].some((address) => addresses.has(address));
+  return [...contactAddresses(contact.emails)].some((address) => addresses.has(address));
 }
 
 /** Die Kontakte einer E-Mail. */

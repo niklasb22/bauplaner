@@ -54,6 +54,7 @@ export const eventAreas: Record<EventType, Area> = {
   ContactChanged: "kontakte",
   ContactArchived: "kontakte",
   ContactRestored: "kontakte",
+  ContactMerged: "kontakte",
   DiaryEntryCreated: "tagebuch",
   DiaryEntryChanged: "tagebuch",
   DiaryEntryArchived: "tagebuch",
@@ -117,8 +118,8 @@ function describeChange(before: State, data: EventData<"PositionChanged">): stri
 const contactLabels = {
   name: "Name",
   contactPerson: "Ansprechpartner",
-  phone: "Telefon",
-  email: "E-Mail",
+  phones: "Telefon",
+  emails: "E-Mail",
   note: "Notiz",
   client: "Bauherr",
 } as const;
@@ -292,6 +293,8 @@ export function describeEvent(before: State, event: DomainEvent): string {
       return `Kontakt ${contactName(before, event.data.contactId)} archiviert`;
     case "ContactRestored":
       return `Kontakt ${contactName(before, event.data.contactId)} wiederhergestellt`;
+    case "ContactMerged":
+      return `Kontakt ${contactName(before, event.data.contactId)} mit ${contactName(before, event.data.intoId)} zusammengeführt`;
     case "DiaryEntryCreated":
       return `Tageseintrag ${datum(event.data.date)} angelegt`;
     case "DiaryEntryChanged": {

@@ -197,6 +197,10 @@ Statistik zählt die Einträge und zeigt den Speicherbedarf je Bestandteil.
 
 **Dateien** lassen sich auch hineinziehen: bei Dokumenten, Plänen, in Textfeldern und beim PDF einer Rechnung.
 
+**Kontakte** haben beliebig viele Telefonnummern und E-Mail-Adressen. Wurde jemand doppelt angelegt (etwa
+einmal mit `…@gmail.com` und einmal mit `…@googlemail.com`), im Kontakt „Mit anderem Kontakt zusammenführen“
+wählen: Der andere geht darin auf, mit Nummern, Adressen, Notiz und allen Verweisen.
+
 **Bauherr:** Beim eigenen Kontakt ankreuzen, sonst hinge er an fast jeder E-Mail.
 
 **PDF-Export:** Unter Einstellungen. Abschnitte, Zeitraum des Tagebuchs, Anhänge und Bildgröße sind wählbar.

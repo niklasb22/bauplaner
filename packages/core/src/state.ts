@@ -96,8 +96,8 @@ export interface Contact {
   id: string;
   name: string;
   contactPerson: string;
-  phone: string;
-  email: string;
+  phones: string[];
+  emails: string[];
   note: string;
   /** Bauherr: Die Adresse wird E-Mails nicht zugeordnet, sie stünde sonst an fast jeder. */
   client: boolean;
@@ -217,6 +217,29 @@ function childList(children: Map<string, string[]>, parentId: string | null): st
     children.set(key, list);
   }
   return list;
+}
+
+/** Ersetzt eine Kontakt-ID in einer Liste, ohne dass er danach doppelt darin steht. */
+const replaceId = (ids: string[], from: string, to: string): string[] =>
+  ids.includes(from) ? [...new Set(ids.map((id) => (id === from ? to : id)))] : ids;
+
+/** Lässt alle Verweise auf einen Kontakt auf einen anderen zeigen und entfernt ihn. */
+function mergeContact(state: State, from: string, to: string): void {
+  for (const position of state.positions.values()) {
+    if (position.contactId === from) position.contactId = to;
+  }
+  for (const item of [...state.offers.values(), ...state.invoices.values()]) {
+    if (item.contactId === from) item.contactId = to;
+  }
+  for (const note of state.notes.values()) note.participantIds = replaceId(note.participantIds, from, to);
+  for (const entry of state.diary.values()) {
+    for (const [fieldId, value] of Object.entries(entry.fields)) {
+      if (Array.isArray(value) && state.fields.get(fieldId)?.fieldType === "kontakte") {
+        entry.fields[fieldId] = replaceId(value, from, to);
+      }
+    }
+  }
+  state.contacts.delete(from);
 }
 
 /** Ändert das Objekt nur, wenn es existiert. */
@@ -426,6 +449,9 @@ export function applyEvent(state: State, event: DomainEvent): void {
     case "ContactArchived":
     case "ContactRestored":
       patch(state.contacts, event.data.contactId, { archived: event.type === "ContactArchived" });
+      break;
+    case "ContactMerged":
+      mergeContact(state, event.data.contactId, event.data.intoId);
       break;
     case "DiaryEntryCreated": {
       const { date, text, fields } = event.data;

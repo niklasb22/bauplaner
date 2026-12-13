@@ -89,12 +89,26 @@ const invoiceFields = {
 const contactFields = {
   name: z.string(),
   contactPerson: z.string(),
-  phone: z.string(),
-  email: z.string(),
+  phones: z.array(z.string()),
+  emails: z.array(z.string()),
   note: z.string(),
   /** Bauherr. Fehlt in Ereignissen aus früheren Versionen. */
   client: z.boolean().optional(),
 };
+
+/** Eine Telefonnummer bleibt ganz; mehrere Adressen im alten E-Mail-Feld werden zu einer Liste. */
+const splitEmails = (email: string): string[] =>
+  (email.includes("<") ? [email] : email.split(/[,;\n]/)).map((e) => e.trim()).filter(Boolean);
+
+/** Version 1 kannte je eine Telefonnummer und ein E-Mail-Feld, Version 2 kennt Listen. */
+function contactListsV2(data: unknown): unknown {
+  const { phone, email, ...rest } = data as { phone?: string; email?: string };
+  return {
+    ...rest,
+    ...(phone !== undefined && { phones: phone.trim() ? [phone.trim()] : [] }),
+    ...(email !== undefined && { emails: splitEmails(email) }),
+  };
+}
 const documentFields = {
   title: z.string(),
   date,
@@ -248,10 +262,14 @@ export const eventDefinitions = {
   TaskReopened: define(1, z.object({ taskId: id })),
   TaskArchived: define(1, z.object({ taskId: id })),
   TaskRestored: define(1, z.object({ taskId: id })),
-  ContactCreated: define(1, z.object({ contactId: id, ...contactFields })),
-  ContactChanged: define(1, z.object({ contactId: id, ...z.object(contactFields).partial().shape })),
+  ContactCreated: define(2, z.object({ contactId: id, ...contactFields }), { 1: contactListsV2 }),
+  ContactChanged: define(2, z.object({ contactId: id, ...z.object(contactFields).partial().shape }), {
+    1: contactListsV2,
+  }),
   ContactArchived: define(1, z.object({ contactId: id })),
   ContactRestored: define(1, z.object({ contactId: id })),
+  /** Der Kontakt geht in einem anderen auf: Alle Verweise zeigen danach dorthin, er selbst verschwindet. */
+  ContactMerged: define(1, z.object({ contactId: id, intoId: id })),
   DiaryEntryCreated: define(
     1,
     z.object({ date, text: z.string(), fields: z.record(z.string(), fieldValue) }),

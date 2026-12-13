@@ -1,6 +1,6 @@
 # Bauplaner – Anforderungsspezifikation
 
-Version 1.3 · Stand 13.12.2026 · umgesetzt in Bauplaner 1.0.0
+Version 1.4 · Stand 13.12.2026 · Kapitel 1–8 umgesetzt in Bauplaner 1.0.0
 
 ---
 
@@ -371,11 +371,24 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 
 ### 8.5 Bauherr
 
-- **KT-07** Ein Kontakt lässt sich als Bauherr kennzeichnen.
-- **KT-08** Die Adresse eines Bauherrn wird E-Mails nicht zugeordnet: nicht an der E-Mail, nicht im Graphen, nicht im Verlauf des Kontakts und nicht als Sprungziel im PDF.
+- **KT-09** Ein Kontakt lässt sich als Bauherr kennzeichnen.
+- **KT-10** Die Adresse eines Bauherrn wird E-Mails nicht zugeordnet: nicht an der E-Mail, nicht im Graphen, nicht im Verlauf des Kontakts und nicht als Sprungziel im PDF.
 - Festlegung: Die Adresse gilt weiterhin als bekannt und wird nicht als Warnung gemeldet. Die Teilnahme an Gesprächsnotizen und die Zuordnung zu Positionen bleiben.
 
 ### 8.6 Dateien ziehen und ablegen
 
-- **UI-01** Dateien lassen sich außer über die Knöpfe auch durch Ziehen und Ablegen hinzufügen: auf den Seiten Dokumente und Pläne, in allen Textfeldern, beim PDF von Rechnungen und Angeboten und für neue Fassungen eines Plans.
+- **UI-03** Dateien lassen sich außer über die Knöpfe auch durch Ziehen und Ablegen hinzufügen: auf den Seiten Dokumente und Pläne, in allen Textfeldern, beim PDF von Rechnungen und Angeboten und für neue Fassungen eines Plans.
 - Festlegung: Daneben abgelegte Dateien bewirken nichts; der Browser öffnet sie nicht.
+
+## 9. Erweiterungen (Version 1.4)
+
+### 9.1 Mehrere Telefonnummern und E-Mail-Adressen
+
+- **KT-11** Ein Kontakt hat beliebig viele Telefonnummern und E-Mail-Adressen. Jede ist anklickbar (KT-05) und zählt für die Zuordnung von E-Mails (KT-07).
+- Festlegung: Eine Telefonnummer ist freier Text, z. B. „030 1234 (Büro)“. Leere und doppelte Einträge fallen weg, E-Mail-Adressen ohne Beachtung der Groß-/Kleinschreibung. Ein E-Mail-Feld aus früheren Versionen mit mehreren Adressen (getrennt durch Komma oder Semikolon) wird zu einer Liste.
+
+### 9.2 Kontakte zusammenführen
+
+- **KT-12** Zwei Kontakte lassen sich zusammenführen, etwa wenn dieselbe Firma oder Person doppelt angelegt wurde. Der eine geht im anderen auf.
+- **KT-13** Der bleibende Kontakt übernimmt Telefonnummern, E-Mail-Adressen und Notiz des aufgelösten und wird Bauherr, wenn einer der beiden es war. Positionen, Angebote, Rechnungen, Gesprächsnotizen und Kontaktfelder im Tagebuch zeigen danach auf ihn.
+- Festlegung: Name und Ansprechpartner des bleibenden Kontakts gelten; ein abweichender Ansprechpartner des aufgelösten wird in die Notiz übernommen. Das Zusammenführen lässt sich nicht rückgängig machen und ist die einzige Ausnahme von KT-04. In der Zeitachse und in früheren Datenständen bleibt der aufgelöste Kontakt sichtbar. Ein archivierter Kontakt lässt sich in einen aktiven auflösen, nicht umgekehrt.

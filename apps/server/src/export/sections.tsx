@@ -8,7 +8,7 @@ import {
   statusLabels,
   telHref,
 } from "@bauplaner/core";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { Attachment, ExportData } from "./data.ts";
 import { date, dateTime, longDate, money, monthName } from "./format.ts";
 import { Gantt } from "./Gantt.tsx";
@@ -484,6 +484,15 @@ function Wiki({ data }: Props) {
   });
 }
 
+/** Mehrere Nummern oder Adressen, jede in eigener Zeile und anklickbar. */
+const Entries = ({ items, href }: { items: string[]; href: (text: string) => string | null }) =>
+  items.map((item, i) => (
+    <Fragment key={item}>
+      {i > 0 && <br />}
+      <Linked text={item} href={href(item)} />
+    </Fragment>
+  ));
+
 function Contacts({ data }: Props) {
   if (data.kontakte.length === 0) return <Empty text="Keine Kontakte." />;
   return (
@@ -494,10 +503,10 @@ function Contacts({ data }: Props) {
           <td>{c.name}</td>
           <td>{c.ansprechpartner}</td>
           <td>
-            <Linked text={c.telefon} href={telHref(c.telefon)} />
+            <Entries items={c.telefon} href={telHref} />
           </td>
           <td>
-            <Linked text={c.email} href={mailHref(c.email)} />
+            <Entries items={c.email} href={mailHref} />
           </td>
           <td>{c.notiz}</td>
         </tr>

@@ -25,7 +25,7 @@ const displayName = (entries: string[], address: string): string => {
 /** Adressen aus abgelegten E-Mails, zu denen es keinen Kontakt gibt. */
 function unknownAddresses(state: State): Warning[] {
   // Auch archivierte Kontakte sind bekannt, sie sollen nicht erneut angemahnt werden.
-  const known = new Set([...state.contacts.values()].flatMap((c) => [...contactAddresses(c)]));
+  const known = new Set([...state.contacts.values()].flatMap((c) => [...contactAddresses(c.emails)]));
   const found = new Map<string, Warning>();
   const filed = [...state.documents.values()]
     .filter((d) => !d.archived)

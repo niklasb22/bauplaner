@@ -16,7 +16,7 @@ export function ExportDocument(props: Props) {
     contacts: new Map(
       data.kontakte
         .filter((c) => !c.bauherr)
-        .flatMap((c) => [...contactAddresses(c)].map((address) => [address, c.id] as const)),
+        .flatMap((c) => [...contactAddresses(c.email)].map((address) => [address, c.id] as const)),
     ),
   };
 

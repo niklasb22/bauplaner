@@ -1,5 +1,6 @@
 import type { ContactDetail, ContactInfo } from "@bauplaner/core";
 import {
+  ActionIcon,
   Alert,
   Anchor,
   Badge,
@@ -9,6 +10,8 @@ import {
   Drawer,
   Group,
   Loader,
+  Modal,
+  Select,
   Stack,
   Switch,
   Text,
@@ -17,7 +20,7 @@ import {
   Title,
   UnstyledButton,
 } from "@mantine/core";
-import { IconPlus } from "@tabler/icons-react";
+import { IconArrowMerge, IconPlus, IconX } from "@tabler/icons-react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useCommand, useContacts, useData, useStand } from "../api.ts";
@@ -42,8 +45,8 @@ const EMPTY: ContactInfo = {
   id: "",
   name: "",
   ansprechpartner: "",
-  telefon: "",
-  email: "",
+  telefon: [],
+  email: [],
   notiz: "",
   bauherr: false,
   archiviert: false,
@@ -63,7 +66,7 @@ export function ContactsPage() {
   const navigate = useNavigate();
   const text = search.toLocaleLowerCase("de");
   const visible = (contacts.data ?? []).filter((c) =>
-    `${c.name} ${c.ansprechpartner}`.toLocaleLowerCase("de").includes(text),
+    [c.name, c.ansprechpartner, ...c.telefon, ...c.email].join(" ").toLocaleLowerCase("de").includes(text),
   );
 
   return (
@@ -172,6 +175,124 @@ function Existing({ id }: { id: string }) {
         </Group>
       ))}
       <Timeline events={contact.data.verlauf} />
+      {!contact.data.archiviert && <Merge contact={contact.data} />}
+    </Stack>
+  );
+}
+
+/** Ein doppelt angelegter Kontakt geht im geöffneten auf. */
+function Merge({ contact }: { contact: ContactInfo }) {
+  const [open, setOpen] = useState(false);
+  const [other, setOther] = useState<string | null>(null);
+  const contacts = useContacts(true);
+  const merge = useCommand(() => setOpen(false));
+  if (useStand() !== undefined) return null;
+  const options = (contacts.data ?? [])
+    .filter((c) => c.id !== contact.id)
+    .map((c) => ({ value: c.id, label: `${c.name}${c.archiviert ? " (archiviert)" : ""}` }));
+  const name = options.find((o) => o.value === other)?.label;
+  const close = () => {
+    setOpen(false);
+    setOther(null);
+    merge.reset();
+  };
+
+  return (
+    <>
+      <Button variant="subtle" leftSection={<IconArrowMerge size={16} />} onClick={() => setOpen(true)}>
+        Mit anderem Kontakt zusammenführen
+      </Button>
+      <Modal opened={open} onClose={close} title="Kontakte zusammenführen">
+        <Stack>
+          <Select
+            label={`Kontakt, der in „${contact.name}“ aufgeht`}
+            placeholder="Kontakt wählen"
+            data={options}
+            value={other}
+            onChange={setOther}
+            searchable
+          />
+          {name && (
+            <Text size="sm">
+              „{name}“ wird aufgelöst. Seine Telefonnummern, E-Mail-Adressen und Notiz kommen zu „
+              {contact.name}“, seine Positionen, Angebote, Rechnungen und Gesprächsnotizen zeigen danach auf „
+              {contact.name}“. Das lässt sich nicht rückgängig machen.
+            </Text>
+          )}
+          {merge.error && <Alert color="red">{merge.error.message}</Alert>}
+          <Group justify="flex-end">
+            <Button variant="default" onClick={close}>
+              Abbrechen
+            </Button>
+            <Button
+              color="red"
+              disabled={!other}
+              loading={merge.isPending}
+              onClick={() =>
+                merge.mutate({
+                  name: "kontakte_zusammenfuehren",
+                  input: { kontakt: contact.id, aufloesen: other, erwarteteVersion: contact.version },
+                })
+              }
+            >
+              Zusammenführen
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </>
+  );
+}
+
+/** Mehrere Telefonnummern oder Adressen. Eine leere Zeile ist immer da, damit man gleich tippen kann. */
+function EntryList(props: {
+  label: string;
+  add: string;
+  type: "tel" | "email";
+  values: string[];
+  disabled: boolean;
+  onChange(values: string[]): void;
+}) {
+  const { label, values, disabled, onChange } = props;
+  const rows = values.length > 0 ? values : [""];
+  return (
+    <Stack gap={4}>
+      {rows.map((value, i) => (
+        // Die Position ist hier der Schlüssel: Beim Tippen ändert sich der Wert, nicht die Zeile.
+        <Group key={i} gap="xs" wrap="nowrap" align="flex-end">
+          <TextInput
+            style={{ flex: 1 }}
+            label={i === 0 ? label : undefined}
+            aria-label={i === 0 ? undefined : `${label} ${i + 1}`}
+            type={props.type}
+            disabled={disabled}
+            value={value}
+            onChange={(e) => onChange(rows.map((v, j) => (j === i ? e.target.value : v)))}
+          />
+          {!disabled && rows.length > 1 && (
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size="lg"
+              aria-label={`${label} ${value || i + 1} entfernen`}
+              onClick={() => onChange(rows.filter((_, j) => j !== i))}
+            >
+              <IconX size={16} />
+            </ActionIcon>
+          )}
+        </Group>
+      ))}
+      {!disabled && (
+        <Button
+          variant="subtle"
+          size="compact-sm"
+          leftSection={<IconPlus size={14} />}
+          style={{ alignSelf: "flex-start" }}
+          onClick={() => onChange([...rows, ""])}
+        >
+          {props.add}
+        </Button>
+      )}
     </Stack>
   );
 }
@@ -243,7 +364,7 @@ function Form({ contact, onCreated }: { contact: ContactInfo; onCreated?(id: str
     });
   };
 
-  const input = (key: Exclude<keyof typeof draft, "bauherr">, label: string, props: object = {}) => (
+  const input = (key: "name" | "ansprechpartner", label: string, props: object = {}) => (
     <TextInput
       label={label}
       disabled={readOnly}
@@ -257,8 +378,22 @@ function Form({ contact, onCreated }: { contact: ContactInfo; onCreated?(id: str
     <Stack component="form" onSubmit={submit}>
       {input("name", "Name", { required: true })}
       {input("ansprechpartner", "Ansprechpartner")}
-      {input("telefon", "Telefon", { type: "tel" })}
-      {input("email", "E-Mail", { type: "email" })}
+      <EntryList
+        label="Telefon"
+        add="Weitere Telefonnummer"
+        type="tel"
+        values={draft.telefon}
+        disabled={readOnly}
+        onChange={(v) => set("telefon", v)}
+      />
+      <EntryList
+        label="E-Mail"
+        add="Weitere E-Mail-Adresse"
+        type="email"
+        values={draft.email}
+        disabled={readOnly}
+        onChange={(v) => set("email", v)}
+      />
       <Checkbox
         label="Bauherr"
         description="Die Adresse steht in fast jeder E-Mail und wird deshalb keiner zugeordnet."

@@ -34,9 +34,10 @@ describe("Warnungen", () => {
       id: "1",
       name: "Fensterwerk",
       contactPerson: "",
-      phone: "",
-      email: "Info@Fensterwerk.example",
+      phones: [],
+      emails: ["Info@Fensterwerk.example"],
       note: "",
+      client: false,
       archived: true,
     });
     state.documents.set("a", document("a"));

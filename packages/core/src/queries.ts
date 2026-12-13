@@ -88,8 +88,8 @@ export interface ContactInfo {
   id: string;
   name: string;
   ansprechpartner: string;
-  telefon: string;
-  email: string;
+  telefon: string[];
+  email: string[];
   notiz: string;
   bauherr: boolean;
   archiviert: boolean;
@@ -173,8 +173,8 @@ const toContact = (state: State, contact: Contact): ContactInfo => ({
   id: contact.id,
   name: contact.name,
   ansprechpartner: contact.contactPerson,
-  telefon: contact.phone,
-  email: contact.email,
+  telefon: contact.phones,
+  email: contact.emails,
   notiz: contact.note,
   bauherr: contact.client,
   archiviert: contact.archived,

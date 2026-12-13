@@ -26,11 +26,29 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v1.1 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v1.1.jsonl"));
+    const contacts = [...state.contacts.values()];
+    expect(contacts.map((c) => c.name)).toEqual(["Muster Bau", "Zimmerei Holz"]);
+    const [muster, holz] = contacts;
+    expect(muster).toMatchObject({
+      contactPerson: "Frau Beispiel",
+      phones: ["0170 111", "030 222 (Büro)", "030 333 (Fax)"],
+      emails: ["info@musterbau.example", "buero@musterbau.example"],
+      note: "Rohbau",
+    });
+    // Alle Verweise auf den aufgelösten Kontakt zeigen jetzt auf den bleibenden.
+    expect([...state.positions.values()].map((p) => p.contactId)).toEqual([muster!.id]);
+    expect([...state.invoices.values()].map((i) => i.contactId)).toEqual([muster!.id]);
+    expect([...state.notes.values()][0]!.participantIds).toEqual([muster!.id, holz!.id]);
+    expect(Object.values(state.diary.get("2027-06-01")!.fields)).toEqual([[muster!.id]]);
+  });
+
   it("v0.11 ergibt den erwarteten Zustand", () => {
     const contacts = [...replay(read("v0.11.jsonl")).contacts.values()];
-    expect(contacts.map((c) => [c.name, c.client])).toEqual([
-      ["Familie Muster", true],
-      ["Zimmerei Holz", false],
+    expect(contacts.map((c) => [c.name, c.client, c.emails])).toEqual([
+      ["Familie Muster", true, ["familie@muster.example"]],
+      ["Zimmerei Holz", false, ["info@holz.example"]],
     ]);
   });
 
@@ -112,7 +130,7 @@ describe("Kompatibilität", () => {
       ["Mauerwerk", 60, false],
     ]);
     expect(state.children.get("")).toHaveLength(2);
-    expect([...state.contacts.values()]).toMatchObject([{ phone: "0170 1", archived: false }]);
+    expect([...state.contacts.values()]).toMatchObject([{ phones: ["0170 1"], emails: [], archived: false }]);
   });
 
   it("v0.1 ergibt den erwarteten Zustand", () => {
