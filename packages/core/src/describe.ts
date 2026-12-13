@@ -120,6 +120,7 @@ const contactLabels = {
   phone: "Telefon",
   email: "E-Mail",
   note: "Notiz",
+  client: "Bauherr",
 } as const;
 
 /** Deutscher Satz für die Zeitachse. `before` ist der Zustand vor dem Ereignis. */

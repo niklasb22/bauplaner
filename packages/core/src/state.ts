@@ -99,6 +99,8 @@ export interface Contact {
   phone: string;
   email: string;
   note: string;
+  /** Bauherr: Die Adresse wird E-Mails nicht zugeordnet, sie stünde sonst an fast jeder. */
+  client: boolean;
   archived: boolean;
 }
 
@@ -413,7 +415,7 @@ export function applyEvent(state: State, event: DomainEvent): void {
       break;
     case "ContactCreated": {
       const { contactId, ...data } = event.data;
-      state.contacts.set(contactId, { id: contactId, archived: false, ...data });
+      state.contacts.set(contactId, { id: contactId, archived: false, client: false, ...data });
       break;
     }
     case "ContactChanged": {

@@ -12,6 +12,10 @@ const fields = {
   telefon: text.optional(),
   email: text.optional(),
   notiz: z.string().max(5000).optional(),
+  bauherr: z
+    .boolean()
+    .optional()
+    .describe("Bauherr: E-Mails werden diesem Kontakt nicht über seine Adresse zugeordnet"),
 };
 const nameField = z.string().trim().min(1).max(200);
 
@@ -41,6 +45,7 @@ export const contactCommands: Command[] = [
             phone: input.telefon ?? "",
             email: input.email ?? "",
             note: input.notiz ?? "",
+            ...(input.bauherr && { client: true }),
           },
         },
       ];
@@ -64,10 +69,11 @@ export const contactCommands: Command[] = [
         phone: input.telefon,
         email: input.email,
         note: input.notiz,
+        client: input.bauherr,
       };
       const changes = Object.fromEntries(
         Object.entries(wanted).filter(([k, v]) => v !== undefined && v !== contact[k as keyof typeof wanted]),
-      ) as Partial<Record<keyof typeof wanted, string>>;
+      ) as Partial<typeof wanted>;
       if (Object.keys(changes).length === 0) return [];
       if (changes.name !== undefined) assertFreeName(state, changes.name, contact.id);
       return [

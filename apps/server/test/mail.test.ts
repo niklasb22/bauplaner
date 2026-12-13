@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
-import type { DiaryDay, DocumentDetail, MailThread } from "@bauplaner/core";
+import type { ContactDetail, DiaryDay, DocumentDetail, MailThread, Warning } from "@bauplaner/core";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.ts";
 import { createHttpServer } from "../src/http.ts";
@@ -48,6 +48,30 @@ const reply = eml(
 );
 
 describe("E-Mails", () => {
+  it("werden dem Bauherrn nicht über seine Adresse zugeordnet", async () => {
+    const app = await openApp();
+    const run = (name: string, input: object) => app.execute(name, input, UI);
+    const file = await app.addFile(
+      { stream: Readable.from([reply]), name: "antwort.eml", mimeType: "message/rfc822" },
+      UI,
+    );
+    run("dokument_erfassen", { datei: file.hash });
+    run("kontakt_anlegen", { name: "Familie", email: "bau@example.de", bauherr: true });
+    run("kontakt_anlegen", { name: "Küchenbau", email: "info@example.de" });
+
+    const assigned = () =>
+      (app.query("mails_lesen", {}) as MailThread[])[0]!.mails[0]!.kontakte.map((c) => c.name);
+    const history = () => (app.query("kontakt_lesen", { kontakt: "Familie" }) as ContactDetail).verlauf;
+    expect(assigned()).toEqual(["Küchenbau"]);
+    expect(history()).toEqual([]);
+    // Bekannt ist die Adresse trotzdem, sie wird nicht angemahnt.
+    expect(app.query("warnungen_lesen", {}) as Warning[]).toEqual([]);
+
+    run("kontakt_aendern", { kontakt: "Familie", bauherr: false });
+    expect(assigned()).toEqual(["Familie", "Küchenbau"]);
+    expect(history()).toHaveLength(1);
+  });
+
   it("landen mit Betreff und Sendetag im Tagebuch und bilden Verläufe", async () => {
     const app = await openApp();
     const add = async (buffer: Buffer, name: string) => {

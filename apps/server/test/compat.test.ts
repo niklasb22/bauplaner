@@ -26,6 +26,14 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v0.11 ergibt den erwarteten Zustand", () => {
+    const contacts = [...replay(read("v0.11.jsonl")).contacts.values()];
+    expect(contacts.map((c) => [c.name, c.client])).toEqual([
+      ["Familie Muster", true],
+      ["Zimmerei Holz", false],
+    ]);
+  });
+
   it("v0.10 ergibt den erwarteten Zustand", () => {
     const tasks = [...replay(read("v0.10.jsonl")).tasks.values()];
     expect(tasks.map((t) => [t.title, t.dueDate, t.doneDate, t.archived])).toEqual([

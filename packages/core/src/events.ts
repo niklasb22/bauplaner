@@ -92,6 +92,8 @@ const contactFields = {
   phone: z.string(),
   email: z.string(),
   note: z.string(),
+  /** Bauherr. Fehlt in Ereignissen aus früheren Versionen. */
+  client: z.boolean().optional(),
 };
 const documentFields = {
   title: z.string(),

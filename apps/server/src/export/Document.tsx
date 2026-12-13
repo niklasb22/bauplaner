@@ -246,9 +246,11 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
 
   /** Absender und Empfänger führen zum Kontakt mit dieser Adresse. */
   const byAddress = new Map(
-    data.kontakte.flatMap((c) =>
-      [...mailAddresses({ from: c.email, to: [], cc: [] })].map((address) => [address, c.id] as const),
-    ),
+    data.kontakte
+      .filter((c) => !c.bauherr)
+      .flatMap((c) =>
+        [...mailAddresses({ from: c.email, to: [], cc: [] })].map((address) => [address, c.id] as const),
+      ),
   );
   const addresses = (entries: string[]) =>
     entries.map((entry, index) => {

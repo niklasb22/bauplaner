@@ -2,8 +2,10 @@ import type { ContactDetail, ContactInfo } from "@bauplaner/core";
 import {
   Alert,
   Anchor,
+  Badge,
   Button,
   Card,
+  Checkbox,
   Drawer,
   Group,
   Loader,
@@ -33,6 +35,7 @@ const toDraft = (c: ContactInfo) => ({
   telefon: c.telefon,
   email: c.email,
   notiz: c.notiz,
+  bauherr: c.bauherr,
 });
 
 const EMPTY: ContactInfo = {
@@ -42,6 +45,7 @@ const EMPTY: ContactInfo = {
   telefon: "",
   email: "",
   notiz: "",
+  bauherr: false,
   archiviert: false,
   version: 0,
 };
@@ -92,6 +96,11 @@ export function ContactsPage() {
             <Text fw={500}>
               {c.name}
               {c.archiviert && " (archiviert)"}
+              {c.bauherr && (
+                <Badge variant="light" ml="xs">
+                  Bauherr
+                </Badge>
+              )}
             </Text>
             <Text size="sm" c="dimmed">
               {c.ansprechpartner}
@@ -234,7 +243,7 @@ function Form({ contact, onCreated }: { contact: ContactInfo; onCreated?(id: str
     });
   };
 
-  const input = (key: keyof typeof draft, label: string, props: object = {}) => (
+  const input = (key: Exclude<keyof typeof draft, "bauherr">, label: string, props: object = {}) => (
     <TextInput
       label={label}
       disabled={readOnly}
@@ -250,6 +259,13 @@ function Form({ contact, onCreated }: { contact: ContactInfo; onCreated?(id: str
       {input("ansprechpartner", "Ansprechpartner")}
       {input("telefon", "Telefon", { type: "tel" })}
       {input("email", "E-Mail", { type: "email" })}
+      <Checkbox
+        label="Bauherr"
+        description="Die Adresse steht in fast jeder E-Mail und wird deshalb keiner zugeordnet."
+        disabled={readOnly}
+        checked={draft.bauherr}
+        onChange={(e) => set("bauherr", e.target.checked)}
+      />
       <Textarea
         label="Notiz"
         autosize

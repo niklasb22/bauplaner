@@ -91,6 +91,7 @@ export interface ContactInfo {
   telefon: string;
   email: string;
   notiz: string;
+  bauherr: boolean;
   archiviert: boolean;
   version: number;
 }
@@ -120,7 +121,7 @@ function contactEvents(state: State, contact: Contact): ContactEvent[] {
   const address = contact.email.trim().toLowerCase();
   const mails = [...state.documents.values()].flatMap((document) => {
     const mail = state.mails.get(document.fileHash);
-    if (!mail || document.archived || !mailAddresses(mail).has(address)) return [];
+    if (contact.client || !mail || document.archived || !mailAddresses(mail).has(address)) return [];
     const event: ContactEvent = {
       art: "mail",
       id: document.id,
@@ -176,6 +177,7 @@ const toContact = (state: State, contact: Contact): ContactInfo => ({
   telefon: contact.phone,
   email: contact.email,
   notiz: contact.note,
+  bauherr: contact.client,
   archiviert: contact.archived,
   version: state.streamVersions.get(`contact-${contact.id}`) ?? 0,
 });
