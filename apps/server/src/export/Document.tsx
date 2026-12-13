@@ -72,6 +72,14 @@ function MailContent({ body, follows }: { body: MailBody | undefined; follows: b
   return <p className="mailtext">{follows ? splitQuote(body.text).neu : body.text}</p>;
 }
 
+/** Überschriften in Texten sind nur Schriftauszeichnung, sonst gerieten sie in die Gliederung des PDFs. */
+const headings = Object.fromEntries(
+  [1, 2, 3, 4, 5, 6].map((level) => [
+    `h${level}`,
+    ({ children }: { children?: ReactNode }) => <div className={`heading heading-${level}`}>{children}</div>,
+  ]),
+);
+
 /** Markdown wie in der App. Eingebettetes HTML wird nicht übernommen. */
 function Text({ text, names }: { text: string; names: Map<string, string> }) {
   return (
@@ -80,6 +88,7 @@ function Text({ text, names }: { text: string; names: Map<string, string> }) {
         remarkPlugins={[remarkGfm, remarkBreaks]}
         urlTransform={(url) => (internalUrl.test(url) ? url : defaultUrlTransform(url))}
         components={{
+          ...headings,
           a({ href, children }) {
             const reference = href ? parseReference(href) : null;
             if (reference) {

@@ -45,7 +45,8 @@ table.summary td { text-align: right; }
 article { border-top: 1px solid #ddd; padding-top: 4px; margin-bottom: 14px; }
 h4.day { font-size: 11pt; color: #1b5fae; }
 .note { border-left: 3px solid #bbb; padding-left: 8px; margin: 8px 0; }
-.markdown h1, .markdown h2, .markdown h3 { font-size: 11pt; border: 0; margin: 8px 0 4px; padding: 0; }
+.heading { font-weight: 700; margin: 8px 0 4px; break-after: avoid; }
+.heading-1, .heading-2, .heading-3 { font-size: 11pt; }
 .markdown img { display: block; max-width: 100%; max-height: 75mm; margin: 6px 0; break-inside: avoid; }
 .markdown pre { white-space: pre-wrap; font-size: 8.5pt; }
 .reference { font-weight: 600; }

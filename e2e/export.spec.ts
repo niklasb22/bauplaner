@@ -75,6 +75,7 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
   const { extractText, getDocumentProxy } = require("unpdf") as {
     getDocumentProxy(data: Uint8Array): Promise<{
       numPages: number;
+      getOutline(): Promise<{ title: string; items: unknown[] }[] | null>;
       getPage(n: number): Promise<{ getAnnotations(): Promise<{ url?: string }[]> }>;
     }>;
     extractText(pdf: unknown, options: object): Promise<{ text: string[]; totalPages: number }>;
@@ -106,6 +107,8 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
     links.push(...(await (await pdf.getPage(n)).getAnnotations()).map((a) => a.url));
   }
   expect(links).toContain("tel:0123456");
+  // Überschriften aus dem Tagebuch verändern die Gliederung des PDFs nicht.
+  expect(JSON.stringify(await pdf.getOutline())).not.toContain("Richtfest");
   // Das Deckblatt ist die erste Seite und trägt keine Seitenzahl, die zweite schon.
   expect(text[0]).toContain("Baudokumentation");
   expect(text[0]).not.toContain("Seite");
