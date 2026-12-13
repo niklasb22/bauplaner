@@ -14,6 +14,7 @@ import {
 } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { useMutation } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { restore, useCommand, useProject, useStand } from "../api.ts";
 import { AboutCard } from "../components/AboutCard.tsx";
@@ -171,6 +172,15 @@ export function SettingsPage() {
       <FieldSettings />
       {!readOnly && <ExportCard />}
       {!readOnly && <Backup />}
+      <Card withBorder>
+        <Stack align="flex-start">
+          <Title order={3}>Zeitachse</Title>
+          <Text size="sm">Wann was geändert wurde, mit Ansicht früherer Stände.</Text>
+          <Button variant="default" renderRoot={(props) => <Link {...props} to="/zeitachse" />}>
+            Zeitachse öffnen
+          </Button>
+        </Stack>
+      </Card>
       <AboutCard />
     </Stack>
   );

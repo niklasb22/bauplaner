@@ -87,7 +87,8 @@ test("Baustruktur pflegen, früheren Stand ansehen, archivieren", async ({ page 
   }
   await page.screenshot({ path: info.outputPath("positionen.png") });
 
-  await goTo(page, "Zeitachse");
+  await goTo(page, "Einstellungen");
+  await page.getByRole("link", { name: "Zeitachse öffnen" }).click();
   const created = page.getByText(`Position „${shell}“ angelegt`).locator("../..");
   await created.getByRole("button", { name: "Stand ansehen" }).click();
   await expect(page.getByText("(nur ansehen)")).toBeVisible();

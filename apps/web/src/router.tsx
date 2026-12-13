@@ -21,7 +21,6 @@ import {
   IconCoinEuro,
   IconDots,
   IconFiles,
-  IconHistory,
   IconListTree,
   IconRulerMeasure,
   IconSettings,
@@ -65,7 +64,6 @@ const NAV = [
   { to: "/wissen", label: "Wissen", icon: IconBulb },
   { to: "/graph", label: "Graph", icon: IconAffiliate },
   { to: "/kontakte", label: "Kontakte", icon: IconAddressBook },
-  { to: "/zeitachse", label: "Zeitachse", icon: IconHistory },
   { to: "/einstellungen", label: "Einstellungen", icon: IconSettings },
 ] as const;
 
@@ -154,6 +152,7 @@ function Layout() {
   const project = useProject();
   const stand = useStand();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const section = path.startsWith("/zeitachse") ? "/einstellungen" : path;
   return (
     <AppShell
       header={{ height: 52 }}
@@ -176,7 +175,7 @@ function Layout() {
             component={Link}
             to={to}
             label={label}
-            active={path.startsWith(to)}
+            active={section.startsWith(to)}
             leftSection={<Icon size={18} />}
           />
         ))}
@@ -196,7 +195,7 @@ function Layout() {
       <AppShell.Footer hiddenFrom="sm">
         <Group h="100%" grow gap={0}>
           {NAV.slice(0, MOBILE).map(({ to, label, icon }) => (
-            <FooterItem key={to} label={label} icon={icon} active={path.startsWith(to)} to={to} />
+            <FooterItem key={to} label={label} icon={icon} active={section.startsWith(to)} to={to} />
           ))}
           {/* "fixed" wie die Leiste, sonst klappt das Menü am Handy über den Rand hinaus und flackert. */}
           <Menu position="top-end" floatingStrategy="fixed">
@@ -204,7 +203,7 @@ function Layout() {
               <FooterItem
                 label="Mehr"
                 icon={IconDots}
-                active={NAV.slice(MOBILE).some(({ to }) => path.startsWith(to))}
+                active={NAV.slice(MOBILE).some(({ to }) => section.startsWith(to))}
               />
             </Menu.Target>
             <Menu.Dropdown>
