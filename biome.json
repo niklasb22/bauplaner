@@ -1,0 +1,6 @@
+{
+  "files": { "includes": ["**", "!**/dist", "!**/data", "!fixtures", "!**/*.md"] },
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
+  "linter": { "enabled": true, "rules": { "style": { "noNonNullAssertion": "off" } } }
+}

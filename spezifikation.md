@@ -1,0 +1,221 @@
+# Bauplaner – Anforderungsspezifikation
+
+Version 1.0 · Stand 13.12.2026
+
+---
+
+## 1. Ziel
+
+Eine selbst gehostete Web-App, mit der ein privater Hausbau geplant, gesteuert und dokumentiert wird. Sie umfasst:
+
+1. eine **Baustruktur** aus Positionen (Rohbau › Mauerwerk …),
+2. ein **Bautagebuch** mit automatischem Wetter,
+3. einen **Terminplan** mit automatischer Vorwärtsplanung,
+4. **Rechnungen** und **Kostenplanung** mit Soll/Ist-Vergleich,
+5. ein minimales **Kontaktverzeichnis**,
+6. einen **PDF-Gesamtexport**,
+7. eine **MCP-Schnittstelle**, über die ein LLM die App bedienen kann.
+
+Eine Installation verwaltet genau **ein** Bauprojekt und hat genau **einen** Nutzer.
+
+**Leitprinzipien (in dieser Rangfolge):**
+
+1. **Datensicherheit:** Keine Aktion, kein Update und kein Absturz darf zu Datenverlust führen.
+2. **Fertige Bausteine:** Wo möglich bewährte Bibliotheken nutzen statt selbst zu bauen.
+3. **Einfache Bedienung**, auf Desktop wie auf dem Smartphone.
+
+## 2. Begriffe
+
+| Begriff                      | Bedeutung                                                                                                                                       |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Position**                 | Ein Element der Baustruktur, z. B. „Rohbau“ oder „Mauerwerk EG“. Positionen bilden einen Baum beliebiger Tiefe.                                 |
+| **Kontakt**                  | Firma oder Person (z. B. Rohbauer, Elektriker, Architektin) mit minimalen Kontaktdaten.                                                         |
+| **Tageseintrag**             | Bautagebuch-Eintrag zu genau einem Kalendertag, mit Wetter und benutzerdefinierten Feldern.                                                     |
+| **Gesprächsnotiz**           | Eigenständiger Eintrag zu einem Gespräch, der einem Tag zugeordnet ist (bisher einzige Art von Sondereintrag).                                  |
+| **Benutzerdefiniertes Feld** | Vom Nutzer angelegtes strukturiertes Feld für Tageseinträge, z. B. „Anwesende Firmen“ oder „Arbeitsstunden Eigenleistung“.                      |
+| **Schätzung**                | Erwartete Kosten einer Position zu einem Zeitpunkt. Ändert sich im Lauf der Zeit, der Verlauf wird gespeichert. Kann auf ein Angebot verweisen. |
+| **Angebot**                  | Angebot eines Kontakts zu einer Position (PDF + Betrag).                                                                                        |
+| **Rechnung**                 | Rechnung eines Kontakts mit Status _erwartet_, _offen_ oder _bezahlt_. Aufteilbar auf eine oder mehrere Positionen.                             |
+| **Prognose**                 | Erwartete Endkosten einer Position, berechnet aus Schätzung, Rechnungen und Fortschritt.                                                        |
+| **Ereignis**                 | Unveränderlicher Eintrag im Ereignisprotokoll („Schätzung von Position X auf 12.000 € geändert“). Daraus wird jeder Datenstand berechnet.       |
+| **Zeitachse**                | Chronologische Ansicht aller Ereignisse.                                                                                                        |
+| **MCP**                      | Model Context Protocol: Standard, über den ein LLM-Client (z. B. Claude) Funktionen einer Anwendung aufrufen kann.                              |
+
+## 3. Funktionale Anforderungen
+
+### 3.1 Positionen (Baustruktur)
+
+- **POS-01** Positionen sind hierarchisch als Baum beliebiger Tiefe organisiert, z. B. _Rohbau › Mauerwerk › Mauerwerk EG_, _Ausbau › Elektro_. Das Projekt startet leer.
+- **POS-02** Positionen können angelegt, umbenannt, verschoben (Drag & Drop) und sortiert werden.
+- **POS-03** Löschen ist ein Archivieren: Die Position verschwindet aus den Ansichten, Verweise aus Tagebuch und Rechnungen bleiben gültig, sie ist wiederherstellbar.
+- **POS-04** Felder je Position:
+  - Name, Beschreibung (Markdown)
+  - Status: _geplant_ / _beauftragt_ / _in Arbeit_ / _abgeschlossen_
+  - Fortschritt in %
+  - geschätzte Dauer in Tagen
+  - Abhängigkeiten zu anderen Positionen (siehe 3.3)
+  - Kostenschätzung, Angebote (siehe 3.5)
+  - ausführender Kontakt (siehe 3.6) **oder** Kennzeichen „Eigenleistung“
+- **POS-05** Übergeordnete Positionen berechnen ihre Werte automatisch aus den Unterpositionen:
+  - **Kosten** (Schätzung, Rechnungen, Prognose): einfache Summe
+  - **Zeitraum:** vom frühesten Start bis zum spätesten Ende
+  - **Fortschritt:** Mittelwert der Unterpositionen, **gewichtet nach Dauer**. Beispiel: A (10 Tage, 100 %) und B (30 Tage, 0 %) ergeben 25 %.
+- **POS-06** Fortschritt und Dauer werden nur bei Positionen ohne Unterpositionen von Hand gepflegt.
+- **POS-07** Die Detailansicht einer Position zeigt alles, was mit ihr verknüpft ist: Tagebucheinträge, Gesprächsnotizen, Rechnungen, Angebote, Schätzungsverlauf, Kontakt.
+
+### 3.2 Bautagebuch
+
+- **TB-01** Pro Kalendertag gibt es höchstens einen Tageseintrag.
+- **TB-02** Einträge werden in Markdown geschrieben. Bilder lassen sich per Upload, Drag & Drop, aus der Zwischenablage oder direkt mit der Handykamera einfügen und werden in der App gespeichert.
+- **TB-03** Es gibt einen getrennten **Lesemodus** (gerendertes Markdown, Bilder als Galerie bzw. vergrößerbar) und einen **Schreibmodus** (Editor). Ungespeicherte Änderungen im Schreibmodus werden lokal im Browser zwischengespeichert und gehen auch bei einem Verbindungsabbruch oder einem versehentlich geschlossenen Tab nicht verloren.
+- **TB-04** **Wetter:** Der Ort der Baustelle wird einmal in den Einstellungen hinterlegt, entweder über eine Ortssuche oder als Koordinaten. Beim Anlegen eines Tageseintrags lädt die App das Wetter dieses Tages von einer kostenlosen Wetter-API ohne Schlüssel (Open-Meteo) und speichert es im Eintrag.
+  - Gespeicherte Werte: Wetterlage (z. B. „Regen“), Tiefst- und Höchsttemperatur, Niederschlagsmenge, maximale Windgeschwindigkeit.
+  - Wird das Wetter für den laufenden Tag abgerufen, ist es eine Vorhersage und als _vorläufig_ gekennzeichnet. Am Folgetag ersetzt die App vorläufige Werte einmalig durch die gemessenen. Diese Aktualisierung erscheint in der Zeitachse.
+  - Endgültige oder von Hand korrigierte Werte überschreibt die App nie. Ein erneuter Abruf ist nur auf ausdrücklichen Wunsch möglich.
+  - Ist die API nicht erreichbar, lässt sich der Eintrag trotzdem speichern. Das Wetter wird später automatisch nachgeladen oder von Hand eingetragen.
+- **TB-05** **Benutzerdefinierte Felder:** Der Nutzer kann in den Einstellungen eigene strukturierte Felder für Tageseinträge anlegen, umbenennen, sortieren und ausblenden.
+  - Feldtypen: Text, Zahl, Ja/Nein, Auswahlliste, Kontakte (Mehrfachauswahl, z. B. „Anwesende Firmen“).
+  - Ausblenden oder Umbenennen eines Felds löscht keine bereits erfassten Werte.
+  - Der Typ eines Felds ist nach dem Anlegen nicht mehr änderbar, damit alte Werte gültig bleiben.
+- **TB-06** **Gesprächsnotizen** haben einen Titel, Teilnehmer (Kontakte, optional) und Inhalt in Markdown inkl. Bildern. Sie sind einem Tag zugeordnet. Ein Tag kann mehrere Gesprächsnotizen haben, auch ohne Tageseintrag. Im Tageseintrag erscheinen sie als Links.
+- **TB-07** Im Text kann auf Positionen verwiesen werden, per `@` mit Autovervollständigung. Im Lesemodus werden Verweise als Links mit dem aktuellen Namen der Position dargestellt. Die Position zeigt umgekehrt alle Einträge, die auf sie verweisen.
+- **TB-08** Navigation über Kalender bzw. Zeitleiste und Volltextsuche über Tageseinträge und Gesprächsnotizen.
+- **TB-09** Beim Hochladen eines Bildes fragt die App, ob es in **Originalgröße** oder **verkleinert** gespeichert werden soll. Bei mehreren Bildern gilt die Auswahl für alle, und die zuletzt gewählte Option ist vorausgewählt. Für die Anzeige werden unabhängig davon Vorschaubilder erzeugt.
+
+### 3.3 Terminplan
+
+- **ZP-01** Positionen werden als Vorgänge in einem Gantt-Diagramm dargestellt. Auf dem Smartphone gibt es zusätzlich eine kompakte Listenansicht.
+- **ZP-02** Zwischen Positionen können Abhängigkeiten der Art „B beginnt nach Ende von A“ definiert werden, optional mit Wartezeit in Tagen (z. B. Estrich: 21 Tage Trocknung vor Bodenbelag). Zirkuläre Abhängigkeiten werden abgelehnt.
+- **ZP-03** **Automatische Vorwärtsplanung:** Aus Projektstart, Dauern und Abhängigkeiten berechnet die App für jede Position den frühesten Start und das früheste Ende. Ändert sich eine Dauer oder Abhängigkeit, verschieben sich alle Nachfolger automatisch.
+- **ZP-04** Für eine Position kann ein Termin „frühestens am“ festgelegt werden (z. B. Fenster-Liefertermin).
+- **ZP-05** Tatsächliche Start- und Endtermine werden erfasst. Die Planung der restlichen Positionen rechnet ab dem Ist-Stand weiter.
+- **ZP-06** Dauern und Wartezeiten werden in **Kalendertagen** angegeben. Wochenenden und Feiertage werden nicht gesondert behandelt.
+
+### 3.4 Rechnungen
+
+- **RE-01** Eine Rechnung hat einen von drei Status:
+
+  | Status       | Bedeutung                                        | PDF          |
+  | ------------ | ------------------------------------------------ | ------------ |
+  | **erwartet** | Rechnung ist absehbar, liegt aber noch nicht vor | optional     |
+  | **offen**    | Rechnung liegt vor, ist noch nicht bezahlt       | erforderlich |
+  | **bezahlt**  | Rechnung ist bezahlt und damit abgeschlossen     | erforderlich |
+
+- **RE-02** Rechnungen werden als PDF hochgeladen. Die Originaldatei wird unverändert gespeichert und ist in der App ansehbar.
+- **RE-03** Felder: Rechnungssteller (Kontakt), Rechnungsnummer, Rechnungsdatum, Betrag, Fälligkeit, Zahldatum (bei _bezahlt_), Notiz. Bei _erwartet_ sind nur Rechnungssteller und ein erwarteter Betrag nötig.
+- **RE-04** Alle Beträge in der App sind **Bruttobeträge**. Es gibt nur einfache Rechnungen.
+- **RE-05** Rechnungen und Positionen stehen in einer **n:m-Beziehung**: Eine Position kann mehrere Rechnungen haben, und eine Rechnung kann mehrere Positionen betreffen. Bei mehreren Positionen wird der Betrag in Euro oder Prozent aufgeteilt. Die App prüft, dass die Aufteilung genau den Rechnungsbetrag ergibt.
+- **RE-06** Rechnungsliste mit Filter und Sortierung (Status, Fälligkeit, Kontakt, Position). Überfällige offene Rechnungen werden hervorgehoben.
+
+### 3.5 Kostenplanung
+
+- **KO-01** Für jede Position kann eine Kostenschätzung eingegeben werden: Betrag, optional Begründung und optional ein Verweis auf ein Angebot als Quelle.
+- **KO-02** An Positionen können Angebote angehängt werden (PDF, Kontakt, Datum, Betrag). Ein Angebot ändert die Schätzung **nicht** automatisch. Der Nutzer kann aber beim Ändern der Schätzung ein Angebot als Grundlage auswählen.
+- **KO-03** **Schätzungsverlauf:** Jede Änderung einer Schätzung wird mit Zeitpunkt, Begründung und ggf. verknüpftem Angebot festgehalten und als Verlauf angezeigt (Tabelle und Diagramm).
+- **KO-04** **Prognose je Position:** Sobald Rechnungen vorliegen, ersetzt die App die Schätzung anteilig durch reale Kosten, abhängig vom Fortschritt:
+  > Prognose = Summe der Rechnungen + aktuelle Schätzung × (100 % − Fortschritt)
+  >
+  > Beispiel: Schätzung 10.000 €, Fortschritt 50 %, Rechnungen 6.000 € → Prognose 6.000 + 5.000 = **11.000 €**. Bei 100 % gilt nur noch die Rechnungssumme.
+
+  In die Summe der Rechnungen gehen alle Status ein: _bezahlt_ und _offen_ mit ihrem Rechnungsbetrag, _erwartet_ mit dem erwarteten Betrag.
+- **KO-05** Liegen die Rechnungen einer Position deutlich über Schätzung × Fortschritt, weist die App darauf hin. Das ist ein Zeichen, dass der Fortschritt nicht gepflegt ist oder Kosten doppelt gezählt werden.
+- **KO-06** **Kosten-Dashboard** mit:
+  - bereits bezahlt
+  - offen (liegt vor, nicht bezahlt)
+  - erwartet (noch nicht vorliegende Rechnungen)
+  - prognostizierte Gesamtkosten
+  - Vergleich ursprüngliche Schätzung ↔ aktuelle Schätzung ↔ Prognose, absolut und in %
+  - Abweichung je Position bzw. Bereich (größte Überschreitungen zuerst)
+  - Entwicklung der Gesamtprognose über die Zeit (Diagramm, basierend auf dem Schätzungsverlauf)
+- **KO-07** Alle Kostenwerte werden über den Positionsbaum aufsummiert.
+- **KO-08** Nebenkosten (Grundstück, Notar, Grunderwerbsteuer, Gebühren …) legt der Nutzer selbst als normale Positionen an.
+
+### 3.6 Kontakte
+
+- **KT-01** Ein minimales Kontaktverzeichnis für Firmen und Personen mit den Feldern Name, Ansprechpartner, Telefon, E-Mail und Notiz.
+- **KT-02** Kontakte werden an Positionen (ausführend), Angeboten, Rechnungen (Rechnungssteller), Gesprächsnotizen (Teilnehmer) und benutzerdefinierten Feldern ausgewählt. Ein neuer Kontakt lässt sich direkt bei der Auswahl anlegen, ohne die Ansicht zu wechseln.
+- **KT-03** Die Detailansicht eines Kontakts zeigt seine Positionen, Angebote, Rechnungen (mit Summe) und Gesprächsnotizen.
+- **KT-04** Kontakte werden nur archiviert, nie gelöscht.
+
+### 3.7 PDF-Export
+
+- **EX-01** Das gesamte Projekt lässt sich als **eine** PDF-Datei exportieren.
+- **EX-02** Vor dem Export zeigt die App einen Optionsdialog. Die zuletzt gewählten Optionen sind vorausgewählt. Optionen:
+  - Abschnitte einzeln an- und abwählbar (siehe EX-03)
+  - Zeitraum für das Bautagebuch
+  - Rechnungs-PDFs anhängen ja/nein
+  - Angebots-PDFs anhängen ja/nein
+  - Bilder in voller oder reduzierter Auflösung
+- **EX-03** Mögliche Abschnitte in dieser Reihenfolge:
+  1. Deckblatt, Inhaltsverzeichnis
+  2. Positionsliste (Baum mit Status, Fortschritt, Termin, Kontakt, Schätzung, Prognose)
+  3. Terminplan als gerendertes Gantt-Diagramm
+  4. Kostenübersicht (Kennzahlen des Dashboards)
+  5. Bautagebuch chronologisch, schön gesetzt, mit Wetter, benutzerdefinierten Feldern, Bildern und Gesprächsnotizen
+  6. Rechnungsliste
+  7. Kontaktliste
+  8. Anhang: Rechnungs- und ggf. Angebots-PDFs im Original
+
+### 3.8 MCP-Schnittstelle (LLM-Bedienung)
+
+- **MCP-01** Die App stellt einen **MCP-Server** bereit, über den ein LLM-Client die App bedienen kann. Er läuft im selben Container und ist per HTTP unter `/mcp` erreichbar (Transport „Streamable HTTP“).
+- **MCP-02** **Lesen:** Positionen, Kontakte, Tagebuch, Gesprächsnotizen, Terminplan, Rechnungen, Angebote, Kosten-Dashboard, Zeitachse und frühere Datenstände.
+- **MCP-03** **Schreiben:** Das LLM kann dieselben fachlichen Aktionen ausführen wie die Oberfläche. Änderungen werden direkt ausgeführt, ohne Bestätigung in der Oberfläche.
+- **MCP-04** Oberfläche und MCP-Server nutzen **dieselbe Befehlsschicht** mit denselben Prüfungen. Über MCP ist nichts möglich, was die Oberfläche nicht erlaubt.
+- **MCP-05** Jede Änderung über MCP ist in der Zeitachse als „über MCP“ gekennzeichnet und lässt sich dadurch gezielt nachvollziehen und korrigieren.
+- **MCP-06** **Dateien:** Das LLM kann Bilder und PDFs hochladen (z. B. ein Baustellenfoto in den Tageseintrag oder ein Rechnungs-PDF) und vorhandene Dateien lesen (z. B. ein Rechnungs-PDF auslesen und die Felder ausfüllen).
+- **MCP-07** Werkzeuge und Beschreibungen sind so formuliert, dass ein LLM sie ohne Zusatzwissen korrekt nutzt: klare Namen, deutsche Beschreibungen mit Beispielen, Positionen und Kontakte auch über ihren Namen auffindbar.
+- **MCP-08** Zielclients sind **Claude Desktop und Claude Code** im selben Netz bzw. VPN wie der Server. Der MCP-Endpunkt hat wie die Oberfläche keinen eigenen Login.
+
+## 4. Nicht-funktionale Anforderungen
+
+### 4.1 Datensicherheit und Ereignisprotokoll
+
+- **DS-01** Jede Änderung wird als unveränderliches Ereignis gespeichert (nur Anhängen, nie Überschreiben). Der aktuelle Zustand wird aus den Ereignissen berechnet (Event Sourcing).
+- **DS-02** Dateien (PDFs, Bilder) werden unter ihrer Prüfsumme abgelegt und nie überschrieben oder gelöscht.
+- **DS-03** „Löschen“ ist ebenfalls nur ein Ereignis und damit umkehrbar.
+- **DS-04** **Zeitachse:** Eine chronologische Ansicht zeigt jede einzelne Änderung als lesbare Aktion, z. B. „Kostenschätzung _Mauerwerk_ von 10.000 € auf 12.000 € geändert“. Sie ist nach Bereich (Kosten, Tagebuch, Termine …), Position und Quelle (Oberfläche / MCP / automatisch) filterbar.
+- **DS-05** Von jedem Punkt der Zeitachse aus kann der damalige Gesamtstand der App angesehen werden. Vergangene Stände sind **schreibgeschützt**. Fehler werden durch neue Änderungen korrigiert, die ebenfalls in der Zeitachse erscheinen.
+- **DS-06** Schreibvorgänge sind transaktional. Ein Absturz oder Stromausfall hinterlässt keinen inkonsistenten Zustand.
+- **DS-07** Ereignisse sind versioniert. Auch nach App-Updates bleiben alle alten Ereignisse lesbar, Updates verändern gespeicherte Daten nie.
+- **DS-08** Gleichzeitiges Bearbeiten (Desktop, Handy und MCP) führt nicht zu stillem Überschreiben: Konflikte werden erkannt und angezeigt. Offene Ansichten aktualisieren sich, wenn an anderer Stelle etwas geändert wurde.
+- **DS-09** **Ein-Klick-Backup:** Download eines ZIP-Archivs mit Ereignisprotokoll und allen Dateien direkt im Browser.
+- **DS-10** Ein Backup-ZIP kann über die Oberfläche wieder eingespielt werden. Vor dem Einspielen wird das Archiv vollständig geprüft und automatisch ein Backup des aktuellen Stands angelegt.
+- **DS-11** Automatisches tägliches Backup ins Datenverzeichnis. Die letzten 30 Stände bleiben erhalten (Anzahl konfigurierbar).
+
+### 4.2 Technik und Bedienung
+
+- **TE-01** Fertige Bibliotheken für Gantt, Markdown-Editor, PDF-Erzeugung, Diagramme, PDF-Vorschau und MCP-Server verwenden.
+- **TE-02** Oberfläche auf Deutsch, Beträge in EUR (brutto), Datumsformat TT.MM.JJJJ, Zeitzone Europe/Berlin.
+- **TE-03** Die Oberfläche ist auf Desktop **und** Smartphone gut bedienbar (responsives Layout). Unterstützt werden aktuelle Browser: Chrome, Firefox, Edge, Safari, jeweils auch auf iOS/Android.
+- **TE-04** Auf dem Handy können Fotos direkt mit der Kamera aufgenommen und in den Tagebucheintrag eingefügt werden. Ein Tageseintrag lässt sich auf der Baustelle schnell anlegen.
+- **TE-05** Die einzige ausgehende Internetverbindung ist der Wetterabruf (TB-04). Die App funktioniert auch ohne Internetzugang des Servers, nur ohne automatisches Wetter.
+
+### 4.3 Deployment
+
+- **DE-01** Auslieferung als ein Docker-Image für **linux/amd64**, Konfiguration über Umgebungsvariablen.
+- **DE-02** Alle Daten liegen in einem einzigen Volume (`/data`). Der Container selbst kann jederzeit ersetzt werden.
+- **DE-03** Kein Login für Oberfläche und MCP. Zugriffsschutz und HTTPS übernimmt die Umgebung (VPN, Reverse Proxy o. ä.).
+
+## 5. Umfang
+
+**Nicht vorgesehen:**
+
+- Mehrere Nutzer, Benutzerverwaltung, Rollen, Rechte
+- Mehrere Bauprojekte in einer Installation
+- Vorlage für die Baustruktur
+- Zurücksetzen auf einen früheren Datenstand (Korrektur erfolgt durch neue Änderungen)
+- Abschlags-/Schlussrechnungen, Teilzahlungen, Skonto, Einbehalte, Nettobeträge
+- Budget- bzw. Finanzierungsrahmen, Kreditabrufe
+- Arbeitstage- oder Feiertagskalender, andere Abhängigkeitsarten als „Ende → Anfang“
+- Automatische Übernahme von Angeboten in die Schätzung
+- Öffentlich erreichbarer MCP-Server (Claude Web/Handy-App)
+- Buchhaltung, Steuer, Bankanbindung
+- Offline-Betrieb
+
+**Später möglich** (das Datenmodell darf es nicht verhindern):
+
+- Basisplan einfrieren und Soll-Ist-Vergleich im Gantt, kritischer Pfad
+- Vergleich zweier Datenstände
+- Weitere Sondereintragstypen (Begehung, Abnahme, Mangel mit Status)
+- Benutzerdefinierte Felder auch für Positionen

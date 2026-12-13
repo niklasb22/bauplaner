@@ -1,0 +1,33 @@
+import path from "node:path";
+
+export const APP_VERSION = "0.1.0";
+
+export interface Config {
+  dataDir: string;
+  webDir: string;
+  host: string;
+  port: number;
+  backupCron: string | null;
+  backupKeep: number;
+  allowedHosts: string[];
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const backupKeep = Number(env.BAUPLANER_BACKUP_KEEP ?? 30);
+  if (!Number.isInteger(backupKeep) || backupKeep < 1) {
+    throw new Error("BAUPLANER_BACKUP_KEEP muss eine ganze Zahl ab 1 sein");
+  }
+  return {
+    // import.meta.dirname ist apps/server/src (Entwicklung) bzw. apps/server/dist (Build)
+    dataDir: path.resolve(env.BAUPLANER_DATA_DIR ?? path.join(import.meta.dirname, "../../../data")),
+    webDir: path.resolve(env.BAUPLANER_WEB_DIR ?? path.join(import.meta.dirname, "../../web/dist")),
+    host: env.BAUPLANER_HOST ?? "127.0.0.1",
+    port: Number(env.BAUPLANER_PORT ?? 3000),
+    backupCron: env.BAUPLANER_BACKUP_CRON === "" ? null : (env.BAUPLANER_BACKUP_CRON ?? "0 3 * * *"),
+    backupKeep,
+    allowedHosts: (env.BAUPLANER_ALLOWED_HOSTS ?? "")
+      .split(",")
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean),
+  };
+}
