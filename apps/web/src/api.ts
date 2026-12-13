@@ -51,7 +51,7 @@ export function uploadFile(file: File) {
 }
 
 /** Datei hochladen und als Dokument ablegen. */
-export async function addDocument(file: File, datum?: string) {
+export async function addDocument(file: File, datum?: string, plan?: boolean) {
   const info = await uploadFile(file);
   if (info.mail) {
     // Dieselbe E-Mail gibt es nur einmal. Titel und Datum folgen Betreff und Sendetag.
@@ -62,7 +62,7 @@ export async function addDocument(file: File, datum?: string) {
   }
   // Der Titel folgt dem Namen dieser Datei, auch wenn derselbe Inhalt schon anders hochgeladen wurde.
   const titel = file.name.replace(/\.[^.]{1,8}$/, "").slice(0, 200) || undefined;
-  const result = await command("dokument_erfassen", { datei: info.hash, titel, datum });
+  const result = await command("dokument_erfassen", { datei: info.hash, titel, datum, plan });
   return { id: result.id!, titel: titel ?? info.name };
 }
 

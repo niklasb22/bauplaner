@@ -139,6 +139,10 @@ Gesprächsnotizen fügt `@` einen Verweis auf eine Position, ein Dokument, eine 
 Sendetag im Tagebuch, Antworten werden zu Verläufen zusammengefasst und lassen sich in die PDF übernehmen.
 Bei der formatierten Ansicht wird nichts aus dem Internet geladen und kein Skript ausgeführt.
 
+**Pläne:** Unter „Dokumente → Pläne“ ein PDF oder Bild hochladen und Positionen zuordnen. Ändert sich der
+Plan, im Dokument „Neue Fassung hochladen“ wählen und kurz beschreiben, was sich geändert hat. Frühere Fassungen
+bleiben abrufbar, jede erscheint mit ihrem Datum im Tagebuch.
+
 ## So rechnet die App
 
 **Terminplan:** Gerechnet wird in Kalendertagen ab dem Projektstart. Jede Position beginnt so früh wie möglich:

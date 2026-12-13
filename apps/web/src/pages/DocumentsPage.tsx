@@ -5,6 +5,7 @@ import {
   FileButton,
   Group,
   Loader,
+  SegmentedControl,
   Stack,
   Switch,
   Text,
@@ -22,6 +23,7 @@ import { DocumentList } from "../components/DocumentList.tsx";
 export function DocumentsPage() {
   const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState("");
+  const [kind, setKind] = useState("alle");
   const documents = useData<DocumentInfo[]>("dokumente_lesen", { mitArchivierten: showArchived });
   const readOnly = useStand() !== undefined;
   const selected = useSearch({ strict: false }).dokument ?? null;
@@ -33,7 +35,8 @@ export function DocumentsPage() {
   const upload = useMutation({
     mutationFn: async (files: File[]) => {
       const ids: string[] = [];
-      for (const file of files) ids.push((await addDocument(file)).id);
+      // Wer im Reiter „Pläne“ hochlädt, legt Pläne an.
+      for (const file of files) ids.push((await addDocument(file, undefined, kind === "plaene")).id);
       return ids;
     },
     // Bei einer einzelnen Datei gleich Titel und Zuordnung anbieten.
@@ -42,11 +45,13 @@ export function DocumentsPage() {
   });
 
   const text = search.toLocaleLowerCase("de");
-  const visible = (documents.data ?? []).filter((d) =>
-    [d.titel, d.beschreibung, d.datei.name, ...d.positionen.map((p) => p.pfad)]
-      .join(" ")
-      .toLocaleLowerCase("de")
-      .includes(text),
+  const visible = (documents.data ?? []).filter(
+    (d) =>
+      (kind === "alle" || (kind === "plaene" ? d.plan : d.mail !== null)) &&
+      [d.titel, d.beschreibung, d.datei.name, ...d.positionen.map((p) => p.pfad)]
+        .join(" ")
+        .toLocaleLowerCase("de")
+        .includes(text),
   );
 
   return (
@@ -64,6 +69,15 @@ export function DocumentsPage() {
         )}
       </Group>
       {upload.error && <Alert color="red">{upload.error.message}</Alert>}
+      <SegmentedControl
+        value={kind}
+        onChange={setKind}
+        data={[
+          { value: "alle", label: "Alle" },
+          { value: "plaene", label: "Pläne" },
+          { value: "mails", label: "E-Mails" },
+        ]}
+      />
       <TextInput
         placeholder="Suchen"
         aria-label="Suchen"

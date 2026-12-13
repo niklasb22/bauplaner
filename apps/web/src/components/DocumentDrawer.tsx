@@ -7,6 +7,7 @@ import {
   Loader,
   MultiSelect,
   Stack,
+  Switch,
   Text,
   Textarea,
   TextInput,
@@ -23,6 +24,7 @@ import { MailView } from "./MailView.tsx";
 import { fileUrl } from "./Markdown.tsx";
 import { PdfButton } from "./PdfFile.tsx";
 import { SaveBar } from "./SaveBar.tsx";
+import { Versions } from "./Versions.tsx";
 
 export function DocumentDrawer({ id, onClose }: { id: string | null; onClose(): void }) {
   return (
@@ -44,6 +46,7 @@ const toDraft = (d: DocumentDetail) => ({
   datum: d.datum,
   beschreibung: d.beschreibung,
   positionen: d.positionen.map((p) => p.id),
+  plan: d.plan,
 });
 
 function FileView({ file }: { file: DocumentDetail["datei"] }) {
@@ -124,6 +127,12 @@ function Form({ document }: { document: DocumentDetail }) {
           value={draft.positionen}
           onChange={(value) => set("positionen", value)}
         />
+        <Switch
+          label="Plan mit Fassungen"
+          disabled={readOnly || (document.plan && document.fassungen.length > 1)}
+          checked={draft.plan}
+          onChange={(e) => set("plan", e.target.checked)}
+        />
         <Textarea
           label="Beschreibung"
           autosize
@@ -144,6 +153,7 @@ function Form({ document }: { document: DocumentDetail }) {
           />
         )}
       </Stack>
+      {document.plan && <Versions document={document} readOnly={readOnly} />}
       {document.erwaehnungen.length > 0 && <Title order={4}>Erwähnt im Tagebuch</Title>}
       {document.erwaehnungen.map((hit) => (
         <Anchor

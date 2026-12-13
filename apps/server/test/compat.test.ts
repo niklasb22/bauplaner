@@ -26,6 +26,16 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v0.8 ergibt den erwarteten Zustand", () => {
+    const [plan] = [...replay(read("v0.8.jsonl")).documents.values()];
+    expect(plan).toMatchObject({ title: "Küchenplan", plan: true });
+    expect(plan!.versions.map((v) => [v.date, v.note])).toEqual([
+      ["2027-05-10", ""],
+      ["2027-05-28", "Spüle ans Fenster"],
+    ]);
+    expect(plan!.fileHash).toBe(plan!.versions[1]!.fileHash);
+  });
+
   it("v0.7 ergibt den erwarteten Zustand", () => {
     const state = replay(read("v0.7.jsonl"));
     expect([...state.mails.values()]).toMatchObject([

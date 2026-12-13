@@ -114,6 +114,11 @@ export function DiaryPage() {
                   Notizen: {day.notizen.join(", ")}
                 </Text>
               )}
+              {day.plaene.length > 0 && (
+                <Text size="sm" c="dimmed">
+                  Pläne: {day.plaene.join(", ")}
+                </Text>
+              )}
               {day.mails.length > 0 && (
                 <Text size="sm" c="dimmed">
                   E-Mails: {day.mails.join(", ")}

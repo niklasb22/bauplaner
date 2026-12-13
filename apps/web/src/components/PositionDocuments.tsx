@@ -18,7 +18,8 @@ export function PositionDocuments({ position }: { position: string }) {
           size="sm"
           renderRoot={(props) => <Link {...props} to="/dokumente" search={{ dokument: d.id }} />}
         >
-          {formatDate(d.datum)} · {d.titel}
+          {formatDate(d.fassungen.at(-1)?.datum ?? d.datum)} · {d.titel}
+          {d.plan && ` (Plan, Fassung ${d.fassungen.length})`}
         </Anchor>
       ))}
     </>

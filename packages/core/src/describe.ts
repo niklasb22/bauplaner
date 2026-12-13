@@ -27,6 +27,7 @@ export const eventAreas: Record<EventType, Area> = {
   InvoiceRestored: "kosten",
   DocumentCreated: "dateien",
   DocumentChanged: "dateien",
+  DocumentVersionAdded: "dateien",
   DocumentArchived: "dateien",
   DocumentRestored: "dateien",
   ContactCreated: "kontakte",
@@ -206,14 +207,22 @@ export function describeEvent(before: State, event: DomainEvent): string {
     case "MailParsed":
       return `E-Mail „${event.data.subject || "ohne Betreff"}“ von ${event.data.from} eingelesen`;
     case "DocumentCreated":
-      return `Dokument „${event.data.title}“ abgelegt`;
+      return `${event.data.plan ? "Plan" : "Dokument"} „${event.data.title}“ abgelegt`;
     case "DocumentChanged": {
-      const labels = { title: "Titel", date: "Datum", description: "Beschreibung", positionIds: "Zuordnung" };
+      const labels = {
+        title: "Titel",
+        date: "Datum",
+        description: "Beschreibung",
+        positionIds: "Zuordnung",
+        plan: "Art",
+      };
       const fields = Object.entries(labels)
         .filter(([key]) => event.data[key as keyof typeof labels] !== undefined)
         .map(([, label]) => label);
       return `Dokument ${documentTitle(before, event.data.documentId)}: ${fields.join(", ")} geändert`;
     }
+    case "DocumentVersionAdded":
+      return `Neue Fassung von ${documentTitle(before, event.data.documentId)}: ${event.data.note}`;
     case "DocumentArchived":
       return `Dokument ${documentTitle(before, event.data.documentId)} archiviert`;
     case "DocumentRestored":

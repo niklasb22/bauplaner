@@ -17,10 +17,20 @@ export interface DocumentInfo {
   beschreibung: string;
   positionen: { id: string; pfad: string }[];
   datei: { hash: string; name: string; mimeType: string; groesse: number };
+  plan: boolean;
+  /** Älteste zuerst. */
+  fassungen: Fassung[];
   /** Nur bei E-Mails. */
   mail: MailInfo | null;
   archiviert: boolean;
   version: number;
+}
+
+export interface Fassung {
+  nummer: number;
+  datum: string;
+  aenderung: string;
+  datei: DocumentInfo["datei"];
 }
 
 export interface MailInfo {
@@ -105,28 +115,37 @@ export interface ReferenceTarget {
   archiviert: boolean;
 }
 
-export const documentInfo = (state: State, document: Document): DocumentInfo => {
-  const file = state.files.get(document.fileHash);
+const fileInfo = (state: State, hash: string): DocumentInfo["datei"] => {
+  const file = state.files.get(hash);
   return {
-    id: document.id,
-    titel: document.title,
-    datum: document.date,
-    beschreibung: document.description,
-    positionen: document.positionIds.flatMap((id) => {
-      const position = state.positions.get(id);
-      return position ? [{ id, pfad: positionPath(state, position) }] : [];
-    }),
-    datei: {
-      hash: document.fileHash,
-      name: file?.name ?? "?",
-      mimeType: file?.mimeType ?? "application/octet-stream",
-      groesse: file?.size ?? 0,
-    },
-    mail: state.mails.has(document.fileHash) ? mailInfo(state.mails.get(document.fileHash)!) : null,
-    archiviert: document.archived,
-    version: state.streamVersions.get(`document-${document.id}`) ?? 0,
+    hash,
+    name: file?.name ?? "?",
+    mimeType: file?.mimeType ?? "application/octet-stream",
+    groesse: file?.size ?? 0,
   };
 };
+
+export const documentInfo = (state: State, document: Document): DocumentInfo => ({
+  id: document.id,
+  titel: document.title,
+  datum: document.date,
+  beschreibung: document.description,
+  positionen: document.positionIds.flatMap((id) => {
+    const position = state.positions.get(id);
+    return position ? [{ id, pfad: positionPath(state, position) }] : [];
+  }),
+  datei: fileInfo(state, document.fileHash),
+  plan: document.plan,
+  fassungen: document.versions.map((v, index) => ({
+    nummer: index + 1,
+    datum: v.date,
+    aenderung: v.note,
+    datei: fileInfo(state, v.fileHash),
+  })),
+  mail: state.mails.has(document.fileHash) ? mailInfo(state.mails.get(document.fileHash)!) : null,
+  archiviert: document.archived,
+  version: state.streamVersions.get(`document-${document.id}`) ?? 0,
+});
 
 export function referenceTargets(state: State): ReferenceTarget[] {
   const contact = (id: string) => state.contacts.get(id)?.name ?? "?";
@@ -143,7 +162,7 @@ export function referenceTargets(state: State): ReferenceTarget[] {
       art: "doc" as const,
       id: d.id,
       name: d.title,
-      detail: `Dokument vom ${day(d.date)}`,
+      detail: d.plan ? `Plan, Fassung ${d.versions.length}` : `Dokument vom ${day(d.date)}`,
       archiviert: d.archived,
     })),
     ...[...state.invoices.values()].map((i) => ({

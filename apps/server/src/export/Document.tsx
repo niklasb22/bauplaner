@@ -326,6 +326,12 @@ export function ExportDocument({ data, options, attachments, today, mailTexts }:
                       {day.notizen.map((note) => (
                         <Note key={note.id} note={note} names={names} />
                       ))}
+                      {day.plaene.map((plan) => (
+                        <p key={`${plan.dokumentId}-${plan.nummer}`} className="meta">
+                          Plan „{plan.titel}“, Fassung {plan.nummer}
+                          {plan.aenderung && `: ${plan.aenderung}`}
+                        </p>
+                      ))}
                       {day.mails.map((mail) => (
                         <p key={mail.dokumentId} className="meta">
                           E-Mail von {mail.von}: {mail.betreff}

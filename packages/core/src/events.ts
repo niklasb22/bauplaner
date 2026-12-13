@@ -98,6 +98,8 @@ const documentFields = {
   date,
   description: z.string(),
   positionIds: z.array(id),
+  /** Pläne werden in Fassungen geführt und erscheinen damit im Tagebuch. */
+  plan: z.boolean().optional(),
 };
 const noteFields = {
   date,
@@ -210,6 +212,7 @@ export const eventDefinitions = {
   InvoiceRestored: define(1, z.object({ invoiceId: id })),
   DocumentCreated: define(1, z.object({ documentId: id, ...documentFields, fileHash: hash })),
   DocumentChanged: define(1, z.object({ documentId: id, ...z.object(documentFields).partial().shape })),
+  DocumentVersionAdded: define(1, z.object({ documentId: id, fileHash: hash, date, note: z.string() })),
   DocumentArchived: define(1, z.object({ documentId: id })),
   DocumentRestored: define(1, z.object({ documentId: id })),
   ContactCreated: define(1, z.object({ contactId: id, ...contactFields })),

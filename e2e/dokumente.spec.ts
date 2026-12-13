@@ -122,3 +122,44 @@ test("E-Mail ablegen, lesen und im Tagebuch wiederfinden", async ({ page }, info
   expect(outside).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("Plan ablegen, neue Fassung mit Datum, sichtbar im Tagebuch", async ({ page, request }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const suffix = info.project.name;
+  const day = ["desktop", "handy", "iphone", "firefox"].indexOf(suffix) + 1;
+  await request.post("/api/befehle/position_anlegen", { data: { name: `Einbauküche ${suffix}` } });
+  const file = (text: string) => ({
+    name: `Küchenplan ${suffix}.pdf`,
+    mimeType: "application/pdf",
+    buffer: Buffer.from(`%PDF-1.4 ${text} ${suffix}`),
+  });
+
+  await page.goto("/dokumente");
+  await page.getByText("Pläne", { exact: true }).click();
+  let chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Hochladen" }).click();
+  await (await chooser).setFiles(file("eins"));
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByRole("switch", { name: "Plan mit Fassungen" })).toBeChecked();
+  await drawer.getByRole("combobox", { name: "Positionen" }).click();
+  await page.getByRole("option", { name: `Einbauküche ${suffix}` }).click();
+  await page.keyboard.press("Escape");
+  await drawer.getByRole("button", { name: "Speichern" }).click();
+  await expect(drawer.getByRole("button", { name: "Speichern" })).toBeDisabled();
+
+  chooser = page.waitForEvent("filechooser");
+  await drawer.getByRole("button", { name: "Neue Fassung hochladen…" }).click();
+  await (await chooser).setFiles(file("zwei"));
+  await drawer.getByLabel("Was hat sich geändert?").fill("Spüle ans Fenster");
+  await drawer.getByLabel("Datum der Änderung").fill(`0${day}.07.2027`);
+  await drawer.getByLabel("Datum der Änderung").press("Tab");
+  await drawer.getByRole("button", { name: "Fassung ablegen" }).click();
+  await expect(drawer).toContainText("Fassung 2 · 0");
+  await page.screenshot({ path: info.outputPath("plan.png"), animations: "disabled" });
+
+  await page.goto(`/tagebuch/2027-07-0${day}`);
+  await page.getByRole("link", { name: new RegExp(`Küchenplan ${suffix} · Fassung 2`) }).click();
+  await expect(page.getByRole("dialog")).toContainText("Spüle ans Fenster");
+  expect(errors).toEqual([]);
+});

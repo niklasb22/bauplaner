@@ -13,6 +13,14 @@ const description = z.string().max(5000);
 const positions = z.array(positionRef).describe("Positionen, zu denen das Dokument gehört");
 const documentRef = z.string().describe("ID des Dokuments");
 
+const planFlag = z.boolean().describe("Plan mit Fassungen (PDF oder Bild), z. B. ein Küchenplan");
+
+function assertPlanFile(file: { mimeType: string }) {
+  if (file.mimeType !== "application/pdf" && !file.mimeType.startsWith("image/")) {
+    throw new DomainError("ungueltig", "Ein Plan muss ein PDF oder ein Bild sein.");
+  }
+}
+
 const positionIds = (state: State, refs: string[]) => [
   ...new Set(refs.map((ref) => resolvePosition(state, ref, { includeHidden: true }).id)),
 ];
@@ -43,9 +51,11 @@ export const documentCommands: Command[] = [
       datum: date.optional(),
       beschreibung: description.optional(),
       positionen: positions.optional(),
+      plan: planFlag.optional(),
     }),
     handle(state, input, { newId }) {
       const file = assertFile(state, input.datei);
+      if (input.plan) assertPlanFile(file);
       const mail = state.mails.get(file.hash);
       if (mail) {
         const filed = [...state.documents.values()].find((d) => d.fileHash === file.hash && !d.archived);
@@ -66,6 +76,7 @@ export const documentCommands: Command[] = [
             description: input.beschreibung ?? "",
             positionIds: positionIds(state, input.positionen ?? []),
             fileHash: file.hash,
+            ...(input.plan && { plan: true }),
           },
         },
       ];
@@ -81,6 +92,7 @@ export const documentCommands: Command[] = [
       datum: date.optional(),
       beschreibung: description.optional(),
       positionen: positions.optional().describe("Ersetzt die bisherige Zuordnung"),
+      plan: planFlag.optional(),
       erwarteteVersion: expectedVersion,
     }),
     handle(state, input) {
@@ -90,20 +102,58 @@ export const documentCommands: Command[] = [
         date: input.datum,
         description: input.beschreibung,
         positionIds: input.positionen && positionIds(state, input.positionen),
+        plan: input.plan,
       };
+      if (input.plan) assertPlanFile(assertFile(state, document.fileHash));
       const changes = Object.fromEntries(
         Object.entries(wanted).filter(
           ([key, value]) =>
             value !== undefined &&
             JSON.stringify(value) !== JSON.stringify(document[key as keyof typeof wanted]),
         ),
-      ) as { title?: string; date?: string; description?: string; positionIds?: string[] };
+      ) as { title?: string; date?: string; description?: string; positionIds?: string[]; plan?: boolean };
       if (Object.keys(changes).length === 0) return [];
       return [
         {
           streamId: stream(document.id),
           type: "DocumentChanged",
           data: { documentId: document.id, ...changes },
+          expectedVersion: input.erwarteteVersion,
+        },
+      ];
+    },
+  }),
+  defineCommand({
+    name: "dokument_neue_fassung",
+    title: "Neue Fassung ablegen",
+    description:
+      "Ersetzt die Datei eines Plans durch eine neue Fassung. Frühere bleiben abrufbar. Die Änderung " +
+      "erscheint am angegebenen Tag im Tagebuch.",
+    input: z.object({
+      dokument: documentRef,
+      datei: z.string().describe("Hash aus datei_hochladen"),
+      aenderung: z.string().trim().min(1).max(500).describe("Was sich geändert hat"),
+      datum: date.optional().describe("Ohne Angabe heute"),
+      erwarteteVersion: expectedVersion,
+    }),
+    handle(state, input) {
+      const document = resolveDocument(state, input.dokument);
+      if (!document.plan) throw new DomainError("ungueltig", "Fassungen gibt es nur bei Plänen.");
+      const file = assertFile(state, input.datei);
+      assertPlanFile(file);
+      if (file.hash === document.fileHash) {
+        throw new DomainError("ungueltig", "Diese Datei ist schon die aktuelle Fassung.");
+      }
+      return [
+        {
+          streamId: stream(document.id),
+          type: "DocumentVersionAdded",
+          data: {
+            documentId: document.id,
+            fileHash: file.hash,
+            date: input.datum ?? berlinDate(),
+            note: input.aenderung,
+          },
           expectedVersion: input.erwarteteVersion,
         },
       ];

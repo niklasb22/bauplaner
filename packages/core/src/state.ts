@@ -110,7 +110,11 @@ export interface Document {
   date: string;
   description: string;
   positionIds: string[];
+  /** Datei der jüngsten Fassung. */
   fileHash: string;
+  plan: boolean;
+  /** Älteste zuerst, die erste entstand mit dem Dokument. */
+  versions: { fileHash: string; date: string; note: string }[];
   archived: boolean;
 }
 
@@ -305,12 +309,30 @@ export function applyEvent(state: State, event: DomainEvent): void {
       break;
     case "DocumentCreated": {
       const { documentId, ...data } = event.data;
-      state.documents.set(documentId, { id: documentId, archived: false, ...data });
+      const first = { fileHash: data.fileHash, date: data.date, note: "" };
+      state.documents.set(documentId, {
+        id: documentId,
+        archived: false,
+        ...data,
+        plan: data.plan ?? false,
+        versions: [first],
+      });
       break;
     }
     case "DocumentChanged": {
       const { documentId, ...changes } = event.data;
       patch(state.documents, documentId, changes);
+      // Das Datum des Dokuments ist das der ersten Fassung, solange es keine weitere gibt.
+      const document = state.documents.get(documentId);
+      if (document?.versions.length === 1 && changes.date) document.versions[0]!.date = changes.date;
+      break;
+    }
+    case "DocumentVersionAdded": {
+      const { documentId, ...version } = event.data;
+      const document = state.documents.get(documentId);
+      if (!document) break;
+      document.versions.push(version);
+      document.fileHash = version.fileHash;
       break;
     }
     case "DocumentArchived":
