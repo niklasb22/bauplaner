@@ -44,6 +44,8 @@ export async function createHttpServer(app: Bauplaner, config: Config, weather: 
   await server.register(compress, { global: true });
 
   server.addHook("onRequest", async (request, reply) => {
+    // Der Healthcheck im Container fragt 127.0.0.1 an; /health verrät nichts außer der Version.
+    if (request.url === "/health") return;
     if (isForeignRequest(request, config.allowedHosts)) {
       return reply.code(403).send({ fehler: "Anfrage von fremder Herkunft abgelehnt" });
     }

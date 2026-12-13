@@ -13,9 +13,9 @@ afterEach(async () => {
   close = undefined;
 });
 
-async function start() {
+async function start(env: Record<string, string> = {}) {
   const app = await openApp();
-  const config = loadConfig({ BAUPLANER_WEB_DIR: await tempDir() });
+  const config = loadConfig({ BAUPLANER_WEB_DIR: await tempDir(), ...env });
   const server = await createHttpServer(app, config, new WeatherService(app, fakeWeather().provider));
   await server.listen({ host: "127.0.0.1", port: 0 });
   close = () => server.close();
@@ -63,6 +63,13 @@ describe("HTTP", () => {
     expect(crossSite.status).toBe(403);
     const own = await post("/api/abfragen/projekt_uebersicht", {}, { origin: url });
     expect(own.status).toBe(200);
+  });
+
+  it("lässt mit Host-Liste nur bekannte Hosts zu, den Healthcheck aber immer", async () => {
+    const { url } = await start({ BAUPLANER_ALLOWED_HOSTS: "bau.example:3000" });
+    expect((await fetch(`${url}/api/version`)).status).toBe(403);
+    // Der Healthcheck im Container fragt 127.0.0.1 an, nicht den eingetragenen Namen.
+    expect((await fetch(`${url}/health`)).status).toBe(200);
   });
 
   it("speichert Dateien, liefert Backup und spielt es wieder ein", async () => {
