@@ -38,5 +38,6 @@ test("Projekt ändern, Konflikt erkennen, Backup einspielen", async ({ page, req
   await page.getByRole("button", { name: "Einspielen", exact: true }).click();
   await expect(page.getByText(/Wiederhergestellt/)).toBeVisible();
   await expect(name).toHaveValue(first);
+  await expect(page.getByRole("region", { name: "Version" })).toContainText(/[0-9a-f]{10}/);
   expect(errors).toEqual([]);
 });

@@ -11,6 +11,10 @@ COPY packages/core/package.json packages/core/
 
 FROM base AS build
 RUN pnpm install --frozen-lockfile
+# Git nur im Bau-Schritt: Tag und Commit werden in die Anwendung geschrieben.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git \
+  && rm -rf /var/lib/apt/lists/*
 COPY . .
 RUN pnpm build
 

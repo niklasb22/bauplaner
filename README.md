@@ -40,6 +40,10 @@ Installation als zweitem Argument wird zusätzlich ein Backup dort eingespielt u
 node scripts/smoke.mjs http://<server>:3000 http://<server>:3100
 ```
 
+Unter „Einstellungen → Version“ stehen Versionsnummer, letzter Git-Tag und Commit des laufenden Stands.
+Beides wird beim Bauen des Images übernommen. Dafür muss in einem Git-Klon gebaut werden (mit dem
+Ordner `.git`), sonst steht beim Commit „unbekannt“.
+
 ### Aktualisieren
 
 1. Unter Einstellungen ein Backup herunterladen.

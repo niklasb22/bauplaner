@@ -2,7 +2,7 @@ import type { AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, describe, expect, it } from "vitest";
-import { loadConfig } from "../src/config.ts";
+import { APP_VERSION, loadConfig } from "../src/config.ts";
 import { createHttpServer } from "../src/http.ts";
 import { WeatherService } from "../src/weather.ts";
 import { fakeWeather, openApp, tempDir } from "./helpers.ts";
@@ -33,6 +33,8 @@ describe("HTTP", () => {
   it("ändert und liest über REST, meldet Konflikte und Eingabefehler", async () => {
     const { url, post } = await start();
     expect((await fetch(`${url}/health`)).status).toBe(200);
+    const version = await (await fetch(`${url}/api/version`)).json();
+    expect(version).toMatchObject({ version: APP_VERSION, commit: expect.stringMatching(/^[0-9a-f]{10}$/) });
 
     const ok = await post("/api/befehle/einstellungen_aendern", { name: "Haus A", erwarteteVersion: 0 });
     expect(await ok.json()).toEqual({ geaendert: true, standSeq: 1 });

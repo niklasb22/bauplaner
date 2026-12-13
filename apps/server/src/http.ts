@@ -11,6 +11,7 @@ import { timestamp } from "./fsUtil.ts";
 import { saveImage, THUMBNAIL_WIDTHS, type ThumbnailWidth, thumbnail } from "./images.ts";
 import { createMcpServer } from "./mcp.ts";
 import type { Bauplaner } from "./service.ts";
+import { buildInfo } from "./version.ts";
 import type { WeatherService } from "./weather.ts";
 
 const STATUS = { ungueltig: 400, nicht_gefunden: 404, konflikt: 409 } as const;
@@ -57,6 +58,8 @@ export async function createHttpServer(app: Bauplaner, config: Config, weather: 
   });
 
   server.get("/health", async () => ({ status: "ok", version: APP_VERSION }));
+  const info = buildInfo();
+  server.get("/api/version", async () => info);
 
   server.post<{ Params: { name: string } }>("/api/befehle/:name", async (request) =>
     app.execute(request.params.name, request.body, UI),

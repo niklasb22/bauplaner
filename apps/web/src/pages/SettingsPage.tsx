@@ -16,6 +16,7 @@ import { DateInput } from "@mantine/dates";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 import { restore, useCommand, useProject, useStand } from "../api.ts";
+import { AboutCard } from "../components/AboutCard.tsx";
 import { FieldSettings, LocationSettings } from "../components/DiarySettings.tsx";
 import { ExportCard } from "../components/ExportCard.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
@@ -170,6 +171,7 @@ export function SettingsPage() {
       <FieldSettings />
       {!readOnly && <ExportCard />}
       {!readOnly && <Backup />}
+      <AboutCard />
     </Stack>
   );
 }
