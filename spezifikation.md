@@ -275,3 +275,71 @@ Jede Erweiterung ist eine eigene Anforderung. Die Reihenfolge ist die Priorität
 - **PWA-01** Die App lässt sich auf Handy und Desktop installieren.
 - **PWA-02** Ohne Netz sind die zuletzt geladenen Daten lesbar. Ändern geht nur mit Verbindung; ungespeicherte Eingaben bleiben erhalten.
 - **PWA-03** Das nötige HTTPS wird auf dem einfachsten Weg bereitgestellt und in der README beschrieben (Tailscale).
+
+## 7. Erweiterungen (Version 1.2)
+
+Jede Erweiterung ist eine eigene Anforderung und ein eigener Commit. Die Reihenfolge ist die Priorität.
+Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festlegung“.
+
+### 7.1 Mails im Tagebuch
+
+- **EM-06** Ein Klick auf eine E-Mail im Tagebuch öffnet sie in der Seitenleiste, die Ansicht bleibt das Tagebuch.
+
+### 7.2 Formatierte Mails im PDF
+
+- **EX-10** E-Mails können formatiert (HTML-Fassung) in den PDF-Export übernommen werden.
+- Festlegung: Exportoption, standardmäßig an. Skripte und nachgeladene Inhalte werden entfernt. Mails ohne HTML erscheinen als Text.
+
+### 7.3 Mails und Kontakte
+
+- **KT-07** Eine E-Mail ist mit den Kontakten verbunden, deren E-Mail-Adresse als Absender, Empfänger oder Kopie vorkommt.
+- Festlegung: Verglichen wird die ganze Adresse ohne Beachtung der Groß-/Kleinschreibung. Die Verbindung ergibt sich beim Lesen und wirkt damit auch rückwirkend.
+
+### 7.4 Verlauf je Kontakt
+
+- **KT-08** Zu jedem Kontakt gibt es eine zeitlich sortierte Ansicht seiner E-Mails und Gesprächsnotizen.
+
+### 7.5 Tagesfolge im Graphen
+
+- **GR-04** Im Graphen ist jeder Tagebucheintrag mit dem vorherigen und dem nächsten verbunden.
+- Festlegung: Gemeint ist der nächste Tag mit Eintrag, nicht der nächste Kalendertag.
+
+### 7.6 Wissensdatenbank im PDF
+
+- **EX-11** Die Wissensdatenbank ist ein Abschnitt des PDF-Exports, in der Reihenfolge des Baums.
+
+### 7.7 Überschriften im Tagebuch (Fehler)
+
+- **EX-12** Überschriften in Texten dürfen Gliederung und Lesezeichen des PDFs nicht verändern.
+
+### 7.8 Reiter „Pläne“
+
+- **PL-04** Ein eigener Eintrag in der Seitenleiste zeigt alle Pläne und öffnet mit einem Klick die aktuelle Fassung.
+
+### 7.9 Wetter-Symbole
+
+- **BT-20** Das Wetter wird zusätzlich durch ein kleines Symbol dargestellt (Sonne, Wolke, Regen …).
+
+### 7.10 Zeitachse in den Einstellungen
+
+- **UI-01** Die Zeitachse steht nicht mehr in der Hauptnavigation, sondern ist über die Einstellungen erreichbar.
+
+### 7.11 Icon
+
+- **UI-02** Die App hat ein eigenes Icon: im Browser-Tab, in der Kopfzeile und auf dem Startbildschirm.
+
+### 7.12 Aufgaben
+
+- **AU-01** Ein eigener Reiter verwaltet Aufgaben (z. B. „Daten an die Bank schicken“) mit Titel, Beschreibung und Zieltermin.
+- **AU-02** Aufgaben können alles Referenzierbare verweisen und selbst referenziert werden.
+- **AU-03** Ab dem Zieltermin erscheint eine offene Aufgabe im Tagebuch auf der heutigen Seite, bis sie erledigt ist.
+- **AU-04** Eine erledigte Aufgabe steht im Tagebuch beim Tag ihrer Erledigung.
+- Festlegung: Der Zieltermin ist freiwillig; Aufgaben ohne Termin stehen nur im Reiter. Vor dem Zieltermin steht die Aufgabe an ihrem Zieltermin als geplant.
+
+### 7.13 Formatierte Mails als Standard
+
+- **EM-07** Hat eine E-Mail eine HTML-Fassung, wird diese zuerst angezeigt; der reine Text bleibt umschaltbar.
+
+### 7.14 Prüfauftrag: Excel-Tabellen mit Euro-Office
+
+- **PR-01** Den Aufwand prüfen, Euro-Office einzubinden, um Excel-Tabellen in der App zu bearbeiten und mit den Druckeinstellungen in den PDF-Export zu übernehmen. Ergebnis ist eine Einschätzung, noch keine Umsetzung.
