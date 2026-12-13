@@ -1,0 +1,12 @@
+/*
+ * iOS Safari zoomt beim Antippen eines Felds mit kleinerer Schrift als 16 px in die Seite hinein und
+ * nicht wieder heraus. Deshalb auf Touch-Geräten überall mindestens 16 px.
+ */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    /* biome-ignore lint/complexity/noImportantStyles: muss die Größen der Mantine-Varianten überstimmen */
+    font-size: 16px !important;
+  }
+}

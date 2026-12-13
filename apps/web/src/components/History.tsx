@@ -21,7 +21,7 @@ export function History({
   if (entries.length === 0) return <Text c="dimmed">Keine Änderungen.</Text>;
   return entries.map((entry) => (
     <Group key={entry.seq} justify="space-between" wrap="nowrap" align="flex-start">
-      <div>
+      <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
         <Text size="sm">{entry.text}</Text>
         <Group gap="xs">
           <Text size="xs" c="dimmed">
@@ -32,7 +32,7 @@ export function History({
           </Badge>
         </Group>
       </div>
-      {action?.(entry)}
+      {action && <div style={{ flexShrink: 0 }}>{action(entry)}</div>}
     </Group>
   ));
 }

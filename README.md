@@ -1,11 +1,130 @@
 # Bauplaner
 
-Selbst gehostete App zur Planung eines Hausbaus. Anforderungen: [spezifikation.md](spezifikation.md),
-Vorgehen: [umsetzungsplan.md](umsetzungsplan.md).
+Selbst gehostete App zur Planung und Dokumentation eines Hausbaus: Positionen, Terminplan, Kosten und
+Rechnungen, Bautagebuch, Kontakte, PDF-Export. Bedienbar im Browser (Handy und Desktop) und über Claude (MCP).
 
-**Stand:** Phase 0 bis 6: Grundgerüst, Datenfundament, Positionen, Kontakte, Zeitachse mit früheren Ständen,
-Bautagebuch mit Fotos, Wetter, eigenen Feldern, Gesprächsnotizen und Suche, Terminplan mit Abhängigkeiten und
-Gantt-Diagramm, Kosten mit Schätzungen, Angeboten und Rechnungen, PDF-Export.
+Anforderungen: [spezifikation.md](spezifikation.md), Vorgehen: [umsetzungsplan.md](umsetzungsplan.md).
+
+> **Die App hat keinen Login.** Wer sie erreicht, kann alles lesen und ändern. Sie gehört nur in ein geschütztes
+> Netz (LAN, VPN) oder hinter einen Reverse Proxy mit Anmeldung, niemals offen ins Internet.
+
+> **Das Docker-Image ist noch ungetestet**, weil auf dem Entwicklungsrechner kein Docker installiert ist.
+> Nach der ersten Installation den [Rauchtest](#installation-prüfen) laufen lassen.
+
+## Installation
+
+Voraussetzung auf dem Server: Docker mit Compose, x86/64.
+
+```sh
+git clone <Repository> bauplaner && cd bauplaner
+cp docker-compose.example.yml docker-compose.yml
+mkdir data && sudo chown 1000:1000 data     # der Container läuft als Benutzer 1000
+docker compose up -d --build
+```
+
+Danach läuft die App unter `http://<server>:3000`. Als Erstes unter **Einstellungen** Projektname,
+Projektstart und Baustellenort eintragen.
+
+### Installation prüfen
+
+Von einem Rechner mit Node.js 24:
+
+```sh
+node scripts/smoke.mjs http://<server>:3000
+```
+
+Geprüft werden Erreichbarkeit, Oberfläche, MCP, PDF-Export und Backup. Mit der Adresse einer zweiten, **leeren**
+Installation als zweitem Argument wird zusätzlich ein Backup dort eingespielt und verglichen:
+
+```sh
+node scripts/smoke.mjs http://<server>:3000 http://<server>:3100
+```
+
+### Aktualisieren
+
+1. Unter Einstellungen ein Backup herunterladen.
+2. Neuen Stand holen (`git pull`) und die Versionsnummer bei `image:` in `docker-compose.yml` anpassen.
+3. `docker compose up -d --build`
+
+Jede Version bekommt einen eigenen Image-Tag. Zurück geht es mit der alten Nummer bei `image:` und
+`docker compose up -d --no-build`. Gespeicherte Daten werden bei Updates nie umgeschrieben. Eine **ältere**
+Version kann aber Änderungen nicht lesen, die eine neuere geschrieben hat; dann das Backup aus Schritt 1
+einspielen.
+
+## Backup und Wiederherstellung
+
+| Was | Wie |
+|---|---|
+| Backup herunterladen | Einstellungen → Datensicherung → **Backup herunterladen** (ZIP mit allen Änderungen und Dateien) |
+| Automatisch | täglich um 03:00 Uhr nach `data/backups/`, die letzten 30 bleiben |
+| Einspielen | Einstellungen → Datensicherung → **Backup einspielen…** |
+
+Ein Backup wird vor dem Einspielen vollständig geprüft, und der aktuelle Stand wird automatisch nach
+`data/pre-restore/` gesichert. Schlägt etwas fehl, bleibt der alte Stand unverändert.
+
+**Neuer Server:** App wie oben installieren und dann das ZIP einspielen. Mehr ist nicht nötig.
+
+Die Backups in `data/backups/` liegen auf demselben Datenträger wie die Daten. Für den Ernstfall regelmäßig
+eines woandershin kopieren.
+
+Das Datenverzeichnis:
+
+- `store/`: Ereignisprotokoll (`events.db`) und Dateien. Nie von Hand ändern.
+- `backups/`, `pre-restore/`: Sicherungen
+- `cache/`: Vorschaubilder, nicht Teil des Backups, jederzeit löschbar
+
+## Konfiguration
+
+Umgebungsvariablen, in `docker-compose.yml` unter `environment:`.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `BAUPLANER_DATA_DIR` | `data/` (Docker: `/data`) | Datenverzeichnis |
+| `BAUPLANER_HOST` | `127.0.0.1` (Docker: `0.0.0.0`) | Netzwerkadresse |
+| `BAUPLANER_PORT` | `3000` | Port |
+| `BAUPLANER_BACKUP_CRON` | `0 3 * * *` | Zeitplan des Auto-Backups, leer = aus |
+| `BAUPLANER_BACKUP_KEEP` | `30` | Anzahl aufbewahrter Auto-Backups |
+| `BAUPLANER_ALLOWED_HOSTS` | leer | Komma-Liste erlaubter Host-Namen inkl. Port, z. B. `nas:3000`. Schützt zusätzlich vor DNS-Rebinding. |
+| `BAUPLANER_CHROMIUM` | Edge unter Windows (Docker: `/usr/bin/chromium`) | Browser für den PDF-Export |
+| `BAUPLANER_LOG_LEVEL` | `warn` | Ausführlichkeit des Protokolls |
+| `BAUPLANER_WEATHER_FORECAST_URL` | Open-Meteo | Wetter der letzten Wochen |
+| `BAUPLANER_WEATHER_ARCHIVE_URL` | Open-Meteo Archiv | Wetter älterer Tage |
+| `BAUPLANER_GEOCODING_URL` | Open-Meteo Geocoding | Ortssuche |
+
+**Ausgehende Verbindungen:** Für Wetter und Ortssuche fragt der Server bei [Open-Meteo](https://open-meteo.com)
+an. Übertragen werden nur Koordinaten und Datum bzw. der Suchbegriff. Ohne Baustellenort wird kein Wetter
+geladen. Fällt der Dienst aus, lässt sich trotzdem alles speichern; das Wetter wird später nachgeholt.
+
+**Hinter einem Reverse Proxy:** Den `Host`-Header unverändert weiterreichen (nginx:
+`proxy_set_header Host $http_host;`), sonst lehnt die App Änderungen als fremde Anfrage ab. Die Grenze für
+Uploads anheben (`client_max_body_size`), Backups können groß werden.
+
+## Claude anbinden (MCP)
+
+Der Endpunkt ist `http://<server>:3000/mcp`. Der Rechner mit Claude muss den Server im Netz oder VPN erreichen.
+
+**Claude Code:**
+
+```sh
+claude mcp add --transport http bauplaner http://<server>:3000/mcp
+```
+
+**Claude Desktop** (`claude_desktop_config.json`, braucht Node.js auf dem Desktop-Rechner):
+
+```json
+{ "mcpServers": { "bauplaner": { "command": "npx", "args": ["mcp-remote", "http://<server>:3000/mcp", "--allow-http"] } } }
+```
+
+Änderungen durch Claude wirken sofort und stehen in der Zeitachse als „MCP“.
+
+**Rechnungen mit Claude erfassen:** Das PDF zuerst hochladen, dann die Rechnung mit der zurückgegebenen
+`hash` anlegen lassen. Claude kann den Text eines PDFs über `datei_lesen` lesen (nicht bei reinen Scans).
+
+```sh
+curl -F "datei=@rechnung.pdf" http://<server>:3000/api/dateien
+```
+
+## So rechnet die App
 
 **Terminplan:** Gerechnet wird in Kalendertagen ab dem Projektstart. Jede Position beginnt so früh wie möglich:
 nach ihren Vorgängern samt Wartezeit und nicht vor „frühestens am“. Erfasste Ist-Termine ersetzen die
@@ -14,15 +133,18 @@ berechneten. Abhängigkeiten an übergeordneten Positionen gelten für alles dar
 **Kosten:** Alle Beträge sind brutto in Euro. Prognose je Position = Rechnungen (auch erwartete) +
 Schätzung × (100 % − Fortschritt). Übergeordnete Positionen sind die Summe ihrer Unterpositionen. Eine Rechnung
 lässt sich in Euro oder Prozent auf mehrere Positionen aufteilen. Gewarnt wird, wenn die Rechnungen deutlich über
-Schätzung × Fortschritt liegen (Schwellen in den Einstellungen).
+Schätzung × Fortschritt liegen (Schwellen in den Einstellungen). Ist eine Position fertig, die Rechnung aber noch
+nicht da, am besten eine „erwartete“ Rechnung eintragen, sonst liegt die Prognose zu niedrig.
 
 **PDF-Export:** Unter Einstellungen. Abschnitte, Zeitraum des Tagebuchs, Anhänge und Bildgröße sind wählbar.
 Der Server setzt das Dokument mit [Paged.js](https://pagedjs.org) und Chromium und hängt die Original-PDFs an.
-Unter Windows wird Edge genutzt, sonst ein Chromium, dessen Pfad `BAUPLANER_CHROMIUM` nennt.
 
 ## Demo ausprobieren
 
+Ohne Docker, mit Node.js 24 und pnpm:
+
 ```sh
+pnpm install
 pnpm demo          # baut die App und startet die Demo auf http://127.0.0.1:3001
 pnpm demo --neu    # verwirft die Demodaten und legt sie frisch an
 ```
@@ -44,63 +166,12 @@ pnpm build && pnpm start   # gebaute App auf http://127.0.0.1:3000
 | Befehl | Zweck |
 |---|---|
 | `pnpm test` | Unit- und Integrationstests |
-| `pnpm test:e2e` | Oberflächentests (unter Windows mit Edge) |
+| `pnpm test:e2e` | Oberflächentests in Edge, Android, iPhone (WebKit) und Firefox |
 | `pnpm typecheck` / `pnpm lint` / `pnpm format` | Prüfen und formatieren |
+| `pnpm smoke <Adresse>` | laufende Installation prüfen |
 
-Die Daten liegen lokal in `data/`.
+Vor dem ersten `pnpm test:e2e` einmalig: `pnpm exec playwright install webkit firefox`.
+Die Daten liegen beim Entwickeln in `data/`.
 
-## Konfiguration
-
-| Variable | Standard | Bedeutung |
-|---|---|---|
-| `BAUPLANER_DATA_DIR` | `data/` (Docker: `/data`) | Datenverzeichnis |
-| `BAUPLANER_HOST` | `127.0.0.1` (Docker: `0.0.0.0`) | Netzwerkadresse |
-| `BAUPLANER_PORT` | `3000` | Port |
-| `BAUPLANER_BACKUP_CRON` | `0 3 * * *` | Zeitplan des Auto-Backups, leer = aus |
-| `BAUPLANER_BACKUP_KEEP` | `30` | Anzahl aufbewahrter Auto-Backups |
-| `BAUPLANER_ALLOWED_HOSTS` | leer | Komma-Liste erlaubter Host-Namen inkl. Port, z. B. `nas:3000`. Schützt zusätzlich vor DNS-Rebinding. |
-| `BAUPLANER_WEATHER_FORECAST_URL` | Open-Meteo | Wetter der letzten Wochen |
-| `BAUPLANER_WEATHER_ARCHIVE_URL` | Open-Meteo Archiv | Wetter älterer Tage |
-| `BAUPLANER_GEOCODING_URL` | Open-Meteo Geocoding | Ortssuche |
-| `BAUPLANER_CHROMIUM` | Edge unter Windows (Docker: `/usr/bin/chromium`) | Browser für den PDF-Export |
-
-**Ausgehende Verbindungen:** Für Wetter und Ortssuche fragt der Server bei [Open-Meteo](https://open-meteo.com)
-an. Übertragen werden nur Koordinaten und Datum bzw. der Suchbegriff. Ohne Baustellenort wird kein Wetter
-geladen. Fällt der Dienst aus, lässt sich trotzdem alles speichern; das Wetter wird später nachgeholt.
-
-Die App hat **keinen Login**. Sie darf nur in einem geschützten Netz (LAN, VPN) erreichbar sein.
-
-## MCP
-
-Der Endpunkt ist `http://<server>:3000/mcp`.
-
-- Claude Code: `claude mcp add --transport http bauplaner http://localhost:3000/mcp`
-- Claude Desktop (`claude_desktop_config.json`, braucht Node.js auf dem Desktop-Rechner):
-
-```json
-{ "mcpServers": { "bauplaner": { "command": "npx", "args": ["mcp-remote", "http://<server>:3000/mcp", "--allow-http"] } } }
-```
-
-**Rechnungen mit Claude erfassen:** Das PDF zuerst hochladen, dann die Rechnung mit der zurückgegebenen
-`hash` anlegen lassen. Claude kann den Text eines PDFs über `datei_lesen` lesen (nicht bei reinen Scans).
-
-```sh
-curl -F "datei=@rechnung.pdf" http://localhost:3000/api/dateien
-```
-
-## Daten und Backup
-
-- `data/store/`: Ereignisprotokoll (`events.db`) und Dateien. Nie von Hand ändern.
-- `data/backups/`: tägliche Backups
-- `data/cache/`: Vorschaubilder, nicht Teil des Backups, jederzeit löschbar
-- `data/pre-restore/`: Sicherung vor jeder Wiederherstellung
-
-Herunterladen und Einspielen geht über die Oberfläche.
-
-## Docker
-
-**Noch ungetestet.** Vor dem ersten Einsatz mit echten Daten prüfen:
-
-```sh
-docker compose -f docker-compose.example.yml up --build
-```
+Die Version steht in `package.json`, `apps/server/src/config.ts` und `docker-compose.example.yml`; ein Test
+prüft, dass sie übereinstimmen.

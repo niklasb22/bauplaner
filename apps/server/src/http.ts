@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { DomainError, exportOptions } from "@bauplaner/core";
+import compress from "@fastify/compress";
 import multipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -37,6 +38,8 @@ export async function createHttpServer(app: Bauplaner, config: Config, weather: 
     bodyLimit: 10 * MB,
   });
   await server.register(multipart);
+  // Unterwegs zählt jedes Byte. Bilder, PDFs und Backups sind schon komprimiert und bleiben, wie sie sind.
+  await server.register(compress, { global: true });
 
   server.addHook("onRequest", async (request, reply) => {
     if (isForeignRequest(request, config.allowedHosts)) {
@@ -193,7 +196,14 @@ export async function createHttpServer(app: Bauplaner, config: Config, weather: 
   });
 
   if (fs.existsSync(config.webDir)) {
-    await server.register(fastifyStatic, { root: config.webDir });
+    await server.register(fastifyStatic, {
+      root: config.webDir,
+      // Die Dateinamen unter assets/ enthalten eine Prüfsumme, ihr Inhalt ändert sich nie.
+      setHeaders: (reply, file) => {
+        if (/[\\/]assets[\\/]/.test(file))
+          reply.header("cache-control", "public, max-age=31536000, immutable");
+      },
+    });
     // Direktaufrufe wie /positionen liefern die Web-App, die selbst weiterleitet.
     server.setNotFoundHandler((request, reply) => {
       const api = /^\/(api|mcp|health)(\/|\?|$)/.test(request.url);

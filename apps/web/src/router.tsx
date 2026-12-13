@@ -36,6 +36,7 @@ import {
 } from "@tanstack/react-router";
 import { forwardRef, useEffect } from "react";
 import { query, useProject, useStand } from "./api.ts";
+import { ErrorScreen } from "./components/ErrorScreen.tsx";
 import { formatTime } from "./components/History.tsx";
 import { ContactsPage } from "./pages/ContactsPage.tsx";
 import { CostsPage } from "./pages/CostsPage.tsx";
@@ -239,4 +240,4 @@ const routeTree = rootRoute.addChildren([
   page("/einstellungen", SettingsPage),
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({ routeTree, defaultErrorComponent: ErrorScreen });

@@ -1,11 +1,17 @@
 services:
   bauplaner:
     build: .
+    # Immer mit Versionsnummer, nie nur "latest": So lässt sich zur vorigen Version zurückkehren.
     image: bauplaner:0.1.0
+    platform: linux/amd64
     restart: unless-stopped
+    # Räumt beendete Hilfsprozesse des PDF-Exports auf und reicht Signale weiter.
+    init: true
     ports:
       - "3000:3000"
     volumes:
       - ./data:/data # muss für den Benutzer mit UID 1000 beschreibbar sein
     environment:
       BAUPLANER_BACKUP_KEEP: "30"
+      # Erlaubte Aufrufadressen inklusive Port, z. B. "nas:3000,192.168.1.10:3000"
+      # BAUPLANER_ALLOWED_HOSTS: ""

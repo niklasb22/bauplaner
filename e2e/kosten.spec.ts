@@ -40,6 +40,13 @@ test("Schätzung, Fortschritt und Rechnung ergeben die Prognose im Dashboard", a
   await dialog.getByLabel("Neue Schätzung").fill("10000");
   await dialog.getByRole("button", { name: "Schätzung übernehmen" }).click();
   await expect(dialog.getByText("10.000,00 €").first()).toBeVisible();
+  // Ab der zweiten Schätzung erscheint das Verlaufsdiagramm im Dialog; daran ist die App einmal abgestürzt.
+  await dialog.getByLabel("Neue Schätzung").fill("12000");
+  await dialog.getByRole("button", { name: "Schätzung übernehmen" }).click();
+  await expect(dialog.locator(".recharts-wrapper")).toBeVisible();
+  await dialog.getByLabel("Neue Schätzung").fill("10000");
+  await dialog.getByRole("button", { name: "Schätzung übernehmen" }).click();
+  await expect(dialog.getByRole("row")).toHaveCount(3);
 
   await page.goto("/kosten?ansicht=rechnungen");
   await page.getByRole("button", { name: "Rechnung erfassen" }).click();

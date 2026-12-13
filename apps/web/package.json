@@ -12,7 +12,6 @@
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/lang-markdown": "^6.5.3",
     "@codemirror/view": "^6.44.3",
-    "@mantine/charts": "^9.9.1",
     "@mantine/core": "^9.9.1",
     "@mantine/dates": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
