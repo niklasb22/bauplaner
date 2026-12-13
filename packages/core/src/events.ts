@@ -126,6 +126,21 @@ export const eventDefinitions = {
   ),
   PositionArchived: define(1, z.object({ positionId: id })),
   PositionRestored: define(1, z.object({ positionId: id })),
+  /** Terminvorgaben und Ist-Termine einer Position. null entfernt das Datum. */
+  PositionDatesChanged: define(
+    1,
+    z.object({
+      positionId: id,
+      earliestStart: date.nullable().optional(),
+      actualStart: date.nullable().optional(),
+      actualEnd: date.nullable().optional(),
+    }),
+  ),
+  DependencySet: define(
+    1,
+    z.object({ positionId: id, predecessorId: id, lagDays: z.number().int().nonnegative() }),
+  ),
+  DependencyRemoved: define(1, z.object({ positionId: id, predecessorId: id })),
   ContactCreated: define(1, z.object({ contactId: id, ...contactFields })),
   ContactChanged: define(1, z.object({ contactId: id, ...z.object(contactFields).partial().shape })),
   ContactArchived: define(1, z.object({ contactId: id })),

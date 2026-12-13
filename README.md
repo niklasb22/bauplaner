@@ -3,8 +3,12 @@
 Selbst gehostete App zur Planung eines Hausbaus. Anforderungen: [spezifikation.md](spezifikation.md),
 Vorgehen: [umsetzungsplan.md](umsetzungsplan.md).
 
-**Stand:** Phase 0 bis 3: Grundgerüst, Datenfundament, Positionen, Kontakte, Zeitachse mit früheren Ständen,
-Bautagebuch mit Fotos, Wetter, eigenen Feldern, Gesprächsnotizen und Suche.
+**Stand:** Phase 0 bis 4: Grundgerüst, Datenfundament, Positionen, Kontakte, Zeitachse mit früheren Ständen,
+Bautagebuch mit Fotos, Wetter, eigenen Feldern, Gesprächsnotizen und Suche, Terminplan mit Abhängigkeiten und Gantt-Diagramm.
+
+**Terminplan:** Gerechnet wird in Kalendertagen ab dem Projektstart. Jede Position beginnt so früh wie möglich:
+nach ihren Vorgängern samt Wartezeit und nicht vor „frühestens am“. Erfasste Ist-Termine ersetzen die
+berechneten. Abhängigkeiten an übergeordneten Positionen gelten für alles darunter.
 
 ## Entwickeln
 

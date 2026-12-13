@@ -3,6 +3,7 @@ import {
   Alert,
   Anchor,
   Divider,
+  Group,
   Loader,
   NumberInput,
   Select,
@@ -13,13 +14,16 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
+import { DateInput } from "@mantine/dates";
 import { Link } from "@tanstack/react-router";
 import type { FormEvent } from "react";
 import { useCommand, useData, useStand } from "../api.ts";
+import { formatDate, formatRange } from "../pages/SchedulePage.tsx";
 import { changedFields, useDraft } from "../useDraft.ts";
 import { ContactSelect } from "./ContactSelect.tsx";
 import { History } from "./History.tsx";
 import { SaveBar } from "./SaveBar.tsx";
+import { Dependencies } from "./ScheduleSection.tsx";
 
 const toDraft = (p: PositionDetail) => ({
   name: p.name,
@@ -29,6 +33,9 @@ const toDraft = (p: PositionDetail) => ({
   kontakt: p.kontakt?.id ?? null,
   eigenleistung: p.eigenleistung,
   beschreibung: p.beschreibung,
+  fruehestens: p.fruehestens,
+  istStart: p.istStart,
+  istEnde: p.istEnde,
 });
 
 export function PositionEditor({ id }: { id: string }) {
@@ -58,6 +65,18 @@ function Form({ position }: { position: PositionDetail }) {
       },
     });
   };
+
+  const date = (key: "fruehestens" | "istStart" | "istEnde", label: string) => (
+    <DateInput
+      label={label}
+      placeholder="TT.MM.JJJJ"
+      valueFormat="DD.MM.YYYY"
+      clearable
+      disabled={readOnly}
+      value={draft[key]}
+      onChange={(value) => set(key, value)}
+    />
+  );
 
   return (
     <Stack>
@@ -126,6 +145,18 @@ function Form({ position }: { position: PositionDetail }) {
           value={draft.beschreibung}
           onChange={(e) => set("beschreibung", e.target.value)}
         />
+        <Text size="sm">
+          {position.termin
+            ? `Geplant: ${formatRange(position.termin.start, position.termin.end)}`
+            : "Noch kein Termin, dafür fehlt der Projektstart."}
+        </Text>
+        {date("fruehestens", "Start frühestens am")}
+        {!position.berechnet && (
+          <Group grow>
+            {date("istStart", "Tatsächlicher Start")}
+            {date("istEnde", "Tatsächliches Ende")}
+          </Group>
+        )}
         {!readOnly && (
           <SaveBar
             dirty={form.dirty}
@@ -138,6 +169,8 @@ function Form({ position }: { position: PositionDetail }) {
           />
         )}
       </Stack>
+      <Divider />
+      <Dependencies position={position} readOnly={readOnly} />
       {position.erwaehnungen.length > 0 && (
         <>
           <Divider />
@@ -155,7 +188,7 @@ function Form({ position }: { position: PositionDetail }) {
                   />
                 )}
               >
-                {new Date(hit.datum).toLocaleDateString("de-DE")} · {hit.titel}
+                {formatDate(hit.datum)} · {hit.titel}
               </Anchor>
               <Text size="xs" c="dimmed">
                 {hit.auszug}

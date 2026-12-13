@@ -1,0 +1,16 @@
+/*
+  Die Bibliothek lädt Schrift und Symbole sonst von cdn.svar.dev. Die App soll aber keine fremden
+  Server ansprechen, deshalb bleiben die Schriften aus und die wenigen Symbole kommen von hier.
+*/
+.wx-willow-theme,
+.wx-willow-dark-theme {
+  --wx-font-family: var(--mantine-font-family);
+}
+
+.wxi-menu-down::before {
+  content: "▾";
+}
+
+.wxi-menu-right::before {
+  content: "▸";
+}

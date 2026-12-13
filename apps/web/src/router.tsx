@@ -4,13 +4,23 @@ import {
   AppShell,
   Button,
   Container,
+  type ElementProps,
   Group,
+  Menu,
   NavLink,
   Text,
   Title,
   UnstyledButton,
 } from "@mantine/core";
-import { IconAddressBook, IconBook, IconHistory, IconListTree, IconSettings } from "@tabler/icons-react";
+import {
+  IconAddressBook,
+  IconBook,
+  IconCalendarStats,
+  IconDots,
+  IconHistory,
+  IconListTree,
+  IconSettings,
+} from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createRootRoute,
@@ -23,23 +33,51 @@ import {
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { query, useProject, useStand } from "./api.ts";
 import { formatTime } from "./components/History.tsx";
 import { ContactsPage } from "./pages/ContactsPage.tsx";
 import { DayPage } from "./pages/DayPage.tsx";
 import { DiaryPage } from "./pages/DiaryPage.tsx";
 import { PositionsPage } from "./pages/PositionsPage.tsx";
+import { SchedulePage } from "./pages/SchedulePage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
 import { TimelinePage } from "./pages/TimelinePage.tsx";
 
 const NAV = [
   { to: "/tagebuch", label: "Tagebuch", icon: IconBook },
   { to: "/positionen", label: "Positionen", icon: IconListTree },
+  { to: "/terminplan", label: "Termine", icon: IconCalendarStats },
   { to: "/kontakte", label: "Kontakte", icon: IconAddressBook },
   { to: "/zeitachse", label: "Zeitachse", icon: IconHistory },
   { to: "/einstellungen", label: "Einstellungen", icon: IconSettings },
 ] as const;
+
+const MOBILE = 4;
+
+interface FooterItemProps extends ElementProps<"button"> {
+  label: string;
+  icon: typeof IconDots;
+  active: boolean;
+  to?: (typeof NAV)[number]["to"];
+}
+
+/** Eintrag der Leiste unten: mit Ziel ein Link, sonst ein Knopf (für das Menü). */
+const FooterItem = forwardRef<HTMLButtonElement, FooterItemProps>(
+  ({ label, icon: Icon, active, to, ...rest }, ref) => (
+    <UnstyledButton
+      {...rest}
+      ref={ref}
+      {...(to && { renderRoot: (props) => <Link {...props} to={to} /> })}
+      h="100%"
+      c={active ? "blue" : "dimmed"}
+      style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}
+    >
+      <Icon size={20} />
+      <Text size="xs">{label}</Text>
+    </UnstyledButton>
+  ),
+);
 
 /** Lädt alle Ansichten neu, sobald sich irgendwo etwas ändert (auch über MCP). */
 function useLiveUpdates() {
@@ -106,31 +144,32 @@ function Layout() {
         ))}
       </AppShell.Navbar>
       <AppShell.Main>
-        <Container size="md" p={0}>
+        <Container size={path === "/terminplan" ? "xl" : "md"} p={0}>
           {stand !== undefined && <StandBanner stand={stand} />}
           <Outlet />
         </Container>
       </AppShell.Main>
       <AppShell.Footer hiddenFrom="sm">
         <Group h="100%" grow gap={0}>
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <UnstyledButton
-              key={to}
-              component={Link}
-              to={to}
-              h="100%"
-              c={path.startsWith(to) ? "blue" : "dimmed"}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Icon size={20} />
-              <Text size="xs">{label}</Text>
-            </UnstyledButton>
+          {NAV.slice(0, MOBILE).map(({ to, label, icon }) => (
+            <FooterItem key={to} label={label} icon={icon} active={path.startsWith(to)} to={to} />
           ))}
+          <Menu position="top-end">
+            <Menu.Target>
+              <FooterItem
+                label="Mehr"
+                icon={IconDots}
+                active={NAV.slice(MOBILE).some(({ to }) => path.startsWith(to))}
+              />
+            </Menu.Target>
+            <Menu.Dropdown>
+              {NAV.slice(MOBILE).map(({ to, label, icon: Icon }) => (
+                <Menu.Item key={to} component={Link} to={to} leftSection={<Icon size={16} />}>
+                  {label}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
         </Group>
       </AppShell.Footer>
     </AppShell>
@@ -164,6 +203,14 @@ const routeTree = rootRoute.addChildren([
     component: DayPage,
     validateSearch: (search: Record<string, unknown>): { notiz?: string } => ({
       notiz: typeof search.notiz === "string" ? search.notiz : undefined,
+    }),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/terminplan",
+    component: SchedulePage,
+    validateSearch: (search: Record<string, unknown>): { position?: string } => ({
+      position: typeof search.position === "string" ? search.position : undefined,
     }),
   }),
   createRoute({

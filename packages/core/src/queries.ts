@@ -5,6 +5,8 @@ import { type DiaryHit, mentionsOfPosition, type NoteInfo, noteInfo } from "./di
 import { diaryQueries } from "./diaryQueries.ts";
 import { type Location, type PositionStatus, upcastEvent } from "./events.ts";
 import { defineQuery, type Query, type QueryContext } from "./registry.ts";
+import { type Plan, schedule } from "./schedule.ts";
+import { type Dependency, predecessorsOf, scheduleQueries, successorsOf } from "./scheduleQueries.ts";
 import { standFields } from "./stand.ts";
 import {
   applyEvent,
@@ -63,6 +65,13 @@ export interface PositionDetail extends PositionNode {
   beschreibung: string;
   verlauf: TimelineEntry[];
   erwaehnungen: DiaryHit[];
+  /** Berechnete Termine, null ohne Projektstart. */
+  termin: Plan | null;
+  fruehestens: string | null;
+  istStart: string | null;
+  istEnde: string | null;
+  vorgaenger: Dependency[];
+  nachfolger: Dependency[];
 }
 
 export interface ContactInfo {
@@ -150,10 +159,11 @@ function timeline(events: QueryContext["events"], filter: TimelineFilter): Timel
 }
 
 const positionStreams = (state: State, id: string) =>
-  new Set(subtreeIds(state, id).map((child) => `position-${child}`));
+  new Set(subtreeIds(state, id).flatMap((child) => [`position-${child}`, `schedule-${child}`]));
 
 export const queries: Query[] = [
   ...diaryQueries,
+  ...scheduleQueries,
   defineQuery({
     name: "projekt_uebersicht",
     title: "Projektübersicht",
@@ -197,6 +207,12 @@ export const queries: Query[] = [
         ...toNode(state, position, false),
         beschreibung: position.description,
         erwaehnungen: mentionsOfPosition(state, position.id),
+        termin: schedule(state).get(position.id) ?? null,
+        fruehestens: position.earliestStart,
+        istStart: position.actualStart,
+        istEnde: position.actualEnd,
+        vorgaenger: predecessorsOf(state, position),
+        nachfolger: successorsOf(state, position.id),
         verlauf: timeline(events, { limit: 50, streams: positionStreams(state, position.id) }),
       };
     },
@@ -244,7 +260,7 @@ export const queries: Query[] = [
       limit: z.number().int().min(1).max(500).default(50),
       vorSeq: z.number().int().positive().optional().describe("Nur Einträge vor dieser Nummer (Blättern)"),
       quelle: z.enum(["ui", "mcp", "system"]).optional().describe("Nur Änderungen aus dieser Quelle"),
-      bereich: z.enum(["projekt", "positionen", "kontakte", "tagebuch", "dateien"]).optional(),
+      bereich: z.enum(["projekt", "positionen", "termine", "kontakte", "tagebuch", "dateien"]).optional(),
       position: positionRef.optional().describe("Nur diese Position samt Unterpositionen"),
     }),
     run({ state, events }, input): TimelineEntry[] {

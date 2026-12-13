@@ -20,6 +20,7 @@ import { type FormEvent, useState } from "react";
 import { useCommand, useContacts, useData, useStand } from "../api.ts";
 import { SaveBar } from "../components/SaveBar.tsx";
 import { changedFields, useDraft } from "../useDraft.ts";
+import { formatDate } from "./SchedulePage.tsx";
 
 const toDraft = (c: ContactInfo) => ({
   name: c.name,
@@ -129,7 +130,7 @@ function Existing({ id }: { id: string }) {
             <Link {...props} to="/tagebuch/$datum" params={{ datum: n.datum }} search={{ notiz: n.id }} />
           )}
         >
-          {new Date(n.datum).toLocaleDateString("de-DE")} · {n.titel}
+          {formatDate(n.datum)} · {n.titel}
         </Anchor>
       ))}
     </Stack>

@@ -47,6 +47,12 @@ export interface Position {
   durationDays: number | null;
   contactId: string | null;
   selfPerformed: boolean;
+  /** „Frühestens am“. */
+  earliestStart: string | null;
+  actualStart: string | null;
+  actualEnd: string | null;
+  /** Diese Position beginnt erst nach dem Ende dieser Vorgänger. */
+  predecessors: { id: string; lagDays: number }[];
   /** Diese Position selbst wurde archiviert. Unterpositionen gelten dann mit als archiviert. */
   archived: boolean;
 }
@@ -147,6 +153,10 @@ export function applyEvent(state: State, event: DomainEvent): void {
         durationDays: data.durationDays ?? null,
         contactId: data.contactId ?? null,
         selfPerformed: data.selfPerformed ?? false,
+        earliestStart: null,
+        actualStart: null,
+        actualEnd: null,
+        predecessors: [],
         archived: false,
       });
       childList(state, data.parentId).push(positionId);
@@ -155,6 +165,25 @@ export function applyEvent(state: State, event: DomainEvent): void {
     case "PositionChanged": {
       const { positionId, ...changes } = event.data;
       patch(state.positions, positionId, changes);
+      break;
+    }
+    case "PositionDatesChanged": {
+      const { positionId, ...changes } = event.data;
+      patch(state.positions, positionId, changes);
+      break;
+    }
+    case "DependencySet":
+    case "DependencyRemoved": {
+      const position = state.positions.get(event.data.positionId);
+      if (!position) break;
+      const { predecessorId } = event.data;
+      const others = position.predecessors.filter((p) => p.id !== predecessorId);
+      if (event.type === "DependencySet") {
+        const link = { id: predecessorId, lagDays: event.data.lagDays };
+        const at = position.predecessors.findIndex((p) => p.id === predecessorId);
+        others.splice(at < 0 ? others.length : at, 0, link);
+      }
+      position.predecessors = others;
       break;
     }
     case "PositionMoved": {

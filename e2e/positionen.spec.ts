@@ -2,13 +2,16 @@ import { expect, type Page, test } from "@playwright/test";
 
 const actions = (page: Page, name: string) => page.getByRole("button", { name: `Aktionen für ${name}` });
 const row = (page: Page, name: string) => actions(page, name).locator("..");
-/** Am Desktop die Seitenleiste, am Handy die Leiste unten. */
-const goTo = (page: Page, label: string) => {
-  const mobile = page.viewportSize()!.width < 768;
-  return page
-    .getByRole(mobile ? "contentinfo" : "navigation")
-    .getByRole("link", { name: label })
-    .click();
+/** Am Desktop die Seitenleiste, am Handy die Leiste unten, seltene Seiten unter "Mehr". */
+const goTo = async (page: Page, label: string) => {
+  if (page.viewportSize()!.width >= 768) {
+    return page.getByRole("navigation").getByRole("link", { name: label }).click();
+  }
+  const bar = page.getByRole("contentinfo");
+  const link = bar.getByRole("link", { name: label });
+  if (await link.isVisible()) return link.click();
+  await bar.getByRole("button", { name: "Mehr" }).click();
+  await page.getByRole("menuitem", { name: label }).click();
 };
 
 async function create(page: Page, name: string, parent?: string) {

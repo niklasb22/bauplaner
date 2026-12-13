@@ -1,7 +1,7 @@
 import type { DomainEvent, EventData, EventType, PositionStatus } from "./events.ts";
 import type { State } from "./state.ts";
 
-export type Area = "projekt" | "positionen" | "kontakte" | "tagebuch" | "dateien";
+export type Area = "projekt" | "positionen" | "termine" | "kontakte" | "tagebuch" | "dateien";
 
 export const eventAreas: Record<EventType, Area> = {
   ProjectSettingsChanged: "projekt",
@@ -11,6 +11,9 @@ export const eventAreas: Record<EventType, Area> = {
   PositionMoved: "positionen",
   PositionArchived: "positionen",
   PositionRestored: "positionen",
+  PositionDatesChanged: "termine",
+  DependencySet: "termine",
+  DependencyRemoved: "termine",
   ContactCreated: "kontakte",
   ContactChanged: "kontakte",
   ContactArchived: "kontakte",
@@ -118,6 +121,26 @@ export function describeEvent(before: State, event: DomainEvent): string {
       return `Position „${positionName(before, event.data.positionId)}“ archiviert`;
     case "PositionRestored":
       return `Position „${positionName(before, event.data.positionId)}“ wiederhergestellt`;
+    case "PositionDatesChanged": {
+      const old = before.positions.get(event.data.positionId);
+      const parts: string[] = [];
+      const change = (label: string, from: string | null | undefined, to: string | null | undefined) => {
+        if (to !== undefined) parts.push(`${label} von ${datum(from ?? null)} auf ${datum(to)} geändert`);
+      };
+      change("„frühestens am“", old?.earliestStart, event.data.earliestStart);
+      change("Ist-Start", old?.actualStart, event.data.actualStart);
+      change("Ist-Ende", old?.actualEnd, event.data.actualEnd);
+      return `Position „${old?.name ?? "?"}“: ${parts.join(", ")}`;
+    }
+    case "DependencySet": {
+      const { positionId, predecessorId, lagDays } = event.data;
+      const wait = lagDays ? ` (${lagDays} Tage Wartezeit)` : "";
+      return `„${positionName(before, positionId)}“ beginnt nach „${positionName(before, predecessorId)}“${wait}`;
+    }
+    case "DependencyRemoved": {
+      const { positionId, predecessorId } = event.data;
+      return `Abhängigkeit von „${positionName(before, positionId)}“ zu „${positionName(before, predecessorId)}“ entfernt`;
+    }
     case "ContactCreated":
       return `Kontakt „${event.data.name}“ angelegt`;
     case "ContactChanged": {

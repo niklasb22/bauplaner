@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { DomainError } from "../errors.ts";
-import { type EventData, positionStatus } from "../events.ts";
+import { type DomainEvent, type EventData, positionStatus } from "../events.ts";
 import { type Command, defineCommand, type NewEvent } from "../registry.ts";
-import type { Position, State } from "../state.ts";
+import { hasCycle } from "../schedule.ts";
+import { applyEvent, type Position, type State } from "../state.ts";
 import { activeChildren, ancestry, childrenOf, isHidden, resolveContact, resolvePosition } from "../tree.ts";
 import { contactRef, expectedVersion, positionRef } from "./shared.ts";
 
@@ -32,6 +33,51 @@ function changesOnly(position: Position, next: Omit<EventData<"PositionChanged">
     ([key, value]) => value !== undefined && value !== position[key as keyof Position],
   );
   return Object.fromEntries(changed) as typeof next;
+}
+
+function dateChanges(
+  state: State,
+  position: Position,
+  input: { fruehestens?: string | null; istStart?: string | null; istEnde?: string | null },
+) {
+  const changed: Omit<EventData<"PositionDatesChanged">, "positionId"> = {};
+  const { fruehestens, istStart, istEnde } = input;
+  if (fruehestens !== undefined && fruehestens !== position.earliestStart)
+    changed.earliestStart = fruehestens;
+  if (istStart !== undefined && istStart !== position.actualStart) changed.actualStart = istStart;
+  if (istEnde !== undefined && istEnde !== position.actualEnd) changed.actualEnd = istEnde;
+
+  const actual = changed.actualStart || changed.actualEnd;
+  if (actual && activeChildren(state, position.id).length > 0) {
+    throw new DomainError(
+      "ungueltig",
+      `„${position.name}“ hat Unterpositionen. Ist-Termine werden dort erfasst.`,
+    );
+  }
+  const start = changed.actualStart === undefined ? position.actualStart : changed.actualStart;
+  const end = changed.actualEnd === undefined ? position.actualEnd : changed.actualEnd;
+  if (start && end && end < start) {
+    throw new DomainError("ungueltig", "Das Ist-Ende darf nicht vor dem Ist-Start liegen.");
+  }
+  return changed;
+}
+
+/** Beim Umhängen erbt die Position andere Abhängigkeiten. Daraus darf kein Kreis entstehen. */
+function assertNoNewCycle(state: State, positionId: string, parentId: string | null) {
+  const next = structuredClone(state);
+  applyEvent(next, {
+    type: "PositionMoved",
+    data: { positionId, parentId, index: 0 },
+    streamId: stream(positionId),
+    streamVersion: 0,
+    seq: 0,
+  } as DomainEvent);
+  if (!hasCycle(state) && hasCycle(next)) {
+    throw new DomainError(
+      "ungueltig",
+      "Dort ergäbe sich mit den Abhängigkeiten ein Kreis. Bitte zuerst die Abhängigkeit entfernen.",
+    );
+  }
 }
 
 export const positionCommands: Command[] = [
@@ -79,6 +125,9 @@ export const positionCommands: Command[] = [
       name: z.string().trim().min(1).max(200).optional(),
       fortschritt: z.number().int().min(0).max(100).optional().describe("Prozent"),
       ...fields,
+      fruehestens: z.iso.date().nullable().optional().describe("Start frühestens am, null entfernt"),
+      istStart: z.iso.date().nullable().optional().describe("Tatsächlicher Start"),
+      istEnde: z.iso.date().nullable().optional().describe("Tatsächliches Ende"),
       erwarteteVersion: expectedVersion,
     }),
     handle(state, input) {
@@ -98,15 +147,16 @@ export const positionCommands: Command[] = [
           `„${position.name}“ hat Unterpositionen. Fortschritt und Dauer werden daraus berechnet.`,
         );
       }
-      if (Object.keys(changes).length === 0) return [];
-      return [
-        {
-          streamId: stream(position.id),
-          type: "PositionChanged",
-          data: { positionId: position.id, ...changes },
-          expectedVersion: input.erwarteteVersion,
-        },
-      ];
+      const dates = dateChanges(state, position, input);
+      const events: NewEvent[] = [];
+      const target = { streamId: stream(position.id), expectedVersion: input.erwarteteVersion };
+      if (Object.keys(changes).length > 0) {
+        events.push({ ...target, type: "PositionChanged", data: { positionId: position.id, ...changes } });
+      }
+      if (Object.keys(dates).length > 0) {
+        events.push({ ...target, type: "PositionDatesChanged", data: { positionId: position.id, ...dates } });
+      }
+      return events;
     },
   }),
   defineCommand({
@@ -143,6 +193,7 @@ export const positionCommands: Command[] = [
       const next = siblings.filter((p) => !p.archived)[input.index ?? Number.MAX_SAFE_INTEGER];
       const index = next ? siblings.indexOf(next) : siblings.length;
       if (parentId === position.parentId && index === current) return [];
+      if (parentId !== position.parentId) assertNoNewCycle(state, position.id, parentId);
       return [
         {
           streamId: stream(position.id),

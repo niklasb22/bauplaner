@@ -2,7 +2,7 @@
 // Bestehende Dateien in fixtures/event-logs niemals ändern, nur neue hinzufügen.
 import fs from "node:fs";
 import path from "node:path";
-import { eventDefinitions, replay, type StoredEvent } from "@bauplaner/core";
+import { eventDefinitions, replay, type StoredEvent, schedule } from "@bauplaner/core";
 import { describe, expect, it } from "vitest";
 import { replayStrict } from "../src/backup.ts";
 
@@ -24,6 +24,16 @@ describe("Kompatibilität", () => {
   it("jeder Ereignistyp kommt in einem eingefrorenen Protokoll vor", () => {
     const covered = new Set(logs.flatMap((f) => read(f).map((e) => e.type)));
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
+  });
+
+  it("v0.4 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v0.4.jsonl"));
+    const plans = schedule(state);
+    const byName = new Map([...state.positions.values()].map((p) => [p.name, p]));
+    expect(plans.get(byName.get("Estrich")!.id)).toMatchObject({ start: "2027-03-03", end: "2027-03-09" });
+    // 21 Tage Wartezeit nach dem Ist-Ende.
+    expect(plans.get(byName.get("Parkett")!.id)).toMatchObject({ start: "2027-03-31", end: "2027-04-09" });
+    expect(byName.get("Maler")!.predecessors).toEqual([]);
   });
 
   it("v0.3 ergibt den erwarteten Zustand", () => {

@@ -6,5 +6,7 @@ export * from "./errors.ts";
 export * from "./events.ts";
 export * from "./queries.ts";
 export * from "./registry.ts";
+export * from "./schedule.ts";
+export * from "./scheduleQueries.ts";
 export * from "./state.ts";
 export * from "./tree.ts";
