@@ -162,6 +162,7 @@ function Layout() {
     >
       <AppShell.Header>
         <Group h="100%" px="md" gap="sm" wrap="nowrap">
+          <img src="/icon.svg" alt="" width={28} height={28} style={{ borderRadius: 6 }} />
           <Title order={4}>Bauplaner</Title>
           <Text c="dimmed" truncate>
             {project.data?.name}

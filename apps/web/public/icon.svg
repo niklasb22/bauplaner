@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>Bauplaner</title>
-  <rect width="512" height="512" fill="#257de0"/>
-  <path d="M256 112 112 232v12h32v156h88v-92h48v92h88V244h32v-12l-56-47v-55h-40v22z" fill="#fff"/>
+  <!-- Ein Kran setzt ein Haus. Alles Wichtige liegt innerhalb der inneren 80 %, weil Android rund beschneidet. -->
+  <rect width="512" height="512" fill="#1f6fd1"/>
+  <g fill="#fff">
+    <path d="M112 64h40v32h-40zM80 96h356v36H80zM112 132h40v288h-40zM76 420h136v30H76z"/>
+    <path d="M330 132h12v84h-12z"/>
+  </g>
+  <path d="M152 70 398 98" stroke="#fff" stroke-width="12" fill="none"/>
+  <path d="M336 204 450 302h-28v106H250V302h-28z" fill="#ffc43d"/>
+  <path d="M312 340h48v68h-48z" fill="#1f6fd1"/>
 </svg>
