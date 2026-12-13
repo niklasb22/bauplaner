@@ -19,6 +19,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { lazy, Suspense, useRef, useState } from "react";
 import { addDocument, useData, useStand } from "../api.ts";
 import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
+import { DropZone, pdfOrImage } from "../components/DropZone.tsx";
 import { fileUrl } from "../components/Markdown.tsx";
 import { formatDate } from "../format.ts";
 
@@ -36,8 +37,13 @@ export function PlansPage() {
 
   const resetRef = useRef<() => void>(null);
   const upload = useMutation({
-    mutationFn: async (file: File) => (await addDocument(file, undefined, true)).id,
-    onSuccess: select,
+    mutationFn: async (files: File[]) => {
+      const ids: string[] = [];
+      for (const file of files) ids.push((await addDocument(file, undefined, true)).id);
+      return ids;
+    },
+    // Bei einem einzelnen Plan gleich Titel und Zuordnung anbieten.
+    onSuccess: (ids) => ids.length === 1 && select(ids[0]!),
     onSettled: () => resetRef.current?.(),
   });
 
@@ -46,64 +52,69 @@ export function PlansPage() {
     .sort((a, b) => a.titel.localeCompare(b.titel, "de"));
 
   return (
-    <Stack>
-      <Group justify="space-between">
-        <Title order={2}>Pläne</Title>
-        {!readOnly && (
-          <FileButton
-            accept="application/pdf,image/*"
-            resetRef={resetRef}
-            onChange={(file) => file && upload.mutate(file)}
-          >
-            {(props) => (
-              <Button {...props} leftSection={<IconUpload size={16} />} loading={upload.isPending}>
-                Plan hochladen
-              </Button>
-            )}
-          </FileButton>
-        )}
-      </Group>
-      {upload.error && <Alert color="red">{upload.error.message}</Alert>}
-      {documents.error && !documents.data && <Alert color="red">{documents.error.message}</Alert>}
-      {!documents.data && !documents.error && <Loader />}
-      {documents.data && plans.length === 0 && <Text c="dimmed">Noch keine Pläne.</Text>}
-      {plans.map((plan) => {
-        const current = plan.fassungen.at(-1);
-        return (
-          <Card key={plan.id} withBorder>
-            <Group wrap="nowrap">
-              <UnstyledButton flex={1} miw={0} onClick={() => setShown(plan)}>
-                <Text fw={500} style={{ overflowWrap: "anywhere" }}>
-                  {plan.titel}
-                </Text>
-                <Text size="sm" c="dimmed">
-                  Fassung {plan.fassungen.length}
-                  {current && ` vom ${formatDate(current.datum)}`}
-                </Text>
-                {current?.aenderung && <Text size="sm">{current.aenderung}</Text>}
-                {plan.positionen.length > 0 && (
-                  <Text size="sm" c="dimmed">
-                    {plan.positionen.map((p) => p.pfad).join(" · ")}
-                  </Text>
-                )}
-              </UnstyledButton>
-              <ActionIcon
-                variant="subtle"
-                size="lg"
-                aria-label={`Angaben und Fassungen: ${plan.titel}`}
-                onClick={() => select(plan.id)}
+    <>
+      <DropZone mih="70dvh" accept={pdfOrImage} disabled={readOnly} onFiles={(files) => upload.mutate(files)}>
+        <Stack>
+          <Group justify="space-between">
+            <Title order={2}>Pläne</Title>
+            {!readOnly && (
+              <FileButton
+                accept="application/pdf,image/*"
+                resetRef={resetRef}
+                onChange={(file) => file && upload.mutate([file])}
               >
-                <IconInfoCircle size={20} />
-              </ActionIcon>
-            </Group>
-          </Card>
-        );
-      })}
+                {(props) => (
+                  <Button {...props} leftSection={<IconUpload size={16} />} loading={upload.isPending}>
+                    Plan hochladen
+                  </Button>
+                )}
+              </FileButton>
+            )}
+          </Group>
+          {upload.error && <Alert color="red">{upload.error.message}</Alert>}
+          {documents.error && !documents.data && <Alert color="red">{documents.error.message}</Alert>}
+          {!documents.data && !documents.error && <Loader />}
+          {documents.data && plans.length === 0 && <Text c="dimmed">Noch keine Pläne.</Text>}
+          {plans.map((plan) => {
+            const current = plan.fassungen.at(-1);
+            return (
+              <Card key={plan.id} withBorder>
+                <Group wrap="nowrap">
+                  <UnstyledButton flex={1} miw={0} onClick={() => setShown(plan)}>
+                    <Text fw={500} style={{ overflowWrap: "anywhere" }}>
+                      {plan.titel}
+                    </Text>
+                    <Text size="sm" c="dimmed">
+                      Fassung {plan.fassungen.length}
+                      {current && ` vom ${formatDate(current.datum)}`}
+                    </Text>
+                    {current?.aenderung && <Text size="sm">{current.aenderung}</Text>}
+                    {plan.positionen.length > 0 && (
+                      <Text size="sm" c="dimmed">
+                        {plan.positionen.map((p) => p.pfad).join(" · ")}
+                      </Text>
+                    )}
+                  </UnstyledButton>
+                  <ActionIcon
+                    variant="subtle"
+                    size="lg"
+                    aria-label={`Angaben und Fassungen: ${plan.titel}`}
+                    onClick={() => select(plan.id)}
+                  >
+                    <IconInfoCircle size={20} />
+                  </ActionIcon>
+                </Group>
+              </Card>
+            );
+          })}
+        </Stack>
+      </DropZone>
+      {/* Außerhalb der Ablagefläche, sonst würde dort Abgelegtes zu einem neuen Plan. */}
       <Modal opened={shown !== null} onClose={() => setShown(null)} title={shown?.titel} fullScreen>
         {shown && <Sheet file={shown.datei} title={shown.titel} />}
       </Modal>
       <DocumentDrawer id={selected} onClose={() => select(null)} />
-    </Stack>
+    </>
   );
 }
 

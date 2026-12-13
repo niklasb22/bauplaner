@@ -374,3 +374,8 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 - **KT-07** Ein Kontakt lässt sich als Bauherr kennzeichnen.
 - **KT-08** Die Adresse eines Bauherrn wird E-Mails nicht zugeordnet: nicht an der E-Mail, nicht im Graphen, nicht im Verlauf des Kontakts und nicht als Sprungziel im PDF.
 - Festlegung: Die Adresse gilt weiterhin als bekannt und wird nicht als Warnung gemeldet. Die Teilnahme an Gesprächsnotizen und die Zuordnung zu Positionen bleiben.
+
+### 8.6 Dateien ziehen und ablegen
+
+- **UI-01** Dateien lassen sich außer über die Knöpfe auch durch Ziehen und Ablegen hinzufügen: auf den Seiten Dokumente und Pläne, in allen Textfeldern, beim PDF von Rechnungen und Angeboten und für neue Fassungen eines Plans.
+- Festlegung: Daneben abgelegte Dateien bewirken nichts; der Browser öffnet sie nicht.

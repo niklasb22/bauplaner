@@ -19,6 +19,7 @@ import { useRef, useState } from "react";
 import { addDocument, useData, useStand } from "../api.ts";
 import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { DocumentList } from "../components/DocumentList.tsx";
+import { DropZone } from "../components/DropZone.tsx";
 
 export function DocumentsPage() {
   const [showArchived, setShowArchived] = useState(false);
@@ -55,45 +56,53 @@ export function DocumentsPage() {
   );
 
   return (
-    <Stack>
-      <Group justify="space-between">
-        <Title order={2}>Dokumente</Title>
-        {!readOnly && (
-          <FileButton multiple resetRef={resetRef} onChange={(files) => files.length && upload.mutate(files)}>
-            {(props) => (
-              <Button {...props} leftSection={<IconUpload size={16} />} loading={upload.isPending}>
-                Hochladen
-              </Button>
+    <>
+      <DropZone mih="70dvh" disabled={readOnly} onFiles={(files) => upload.mutate(files)}>
+        <Stack>
+          <Group justify="space-between">
+            <Title order={2}>Dokumente</Title>
+            {!readOnly && (
+              <FileButton
+                multiple
+                resetRef={resetRef}
+                onChange={(files) => files.length && upload.mutate(files)}
+              >
+                {(props) => (
+                  <Button {...props} leftSection={<IconUpload size={16} />} loading={upload.isPending}>
+                    Hochladen
+                  </Button>
+                )}
+              </FileButton>
             )}
-          </FileButton>
-        )}
-      </Group>
-      {upload.error && <Alert color="red">{upload.error.message}</Alert>}
-      <SegmentedControl
-        value={kind}
-        onChange={setKind}
-        data={[
-          { value: "alle", label: "Alle" },
-          { value: "plaene", label: "Pläne" },
-          { value: "mails", label: "E-Mails" },
-        ]}
-      />
-      <TextInput
-        placeholder="Suchen"
-        aria-label="Suchen"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
-      <Switch
-        label="Archivierte anzeigen"
-        checked={showArchived}
-        onChange={(e) => setShowArchived(e.target.checked)}
-      />
-      {documents.error && <Alert color="red">{documents.error.message}</Alert>}
-      {!documents.data && !documents.error && <Loader />}
-      {documents.data && visible.length === 0 && <Text c="dimmed">Keine Dokumente.</Text>}
-      <DocumentList documents={visible} onSelect={select} />
+          </Group>
+          {upload.error && <Alert color="red">{upload.error.message}</Alert>}
+          <SegmentedControl
+            value={kind}
+            onChange={setKind}
+            data={[
+              { value: "alle", label: "Alle" },
+              { value: "plaene", label: "Pläne" },
+              { value: "mails", label: "E-Mails" },
+            ]}
+          />
+          <TextInput
+            placeholder="Suchen"
+            aria-label="Suchen"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <Switch
+            label="Archivierte anzeigen"
+            checked={showArchived}
+            onChange={(e) => setShowArchived(e.target.checked)}
+          />
+          {documents.error && <Alert color="red">{documents.error.message}</Alert>}
+          {!documents.data && !documents.error && <Loader />}
+          {documents.data && visible.length === 0 && <Text c="dimmed">Keine Dokumente.</Text>}
+          <DocumentList documents={visible} onSelect={select} />
+        </Stack>
+      </DropZone>
       <DocumentDrawer id={selected} onClose={() => select(null)} />
-    </Stack>
+    </>
   );
 }

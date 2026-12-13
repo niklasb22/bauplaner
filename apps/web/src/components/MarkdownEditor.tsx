@@ -26,6 +26,7 @@ import { IconCamera, IconPaperclip, IconPhoto } from "@tabler/icons-react";
 import CodeMirror, { type ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { useMemo, useRef, useState } from "react";
 import { addDocument, uploadImage, useReferences } from "../api.ts";
+import { DropZone } from "./DropZone.tsx";
 
 const MODE_KEY = "bauplaner.bildmodus";
 type Mode = "verkleinert" | "original";
@@ -186,57 +187,59 @@ export function MarkdownEditor({ label, value, onChange, date }: Props) {
 
   return (
     <Input.Wrapper label={label}>
-      <div style={{ border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }}>
-        <CodeMirror
-          ref={editor}
-          value={value}
-          onChange={onChange}
-          theme={scheme}
-          minHeight="160px"
-          extensions={extensions}
-          basicSetup={{
-            lineNumbers: false,
-            foldGutter: false,
-            highlightActiveLine: false,
-            highlightActiveLineGutter: false,
-            autocompletion: false,
-          }}
-          style={{ fontSize: 16 }}
-        />
-      </div>
-      <Group gap="xs" mt="xs">
-        <FileButton accept="image/*" capture="environment" onChange={(file) => file && setPending([file])}>
-          {(props) => (
-            <Button {...props} variant="light" leftSection={<IconCamera size={16} />}>
-              Foto aufnehmen
-            </Button>
-          )}
-        </FileButton>
-        <FileButton accept="image/*" multiple onChange={(files) => setPending(files)}>
-          {(props) => (
-            <Button {...props} variant="default" leftSection={<IconPhoto size={16} />}>
-              Bilder wählen
-            </Button>
-          )}
-        </FileButton>
-        <FileButton multiple onChange={(files) => drop.current(files)}>
-          {(props) => (
-            <Button
-              {...props}
-              variant="default"
-              loading={busy && pending.length === 0}
-              leftSection={<IconPaperclip size={16} />}
-            >
-              Datei anhängen
-            </Button>
-          )}
-        </FileButton>
-      </Group>
-      {error && (
-        <Alert color="red" mt="xs" withCloseButton onClose={() => setError(null)}>
-          {error}
-        </Alert>
-      )}
+      <DropZone onFiles={(files) => drop.current(files)}>
+        <div style={{ border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }}>
+          <CodeMirror
+            ref={editor}
+            value={value}
+            onChange={onChange}
+            theme={scheme}
+            minHeight="160px"
+            extensions={extensions}
+            basicSetup={{
+              lineNumbers: false,
+              foldGutter: false,
+              highlightActiveLine: false,
+              highlightActiveLineGutter: false,
+              autocompletion: false,
+            }}
+            style={{ fontSize: 16 }}
+          />
+        </div>
+        <Group gap="xs" mt="xs">
+          <FileButton accept="image/*" capture="environment" onChange={(file) => file && setPending([file])}>
+            {(props) => (
+              <Button {...props} variant="light" leftSection={<IconCamera size={16} />}>
+                Foto aufnehmen
+              </Button>
+            )}
+          </FileButton>
+          <FileButton accept="image/*" multiple onChange={(files) => setPending(files)}>
+            {(props) => (
+              <Button {...props} variant="default" leftSection={<IconPhoto size={16} />}>
+                Bilder wählen
+              </Button>
+            )}
+          </FileButton>
+          <FileButton multiple onChange={(files) => drop.current(files)}>
+            {(props) => (
+              <Button
+                {...props}
+                variant="default"
+                loading={busy && pending.length === 0}
+                leftSection={<IconPaperclip size={16} />}
+              >
+                Datei anhängen
+              </Button>
+            )}
+          </FileButton>
+        </Group>
+        {error && (
+          <Alert color="red" mt="xs" withCloseButton onClose={() => setError(null)}>
+            {error}
+          </Alert>
+        )}
+      </DropZone>
       <Modal
         opened={pending.length > 0}
         onClose={() => !busy && setPending([])}

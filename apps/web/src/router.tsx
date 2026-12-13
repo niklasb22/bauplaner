@@ -40,6 +40,7 @@ import {
 } from "@tanstack/react-router";
 import { forwardRef, useEffect, useState } from "react";
 import { query, useProject, useStand } from "./api.ts";
+import { useNoStrayDrops } from "./components/DropZone.tsx";
 import { ErrorScreen } from "./components/ErrorScreen.tsx";
 import { formatTime } from "./components/History.tsx";
 import { ContactsPage } from "./pages/ContactsPage.tsx";
@@ -151,6 +152,7 @@ function StandBanner({ stand }: { stand: number }) {
 }
 
 function Layout() {
+  useNoStrayDrops();
   const connected = useLiveUpdates();
   const project = useProject();
   const stand = useStand();

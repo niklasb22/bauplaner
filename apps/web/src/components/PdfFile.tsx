@@ -3,6 +3,7 @@ import { IconEye, IconUpload } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
 import { uploadFile } from "../api.ts";
+import { DropZone, onlyPdf } from "./DropZone.tsx";
 import { fileUrl } from "./Markdown.tsx";
 
 const PdfViewer = lazy(() => import("./PdfViewer.tsx"));
@@ -47,25 +48,27 @@ export function PdfField({
   const upload = useMutation({ mutationFn: uploadFile, onSuccess: onChange });
   return (
     <Input.Wrapper label="PDF">
-      <Group gap="xs">
-        {value ? <Text size="sm">{value.name}</Text> : <Text size="sm">Noch keine Datei.</Text>}
-        {value && <PdfButton file={value} />}
-        {!disabled && (
-          <FileButton accept="application/pdf" onChange={(file) => file && upload.mutate(file)}>
-            {(props) => (
-              <Button
-                {...props}
-                size="compact-sm"
-                variant="light"
-                leftSection={<IconUpload size={16} />}
-                loading={upload.isPending}
-              >
-                {value ? "Ersetzen" : "PDF wählen"}
-              </Button>
-            )}
-          </FileButton>
-        )}
-      </Group>
+      <DropZone accept={onlyPdf} disabled={disabled} onFiles={(files) => upload.mutate(files[0]!)}>
+        <Group gap="xs">
+          {value ? <Text size="sm">{value.name}</Text> : <Text size="sm">Noch keine Datei.</Text>}
+          {value && <PdfButton file={value} />}
+          {!disabled && (
+            <FileButton accept="application/pdf" onChange={(file) => file && upload.mutate(file)}>
+              {(props) => (
+                <Button
+                  {...props}
+                  size="compact-sm"
+                  variant="light"
+                  leftSection={<IconUpload size={16} />}
+                  loading={upload.isPending}
+                >
+                  {value ? "Ersetzen" : "PDF wählen"}
+                </Button>
+              )}
+            </FileButton>
+          )}
+        </Group>
+      </DropZone>
       {upload.error && <Alert color="red">{upload.error.message}</Alert>}
     </Input.Wrapper>
   );
