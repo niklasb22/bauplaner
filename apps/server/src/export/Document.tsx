@@ -19,6 +19,7 @@ import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import type { Attachment, ExportData } from "./data.ts";
 import { Gantt } from "./Gantt.tsx";
+import { printableMail } from "./mailHtml.ts";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
 const money = (value: number | null) => (value === null ? "–" : euro.format(value));
@@ -50,8 +51,25 @@ interface Props {
   options: ExportOptions;
   attachments: Attachment[];
   today: string;
-  /** Text je E-Mail nach Prüfsumme. */
-  mailTexts: Map<string, string>;
+  /** Inhalt je E-Mail nach Prüfsumme. */
+  mailBodies: Map<string, MailBody>;
+}
+
+export interface MailBody {
+  text: string;
+  /** Nur, wenn formatiert gedruckt werden soll und die E-Mail HTML enthält. */
+  html: string | null;
+}
+
+/** Zitate fallen weg, wenn die zitierten Mails ohnehin davor stehen. */
+function MailContent({ body, follows }: { body: MailBody | undefined; follows: boolean }) {
+  if (!body) return null;
+  const html = body.html && printableMail(body.html, { withoutQuotes: follows });
+  // Bleibt vom HTML nichts Sichtbares übrig, hilft der reine Text.
+  if (html && (html.includes("<img") || html.replace(/<[^>]*>/g, "").trim())) {
+    return <div className="mailhtml" dangerouslySetInnerHTML={{ __html: html }} />;
+  }
+  return <p className="mailtext">{follows ? splitQuote(body.text).neu : body.text}</p>;
 }
 
 /** Markdown wie in der App. Eingebettetes HTML wird nicht übernommen. */
@@ -137,7 +155,7 @@ const Linked = ({ text, href }: { text: string; href: string | null }) =>
 
 const Empty = ({ text }: { text: string }) => <p className="meta">{text}</p>;
 
-export function ExportDocument({ data, options, attachments, today, mailTexts }: Props) {
+export function ExportDocument({ data, options, attachments, today, mailBodies }: Props) {
   const { projekt, kosten } = data;
   const has = (section: ExportSection) => options.abschnitte.includes(section);
   const positions = flatten(data.positionen);
@@ -382,22 +400,17 @@ export function ExportDocument({ data, options, attachments, today, mailTexts }:
           {[...data.verlaeufe].reverse().map((thread) => (
             <div key={thread.id}>
               <h3>{thread.betreff}</h3>
-              {thread.mails.map((mail, index) => {
-                const text = mailTexts.get(mail.hash) ?? "";
-                // Zitate weglassen, wenn die zitierten Mails ohnehin davor stehen.
-                const shown = index > 0 ? splitQuote(text).neu : text;
-                return (
-                  <div key={mail.dokumentId} className="mail">
-                    <p className="meta">
-                      <b>{mail.von}</b> an {mail.an.join(", ")}
-                      {mail.kopie.length > 0 && `, Kopie: ${mail.kopie.join(", ")}`}
-                      <br />
-                      {mail.gesendet ? dateTime(mail.gesendet) : date(mail.datum)} · {mail.betreff}
-                    </p>
-                    <p className="mailtext">{shown}</p>
-                  </div>
-                );
-              })}
+              {thread.mails.map((mail, index) => (
+                <div key={mail.dokumentId} className="mail">
+                  <p className="meta">
+                    <b>{mail.von}</b> an {mail.an.join(", ")}
+                    {mail.kopie.length > 0 && `, Kopie: ${mail.kopie.join(", ")}`}
+                    <br />
+                    {mail.gesendet ? dateTime(mail.gesendet) : date(mail.datum)} · {mail.betreff}
+                  </p>
+                  <MailContent body={mailBodies.get(mail.hash)} follows={index > 0} />
+                </div>
+              ))}
             </div>
           ))}
         </section>

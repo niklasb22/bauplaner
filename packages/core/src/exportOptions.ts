@@ -22,6 +22,7 @@ export const exportOptions = z
     bis: z.iso.date().nullable().default(null),
     rechnungsPdfs: z.boolean().default(false),
     angebotsPdfs: z.boolean().default(false),
+    mailsFormatiert: z.boolean().default(true),
     bilder: z.enum(["voll", "reduziert"]).default("reduziert"),
   })
   .strict();
@@ -34,6 +35,7 @@ export const defaultExportOptions: ExportOptions = {
   bis: null,
   rechnungsPdfs: true,
   angebotsPdfs: false,
+  mailsFormatiert: true,
   bilder: "reduziert",
 };
 

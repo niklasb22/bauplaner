@@ -492,6 +492,7 @@ export async function seedDemo(dir: string, today = berlinDate()): Promise<void>
         von: fenster,
         an: bauherr,
         betreff: "Re: Küchenfenster verbreitert",
+        html: '<p>Guten Morgen,</p><p>ist notiert, wir messen <b>nach dem Betonieren der Decke</b> auf.</p><table border="0"><tr><td style="color:#257de0;font-weight:bold">Fensterwerk Nord</td></tr><tr><td>Eva Sommer, Aufmaß und Montage</td></tr></table><blockquote>die Öffnung für das Küchenfenster wurde um 10 cm verbreitert.</blockquote>',
         zeit: `${day(60)}T07:40:00Z`,
         text: "Guten Morgen,\n\nist notiert, wir messen nach dem Betonieren der Decke auf.\n\nMit freundlichen Grüßen\nEva Sommer\n\n> die Öffnung für das Küchenfenster wurde um 10 cm verbreitert.\n> Bitte berücksichtigen Sie das beim Aufmaß.\n",
       },

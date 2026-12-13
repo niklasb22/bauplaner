@@ -122,6 +122,8 @@ export function eml(data: {
   betreff: string;
   zeit: string;
   text: string;
+  /** Ohne Angabe nur Text. */
+  html?: string;
 }): Buffer {
   const header = (value: string) => `=?utf-8?B?${Buffer.from(value).toString("base64")}?=`;
   return Buffer.from(
@@ -135,10 +137,10 @@ export function eml(data: {
       `Subject: ${header(data.betreff)}`,
       `Date: ${new Date(data.zeit).toUTCString()}`,
       "MIME-Version: 1.0",
-      "Content-Type: text/plain; charset=utf-8",
+      `Content-Type: text/${data.html ? "html" : "plain"}; charset=utf-8`,
       "Content-Transfer-Encoding: 8bit",
       "",
-      data.text,
+      data.html ?? data.text,
     ].join("\r\n"),
   );
 }

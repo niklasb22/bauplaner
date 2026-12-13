@@ -50,6 +50,14 @@ h4.day { font-size: 11pt; color: #1b5fae; }
 .markdown pre { white-space: pre-wrap; font-size: 8.5pt; }
 .reference { font-weight: 600; }
 
+.mailhtml { overflow-wrap: anywhere; }
+.mailhtml * { max-width: 100% !important; }
+.mailhtml img { height: auto; }
+.mailhtml table { width: auto; font-size: inherit; margin: 0; }
+.mailhtml th, .mailhtml td { border-bottom: 0; padding: 1px 3px; }
+.mailhtml blockquote { margin: 4px 0; padding-left: 8px; border-left: 2px solid #ddd; color: #555; }
+.mailheading { font-weight: 700; margin: 6px 0 3px; }
+
 .gantt { display: block; margin-bottom: 14px; break-inside: avoid; }
 `;
 

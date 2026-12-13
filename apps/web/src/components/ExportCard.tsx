@@ -138,6 +138,13 @@ export function ExportCard() {
             checked={options.angebotsPdfs}
             onChange={(e) => set({ angebotsPdfs: e.target.checked })}
           />
+          {options.abschnitte.includes("emails") && (
+            <Checkbox
+              label="E-Mails formatiert drucken"
+              checked={options.mailsFormatiert}
+              onChange={(e) => set({ mailsFormatiert: e.target.checked })}
+            />
+          )}
           <Input.Wrapper label="Bilder">
             <SegmentedControl
               fullWidth

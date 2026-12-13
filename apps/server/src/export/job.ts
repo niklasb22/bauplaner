@@ -7,9 +7,9 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { thumbnail } from "../images.ts";
-import { mailText, parseMail } from "../mail.ts";
+import { mailHtml, mailText, parseMail } from "../mail.ts";
 import type { Bauplaner } from "../service.ts";
-import { ExportDocument } from "./Document.tsx";
+import { ExportDocument, type MailBody } from "./Document.tsx";
 import { type Attachment, collect, type ExportData } from "./data.ts";
 import { renderPdf } from "./render.ts";
 import { COVER_STYLE, STYLE } from "./style.ts";
@@ -78,7 +78,7 @@ export class ExportService {
     const step = (fortschritt: number, schritt: string) => Object.assign(job, { fortschritt, schritt });
     const data = collect(this.app, options);
     const attachments = await this.loadAttachments(data, options, job);
-    const mailTexts = await this.loadMails(data, job);
+    const mailBodies = await this.loadMails(data, options, job);
 
     step(10, "Seiten werden gesetzt");
     const body = renderToStaticMarkup(
@@ -86,7 +86,7 @@ export class ExportService {
         data,
         options,
         attachments: attachments.map((a) => a.info),
-        mailTexts,
+        mailBodies,
         today: berlinDate(),
       }),
     );
@@ -131,16 +131,18 @@ export class ExportService {
     }
   }
 
-  private async loadMails(data: ExportData, job: ExportJob) {
-    const texts = new Map<string, string>();
+  private async loadMails(data: ExportData, options: ExportOptions, job: ExportJob) {
+    const bodies = new Map<string, MailBody>();
     for (const mail of data.verlaeufe.flatMap((t) => t.mails)) {
       try {
-        texts.set(mail.hash, mailText(await parseMail(this.app.getFile(mail.hash).path)));
+        const parsed = await parseMail(this.app.getFile(mail.hash).path);
+        const html = options.mailsFormatiert ? mailHtml(parsed) : null;
+        bodies.set(mail.hash, { text: mailText(parsed), html });
       } catch {
         job.warnungen.push(`Die E-Mail „${mail.titel}“ konnte nicht gelesen werden.`);
       }
     }
-    return texts;
+    return bodies;
   }
 
   private async loadAttachments(data: ExportData, options: ExportOptions, job: ExportJob) {
