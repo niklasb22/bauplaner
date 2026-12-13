@@ -14,13 +14,16 @@ import {
 } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { useMutation } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { restore, useCommand, useProject, useStand } from "../api.ts";
 import { AboutCard } from "../components/AboutCard.tsx";
 import { FieldSettings, LocationSettings } from "../components/DiarySettings.tsx";
+import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { ExportCard } from "../components/ExportCard.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
+import { WarningsCard } from "../components/WarningsCard.tsx";
+import { InPlace } from "../documentLink.ts";
 import { moneyInput } from "../format.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
 
@@ -166,6 +169,10 @@ export function SettingsPage() {
   return (
     <Stack>
       <Title order={2}>Einstellungen</Title>
+      <InPlace value="einstellungen">
+        <WarningsCard />
+        <WarningDrawer />
+      </InPlace>
       {project.error && <Alert color="red">{project.error.message}</Alert>}
       {project.data && <Settings project={project.data} />}
       {project.data && <LocationSettings project={project.data} />}
@@ -184,4 +191,11 @@ export function SettingsPage() {
       <AboutCard />
     </Stack>
   );
+}
+
+/** Die in einer Warnung geöffnete E-Mail geht über den Einstellungen auf. */
+function WarningDrawer() {
+  const document = useSearch({ strict: false }).dokument ?? null;
+  const navigate = useNavigate();
+  return <DocumentDrawer id={document} onClose={() => void navigate({ to: "/einstellungen" })} />;
 }

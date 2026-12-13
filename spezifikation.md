@@ -343,3 +343,11 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 ### 7.14 Prüfauftrag: Excel-Tabellen mit Euro-Office
 
 - **PR-01** Den Aufwand prüfen, Euro-Office einzubinden, um Excel-Tabellen in der App zu bearbeiten und mit den Druckeinstellungen in den PDF-Export zu übernehmen. Ergebnis ist eine Einschätzung, noch keine Umsetzung.
+
+## 8. Erweiterungen (Version 1.3)
+
+### 8.1 Datenbank-Warnungen
+
+- **WA-01** Die Einstellungen zeigen Warnungen zum Datenbestand.
+- **WA-02** Erste Regel: Eine E-Mail enthält eine Adresse, zu der es keinen Kontakt gibt. Der Kontakt lässt sich direkt anlegen.
+- Festlegung: Geprüft werden Absender, Empfänger und Kopie der abgelegten E-Mails. Adressen archivierter Kontakte gelten als bekannt. Jede Adresse wird einmal gemeldet.

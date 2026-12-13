@@ -325,7 +325,14 @@ const routeTree = rootRoute.addChildren([
     }),
   }),
   page("/zeitachse", TimelinePage),
-  page("/einstellungen", SettingsPage),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/einstellungen",
+    component: SettingsPage,
+    validateSearch: (search: Record<string, unknown>): { dokument?: string } => ({
+      dokument: typeof search.dokument === "string" ? search.dokument : undefined,
+    }),
+  }),
 ]);
 
 export const router = createRouter({ routeTree, defaultErrorComponent: ErrorScreen });

@@ -31,6 +31,7 @@ import {
   rollup,
   subtreeIds,
 } from "./tree.ts";
+import { warningQueries } from "./warnings.ts";
 import { pagesMentioning, type WikiLink, wikiQueries } from "./wiki.ts";
 
 export interface ProjectOverview {
@@ -226,6 +227,7 @@ export const queries: Query[] = [
   ...documentQueries,
   ...graphQueries,
   ...wikiQueries,
+  ...warningQueries,
   ...taskQueries,
   defineQuery({
     name: "projekt_uebersicht",

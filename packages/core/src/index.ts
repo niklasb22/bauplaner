@@ -20,5 +20,6 @@ export * from "./scheduleQueries.ts";
 export * from "./state.ts";
 export * from "./tasks.ts";
 export * from "./tree.ts";
+export * from "./warnings.ts";
 export * from "./weatherSymbol.ts";
 export * from "./wiki.ts";
