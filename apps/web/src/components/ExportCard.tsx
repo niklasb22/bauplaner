@@ -32,7 +32,9 @@ function lastOptions(): ExportOptions {
     const { bekannt, ...stored } = JSON.parse(localStorage.getItem(STORAGE) ?? "{}");
     const options: ExportOptions = { ...defaultExportOptions, ...stored };
     // Neu hinzugekommene Abschnitte sind angehakt, bis man sie abwählt.
-    const known: string[] = bekannt ?? defaultExportOptions.abschnitte.filter((a) => a !== "wissen");
+    // Ohne Merkliste stammt die Auswahl von vor diesen Abschnitten.
+    const later = ["wissen", "aufgaben", "angebote", "dokumente"];
+    const known: string[] = bekannt ?? defaultExportOptions.abschnitte.filter((a) => !later.includes(a));
     const added = defaultExportOptions.abschnitte.filter((a) => !known.includes(a));
     return { ...options, abschnitte: [...options.abschnitte, ...added] };
   } catch {
@@ -143,6 +145,13 @@ export function ExportCard() {
             checked={options.angebotsPdfs}
             onChange={(e) => set({ angebotsPdfs: e.target.checked })}
           />
+          {options.abschnitte.includes("dokumente") && (
+            <Checkbox
+              label="Dokument- und Plan-PDFs anhängen"
+              checked={options.dokumentPdfs}
+              onChange={(e) => set({ dokumentPdfs: e.target.checked })}
+            />
+          )}
           {options.abschnitte.includes("emails") && (
             <Checkbox
               label="E-Mails formatiert drucken"

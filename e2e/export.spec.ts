@@ -34,19 +34,26 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
   await run("einstellungen_aendern", { projektstart: "2027-03-01" });
   const { id } = await run("position_anlegen", { name: `Zimmerarbeiten ${suffix}`, dauerTage: 12 });
   const contact = await run("kontakt_anlegen", { name: `Zimmerei ${suffix}`, telefon: "0123 456" });
-  await run("rechnung_erfassen", {
+  const { id: invoiceId } = await run("rechnung_erfassen", {
     kontakt: contact.id,
     betrag: 4200,
     nummer: `Z-${suffix}`,
     datei: invoiceHash,
     aufteilung: [{ position: id }],
   });
-  const day = suffix === "desktop" ? "2027-03-02" : "2027-03-03";
-  await run("tagebuch_schreiben", {
-    datum: day,
-    text: `## Richtfest ${suffix}\n\nDer [Dachstuhl](pos:${id}) steht.\n\n![Foto](file:${photo})\n\n<script>alert(1)</script>`,
+  const drawing = await PDFDocument.create();
+  drawing.addPage().drawText("Zeichnung Dachstuhl", { x: 50, y: 700 });
+  const drawingHash = await upload(
+    "/api/dateien",
+    "dachstuhl.pdf",
+    "application/pdf",
+    Buffer.from(await drawing.save()),
+  );
+  const { id: drawingId } = await run("dokument_erfassen", {
+    datei: drawingHash,
+    titel: `Statik ${suffix}`,
   });
-
+  const day = suffix === "desktop" ? "2027-03-02" : "2027-03-03";
   const eml = [
     `Message-ID: <export-${suffix}@example.de>`,
     "From: zimmerei@example.de",
@@ -58,7 +65,12 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
     "",
   ].join("\r\n");
   const mail = await upload("/api/dateien", "holz.eml", "message/rfc822", Buffer.from(eml));
-  await run("dokument_erfassen", { datei: mail });
+  const { id: mailId } = await run("dokument_erfassen", { datei: mail });
+
+  await run("tagebuch_schreiben", {
+    datum: day,
+    text: `## Richtfest ${suffix}\n\nDer [Dachstuhl](pos:${id}) steht. Siehe [Holzmail](doc:${mailId}), [Statikplan](doc:${drawingId}) und [Abschlag](rechnung:${invoiceId}).\n\n![Foto](file:${photo})\n\n<script>alert(1)</script>`,
+  });
 
   await page.goto("/einstellungen");
   await page.getByRole("button", { name: "Als PDF exportieren…" }).click();
@@ -76,7 +88,9 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
     getDocumentProxy(data: Uint8Array): Promise<{
       numPages: number;
       getOutline(): Promise<{ title: string; items: unknown[] }[] | null>;
-      getPage(n: number): Promise<{ getAnnotations(): Promise<{ url?: string }[]> }>;
+      getPage(n: number): Promise<{ getAnnotations(): Promise<{ url?: string; dest?: string }[]> }>;
+      getDestination(name: string): Promise<[object, ...unknown[]] | null>;
+      getPageIndex(ref: object): Promise<number>;
     }>;
     extractText(pdf: unknown, options: object): Promise<{ text: string[]; totalPages: number }>;
   };
@@ -102,11 +116,31 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
   }
   // Rufnummern lassen sich auch aus dem PDF heraus anwählen.
   const pdf = await getDocumentProxy(new Uint8Array(fs.readFileSync(file)));
-  const links: (string | undefined)[] = [];
+  const annotations: { url?: string; dest?: string }[] = [];
   for (let n = 1; n <= pdf.numPages; n++) {
-    links.push(...(await (await pdf.getPage(n)).getAnnotations()).map((a) => a.url));
+    annotations.push(...(await (await pdf.getPage(n)).getAnnotations()));
   }
-  expect(links).toContain("tel:0123456");
+  expect(annotations.map((a) => a.url)).toContain("tel:0123456");
+  // Jede Erwähnung springt auf die Seite, auf der das Erwähnte steht.
+  const pageOf = async (name: string) => {
+    expect(
+      annotations.map((a) => a.dest),
+      `kein Link auf ${name}`,
+    ).toContain(name);
+    const destination = await pdf.getDestination(name);
+    return text[await pdf.getPageIndex(destination![0])]!;
+  };
+  expect(await pageOf(`doc-${mailId}`)).toContain("Die Holzliste ist bestellt.");
+  expect(await pageOf(`doc-${drawingId}`)).toContain(`Statik ${suffix}`);
+  expect(await pageOf(`rechnung-${invoiceId}`)).toContain(`Z-${suffix}`);
+  expect(await pageOf(`pos-${id}`)).toContain(`Zimmerarbeiten ${suffix}`);
+  expect(await pageOf(`kontakt-${contact.id}`)).toContain("Ansprechpartner");
+  // „Anlage N“ führt zum Trennblatt, nicht zur Liste der Anlagen.
+  const annexes = annotations.filter((a) => a.dest?.startsWith("anlage-"));
+  expect(annexes.length).toBeGreaterThan(0);
+  for (const { dest } of annexes) {
+    expect((await pageOf(dest!)).trim()).toMatch(new RegExp(`^Anlage ${dest!.slice(7)}(?!\\d)`));
+  }
   // Überschriften aus dem Tagebuch verändern die Gliederung des PDFs nicht.
   expect(JSON.stringify(await pdf.getOutline())).not.toContain("Richtfest");
   // Das Deckblatt ist die erste Seite und trägt keine Seitenzahl, die zweite schon.

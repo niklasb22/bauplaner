@@ -5,15 +5,17 @@ import {
   type ExportOptions,
   type ExportSection,
   internalUrl,
+  mailAddresses,
   mailHref,
   type NoteInfo,
   type PositionNode,
   parseReference,
+  type ReferenceKind,
   splitQuote,
   statusLabels,
   telHref,
 } from "@bauplaner/core";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
@@ -80,8 +82,36 @@ const headings = Object.fromEntries(
   ]),
 );
 
+/** Wohin eine Erwähnung springt: nur Ziele, die selbst im PDF stehen. */
+type Target = (art: ReferenceKind | "kontakt", id: string) => string | null;
+
+const Targets = createContext<Target>(() => null);
+
+function Ref({ art, id, children }: { art: Parameters<Target>[0]; id: string; children: ReactNode }) {
+  const href = useContext(Targets)(art, id);
+  return href ? (
+    <a className="jump" href={href}>
+      {children}
+    </a>
+  ) : (
+    children
+  );
+}
+
+/** Aufzählung von Positionen oder Kontakten, jeder Eintrag springt für sich. */
+const Refs = ({ art, items }: { art: Parameters<Target>[0]; items: { id: string; name: string }[] }) =>
+  items.map((item, index) => (
+    <span key={item.id}>
+      {index > 0 && ", "}
+      <Ref art={art} id={item.id}>
+        {item.name}
+      </Ref>
+    </span>
+  ));
+
 /** Markdown wie in der App. Eingebettetes HTML wird nicht übernommen. */
 function Text({ text, names }: { text: string; names: Map<string, string> }) {
+  const target = useContext(Targets);
   return (
     <div className="markdown">
       <ReactMarkdown
@@ -94,7 +124,14 @@ function Text({ text, names }: { text: string; names: Map<string, string> }) {
             if (reference) {
               // Positionen tragen ihren aktuellen Namen, alles andere den Text des Verweises.
               const name = reference.art === "pos" ? names.get(reference.id) : undefined;
-              return <span className="reference">{name ?? children}</span>;
+              const jump = target(reference.art, reference.id);
+              return jump ? (
+                <a className="jump reference" href={jump}>
+                  {name ?? children}
+                </a>
+              ) : (
+                <span className="reference">{name ?? children}</span>
+              );
             }
             return href?.startsWith("file:") ? <span>{children}</span> : <a href={href}>{children}</a>;
           },
@@ -130,7 +167,9 @@ function Note({ note, names }: { note: NoteInfo; names: Map<string, string> }) {
     <div className="note">
       <h4>Gesprächsnotiz: {note.titel}</h4>
       {note.teilnehmer.length > 0 && (
-        <p className="meta">Teilnehmer: {note.teilnehmer.map((p) => p.name).join(", ")}</p>
+        <p className="meta">
+          Teilnehmer: <Refs art="kontakt" items={note.teilnehmer} />
+        </p>
       )}
       <Text text={note.text} names={names} />
     </div>
@@ -171,8 +210,54 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
   const names = new Map(positions.map((p) => [p.id, p.name]));
   const costs = new Map(kosten.positionen.map((row) => [row.id, row]));
   const dates = new Map(data.terminplan.zeilen.map((row) => [row.id, row]));
-  const annex = new Map(attachments.map((a) => [a.id, `Anlage ${a.nummer}`]));
+  const annex = new Map(attachments.flatMap((a) => a.ids.map((id) => [id, a.nummer] as const)));
+  const annexLink = (id: string) =>
+    annex.has(id) && (
+      <a className="jump" href={`#anlage-${annex.get(id)}`}>
+        Anlage {annex.get(id)}
+      </a>
+    );
   const months = [...new Set(data.tage.map((d) => d.datum.slice(0, 7)))];
+
+  const anchors = new Set(
+    [
+      has("positionen") && positions.map((p) => `pos-${p.id}`),
+      has("aufgaben") && data.aufgaben.map((t) => `aufgabe-${t.id}`),
+      has("rechnungen") && data.rechnungen.map((r) => `rechnung-${r.id}`),
+      has("angebote") && data.angebote.map((o) => `angebot-${o.id}`),
+      // Jedes Dokument steht entweder bei den Dokumenten oder als Mail bei den Verläufen.
+      has("dokumente") && data.dokumente.map((d) => `doc-${d.id}`),
+      has("emails") && data.verlaeufe.flatMap((t) => t.mails.map((m) => `doc-${m.dokumentId}`)),
+      has("wissen") && data.wissen.map((p) => `wiki-${p.id}`),
+      has("kontakte") && data.kontakte.map((c) => `kontakt-${c.id}`),
+    ].flatMap((list) => list || []),
+  );
+  const target: Target = (art, id) => (anchors.has(`${art}-${id}`) ? `#${art}-${id}` : null);
+  const anchorId = (art: ReferenceKind | "kontakt", id: string) => `${art}-${id}`;
+
+  /** Absender und Empfänger führen zum Kontakt mit dieser Adresse. */
+  const byAddress = new Map(
+    data.kontakte.flatMap((c) =>
+      [...mailAddresses({ from: c.email, to: [], cc: [] })].map((address) => [address, c.id] as const),
+    ),
+  );
+  const addresses = (entries: string[]) =>
+    entries.map((entry, index) => {
+      const [address] = mailAddresses({ from: entry, to: [], cc: [] });
+      const contact = address && byAddress.get(address);
+      return (
+        <span key={entry}>
+          {index > 0 && ", "}
+          {contact ? (
+            <Ref art="kontakt" id={contact}>
+              {entry}
+            </Ref>
+          ) : (
+            entry
+          )}
+        </span>
+      );
+    });
 
   const sections = [
     has("positionen") && { id: "positionen", titel: "Positionen" },
@@ -183,14 +268,17 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
       titel: "Bautagebuch",
       unter: months.map((m) => ({ id: `monat-${m}`, titel: monthName(m) })),
     },
+    has("aufgaben") && { id: "aufgaben", titel: "Aufgaben" },
     has("rechnungen") && { id: "rechnungen", titel: "Rechnungen" },
+    has("angebote") && { id: "angebote", titel: "Angebote" },
+    has("dokumente") && { id: "dokumente", titel: "Dokumente und Pläne" },
     has("emails") && { id: "emails", titel: "E-Mail-Verläufe" },
     has("wissen") && {
       id: "wissen",
       titel: "Wissensdatenbank",
       unter: data.wissen
         .filter((p) => p.pfad.length === 0)
-        .map((p) => ({ id: `seite-${p.id}`, titel: p.titel })),
+        .map((p) => ({ id: anchorId("wiki", p.id), titel: p.titel })),
     },
     has("kontakte") && { id: "kontakte", titel: "Kontakte" },
     attachments.length > 0 && { id: "anlagen", titel: "Anlagen" },
@@ -204,7 +292,7 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
   );
 
   return (
-    <>
+    <Targets value={target}>
       {has("deckblatt") && (
         <section className="cover">
           <h1>{projekt.name}</h1>
@@ -261,12 +349,24 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
               rows={positions.map((p) => {
                 const plan = dates.get(p.id);
                 return (
-                  <tr key={p.id} className={p.kinder.length > 0 ? "group" : undefined}>
+                  <tr
+                    key={p.id}
+                    id={anchorId("pos", p.id)}
+                    className={p.kinder.length > 0 ? "group" : undefined}
+                  >
                     <td style={{ paddingLeft: 3 + p.tiefe * 10 }}>{p.name}</td>
                     <td>{statusLabels[p.status]}</td>
                     <td>{p.fortschritt} %</td>
                     <td>{plan?.start ? `${date(plan.start)} – ${date(plan.ende)}` : "–"}</td>
-                    <td>{p.eigenleistung ? "Eigenleistung" : (p.kontakt?.name ?? "")}</td>
+                    <td>
+                      {p.eigenleistung
+                        ? "Eigenleistung"
+                        : p.kontakt && (
+                            <Ref art="kontakt" id={p.kontakt.id}>
+                              {p.kontakt.name}
+                            </Ref>
+                          )}
+                    </td>
                     <td>{money(costs.get(p.id)?.schaetzung ?? null)}</td>
                     <td>{money(costs.get(p.id)?.prognose ?? null)}</td>
                   </tr>
@@ -318,7 +418,11 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
                 head={["Position", "Schätzung", "Rechnungen", "Prognose"]}
                 rows={kosten.positionen.map((row) => (
                   <tr key={row.id} className={row.hatKinder ? "group" : undefined}>
-                    <td style={{ paddingLeft: 3 + row.tiefe * 10 }}>{row.name}</td>
+                    <td style={{ paddingLeft: 3 + row.tiefe * 10 }}>
+                      <Ref art="pos" id={row.id}>
+                        {row.name}
+                      </Ref>
+                    </td>
                     <td>{money(row.schaetzung)}</td>
                     <td>{money(row.rechnungen)}</td>
                     <td>{money(row.prognose)}</td>
@@ -362,12 +466,14 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
                       ))}
                       {day.aufgaben.map((task) => (
                         <p key={task.id} className="meta">
-                          {task.status === "erledigt"
-                            ? "Erledigt"
-                            : task.status === "offen"
-                              ? "Offene Aufgabe"
-                              : "Geplante Aufgabe"}
-                          : {task.titel}
+                          <Ref art="aufgabe" id={task.id}>
+                            {task.status === "erledigt"
+                              ? "Erledigt"
+                              : task.status === "offen"
+                                ? "Offene Aufgabe"
+                                : "Geplante Aufgabe"}
+                            : {task.titel}
+                          </Ref>
                           {task.status === "offen" &&
                             task.termin! < today &&
                             ` (fällig am ${date(task.termin)})`}
@@ -375,19 +481,43 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
                       ))}
                       {day.plaene.map((plan) => (
                         <p key={`${plan.dokumentId}-${plan.nummer}`} className="meta">
-                          Plan „{plan.titel}“, Fassung {plan.nummer}
+                          <Ref art="doc" id={plan.dokumentId}>
+                            Plan „{plan.titel}“, Fassung {plan.nummer}
+                          </Ref>
                           {plan.aenderung && `: ${plan.aenderung}`}
                         </p>
                       ))}
                       {day.mails.map((mail) => (
                         <p key={mail.dokumentId} className="meta">
-                          E-Mail von {mail.von}: {mail.betreff}
+                          <Ref art="doc" id={mail.dokumentId}>
+                            E-Mail von {mail.von}: {mail.betreff}
+                          </Ref>
                         </p>
                       ))}
                     </article>
                   );
                 })}
             </div>
+          ))}
+        </section>
+      )}
+
+      {has("aufgaben") && (
+        <section>
+          <h2 id="aufgaben">Aufgaben</h2>
+          {data.aufgaben.length === 0 && <Empty text="Keine Aufgaben." />}
+          {data.aufgaben.map((task) => (
+            <article key={task.id}>
+              <h4 id={anchorId("aufgabe", task.id)}>{task.titel}</h4>
+              <p className="meta">
+                {task.erledigtAm
+                  ? `Erledigt am ${date(task.erledigtAm)}`
+                  : task.termin
+                    ? `Offen, Zieltermin ${date(task.termin)}`
+                    : "Offen, ohne Zieltermin"}
+              </p>
+              {task.beschreibung && <Text text={task.beschreibung} names={names} />}
+            </article>
           ))}
         </section>
       )}
@@ -401,10 +531,12 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
             <Table
               head={["Rechnungssteller", "Nummer", "Datum", "Fällig", "Status", "Positionen", "Betrag"]}
               rows={data.rechnungen.map((r) => (
-                <tr key={r.id}>
+                <tr key={r.id} id={anchorId("rechnung", r.id)}>
                   <td>
-                    {r.kontakt.name}
-                    {annex.has(r.id) && <div className="meta">{annex.get(r.id)}</div>}
+                    <Ref art="kontakt" id={r.kontakt.id}>
+                      {r.kontakt.name}
+                    </Ref>
+                    {annex.has(r.id) && <div className="meta">{annexLink(r.id)}</div>}
                   </td>
                   <td>{r.nummer}</td>
                   <td>{date(r.datum)}</td>
@@ -413,12 +545,89 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
                     {r.status}
                     {r.ueberfaellig && " (überfällig)"}
                   </td>
-                  <td>{r.aufteilung.map((a) => `${a.pfad}: ${money(a.betrag)}`).join("; ")}</td>
+                  <td>
+                    {r.aufteilung.map((a, index) => (
+                      <span key={a.positionId}>
+                        {index > 0 && "; "}
+                        <Ref art="pos" id={a.positionId}>
+                          {a.pfad}
+                        </Ref>
+                        : {money(a.betrag)}
+                      </span>
+                    ))}
+                  </td>
                   <td className="amount">{money(r.betrag)}</td>
                 </tr>
               ))}
             />
           )}
+        </section>
+      )}
+
+      {has("angebote") && (
+        <section>
+          <h2 id="angebote">Angebote</h2>
+          {data.angebote.length === 0 ? (
+            <Empty text="Keine Angebote." />
+          ) : (
+            <Table
+              head={["Anbieter", "Datum", "Position", "Notiz", "Betrag"]}
+              rows={data.angebote.map((o) => (
+                <tr key={o.id} id={anchorId("angebot", o.id)}>
+                  <td>
+                    <Ref art="kontakt" id={o.kontakt.id}>
+                      {o.kontakt.name}
+                    </Ref>
+                    {annex.has(o.id) && <div className="meta">{annexLink(o.id)}</div>}
+                  </td>
+                  <td>{date(o.datum)}</td>
+                  <td>
+                    <Ref art="pos" id={o.positionId}>
+                      {o.pfad}
+                    </Ref>
+                  </td>
+                  <td>{o.notiz}</td>
+                  <td className="amount">{money(o.betrag)}</td>
+                </tr>
+              ))}
+            />
+          )}
+        </section>
+      )}
+
+      {has("dokumente") && (
+        <section>
+          <h2 id="dokumente">Dokumente und Pläne</h2>
+          {data.dokumente.length === 0 && <Empty text="Keine Dokumente." />}
+          {data.dokumente.map((d) => (
+            <article key={d.id}>
+              <h3 id={anchorId("doc", d.id)}>{d.titel}</h3>
+              <p className="meta">
+                {d.plan ? `Plan, Fassung ${d.fassungen.length}` : "Dokument"} vom {date(d.datum)} ·{" "}
+                {d.datei.name}
+                {annex.has(d.id) && <> · {annexLink(d.id)}</>}
+              </p>
+              {d.positionen.length > 0 && (
+                <p className="meta">
+                  Positionen: <Refs art="pos" items={d.positionen.map((p) => ({ id: p.id, name: p.pfad }))} />
+                </p>
+              )}
+              {d.beschreibung && <p>{d.beschreibung}</p>}
+              {d.plan &&
+                d.fassungen
+                  .filter((f) => f.aenderung)
+                  .map((f) => (
+                    <p key={f.nummer} className="meta">
+                      Fassung {f.nummer} vom {date(f.datum)}: {f.aenderung}
+                    </p>
+                  ))}
+              {d.datei.mimeType.startsWith("image/") && (
+                <div className="markdown">
+                  <img src={`/img/${d.datei.hash}`} alt={d.titel} />
+                </div>
+              )}
+            </article>
+          ))}
         </section>
       )}
 
@@ -430,10 +639,10 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
             <div key={thread.id}>
               <h3>{thread.betreff}</h3>
               {thread.mails.map((mail, index) => (
-                <div key={mail.dokumentId} className="mail">
+                <div key={mail.dokumentId} id={anchorId("doc", mail.dokumentId)} className="mail">
                   <p className="meta">
-                    <b>{mail.von}</b> an {mail.an.join(", ")}
-                    {mail.kopie.length > 0 && `, Kopie: ${mail.kopie.join(", ")}`}
+                    <b>{addresses([mail.von])}</b> an {addresses(mail.an)}
+                    {mail.kopie.length > 0 && <>, Kopie: {addresses(mail.kopie)}</>}
                     <br />
                     {mail.gesendet ? dateTime(mail.gesendet) : date(mail.datum)} · {mail.betreff}
                   </p>
@@ -453,7 +662,7 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
             const Heading = page.pfad.length === 0 ? "h3" : "h4";
             return (
               <article key={page.id}>
-                <Heading id={`seite-${page.id}`}>{page.titel}</Heading>
+                <Heading id={anchorId("wiki", page.id)}>{page.titel}</Heading>
                 {page.pfad.length > 0 && <p className="meta">{page.pfad.join(" › ")}</p>}
                 <Text text={page.text} names={names} />
               </article>
@@ -471,7 +680,7 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
             <Table
               head={["Name", "Ansprechpartner", "Telefon", "E-Mail", "Notiz"]}
               rows={data.kontakte.map((c) => (
-                <tr key={c.id}>
+                <tr key={c.id} id={anchorId("kontakt", c.id)}>
                   <td>{c.name}</td>
                   <td>{c.ansprechpartner}</td>
                   <td>
@@ -494,13 +703,13 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
           <p className="meta">Die Originaldokumente folgen auf den nächsten Seiten.</p>
           <ul>
             {attachments.map((a) => (
-              <li key={a.id}>
+              <li key={a.nummer} id={`anlage-${a.nummer}`}>
                 Anlage {a.nummer}: {a.titel}
               </li>
             ))}
           </ul>
         </section>
       )}
-    </>
+    </Targets>
   );
 }

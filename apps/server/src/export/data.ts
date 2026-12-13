@@ -4,6 +4,7 @@ import type {
   CostDashboard,
   DaySummary,
   DiaryDay,
+  DocumentInfo,
   ExportOptions,
   InvoiceInfo,
   MailThread,
@@ -11,6 +12,7 @@ import type {
   PositionNode,
   ProjectOverview,
   Schedule,
+  TaskInfo,
   WikiDetail,
   WikiNode,
 } from "@bauplaner/core";
@@ -23,6 +25,15 @@ export function collect(app: Bauplaner, options: ExportOptions) {
     ...(options.von && { von: options.von }),
     ...(options.bis && { bis: options.bis }),
   });
+  // Ganze Verläufe, sobald eine Mail in den Zeitraum fällt.
+  const verlaeufe = options.abschnitte.includes("emails")
+    ? query<MailThread[]>("mails_lesen").filter((t) =>
+        t.mails.some(
+          (m) => (!options.von || m.datum >= options.von) && (!options.bis || m.datum <= options.bis),
+        ),
+      )
+    : [];
+  const printed = new Set(verlaeufe.flatMap((t) => t.mails.map((m) => m.dokumentId)));
   return {
     projekt: query<ProjectOverview>("projekt_uebersicht"),
     positionen: query<PositionNode[]>("positionen_lesen"),
@@ -31,14 +42,12 @@ export function collect(app: Bauplaner, options: ExportOptions) {
     rechnungen: query<InvoiceInfo[]>("rechnungen_lesen"),
     angebote: query<OfferInfo[]>("angebote_lesen"),
     kontakte: query<ContactInfo[]>("kontakte_lesen"),
-    // Ganze Verläufe, sobald eine Mail in den Zeitraum fällt.
-    verlaeufe: options.abschnitte.includes("emails")
-      ? query<MailThread[]>("mails_lesen").filter((t) =>
-          t.mails.some(
-            (m) => (!options.von || m.datum >= options.von) && (!options.bis || m.datum <= options.bis),
-          ),
-        )
+    verlaeufe,
+    // Gedruckte Mails stehen schon bei den Verläufen.
+    dokumente: options.abschnitte.includes("dokumente")
+      ? query<DocumentInfo[]>("dokumente_lesen").filter((d) => !printed.has(d.id))
       : [],
+    aufgaben: options.abschnitte.includes("aufgaben") ? query<TaskInfo[]>("aufgaben_lesen") : [],
     // In der Reihenfolge des Baums, jede Seite mit ihrem Pfad.
     wissen: options.abschnitte.includes("wissen") ? wikiPages(app, query<WikiNode[]>("wissen_baum")) : [],
     // Das Tagebuch liest man vom Anfang her.
@@ -70,9 +79,9 @@ export type ExportData = ReturnType<typeof collect>;
 
 export interface Attachment {
   nummer: number;
-  art: "Rechnung" | "Angebot";
-  /** ID der Rechnung oder des Angebots */
-  id: string;
+  art: "Rechnung" | "Angebot" | "Dokument";
+  /** Alles, was auf diese Datei verweist: Rechnung, Angebot, Dokument. */
+  ids: string[];
   titel: string;
   hash: string;
 }

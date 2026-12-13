@@ -8,7 +8,10 @@ export const exportSections = {
   terminplan: "Terminplan (Gantt)",
   kosten: "Kostenübersicht",
   tagebuch: "Bautagebuch",
+  aufgaben: "Aufgabenliste",
   rechnungen: "Rechnungsliste",
+  angebote: "Angebotsliste",
+  dokumente: "Dokumente und Pläne",
   emails: "E-Mail-Verläufe",
   wissen: "Wissensdatenbank",
   kontakte: "Kontaktliste",
@@ -23,6 +26,7 @@ export const exportOptions = z
     bis: z.iso.date().nullable().default(null),
     rechnungsPdfs: z.boolean().default(false),
     angebotsPdfs: z.boolean().default(false),
+    dokumentPdfs: z.boolean().default(false),
     mailsFormatiert: z.boolean().default(true),
     bilder: z.enum(["voll", "reduziert"]).default("reduziert"),
   })
@@ -36,6 +40,7 @@ export const defaultExportOptions: ExportOptions = {
   bis: null,
   rechnungsPdfs: true,
   angebotsPdfs: false,
+  dokumentPdfs: true,
   mailsFormatiert: true,
   bilder: "reduziert",
 };

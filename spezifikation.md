@@ -351,3 +351,9 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 - **WA-01** Die Einstellungen zeigen Warnungen zum Datenbestand.
 - **WA-02** Erste Regel: Eine E-Mail enthält eine Adresse, zu der es keinen Kontakt gibt. Der Kontakt lässt sich direkt anlegen.
 - Festlegung: Geprüft werden Absender, Empfänger und Kopie der abgelegten E-Mails. Adressen archivierter Kontakte gelten als bekannt. Jede Adresse wird einmal gemeldet.
+
+### 8.2 Sprünge im PDF
+
+- **EX-05** Eine Erwähnung im PDF führt per Klick zum Erwähnten: E-Mails, Dokumente und Pläne, Rechnungen, Angebote, Aufgaben, Positionen, Kontakte und Wissenseinträge. „Anlage N“ führt zum Trennblatt der Anlage.
+- **EX-06** Damit jede Erwähnung ein Ziel hat, gibt es zusätzlich die abwählbaren Abschnitte Aufgabenliste, Angebotsliste sowie Dokumente und Pläne; die PDFs der Dokumente lassen sich anhängen.
+- Festlegung: Steht das Ziel nicht im PDF (Abschnitt abgewählt, archiviert), bleibt die Erwähnung reiner Text.

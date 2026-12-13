@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { berlinDate, DomainError, type ExportJob, type ExportOptions } from "@bauplaner/core";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { thumbnail } from "../images.ts";
@@ -108,8 +108,13 @@ export class ExportService {
     // Die Standardschrift kann nur westliche Zeichen, anderes wird ersetzt.
     const printable = (text: string) =>
       [...text].map((c) => (known.has(c.codePointAt(0)!) ? c : "?")).join("");
+    // Die Sprungziele von Chromium, nach Namen.
+    const targets = pdf.catalog.lookupMaybe(PDFName.of("Dests"), PDFDict);
     for (const { info, document } of attachments) {
       const divider = pdf.addPage([595, 842]);
+      // „Anlage N“ führt im Text auf die Liste, im fertigen PDF auf das Trennblatt.
+      const name = PDFName.of(`anlage-${info.nummer}`);
+      if (targets?.has(name)) targets.set(name, pdf.context.obj([divider.ref, "XYZ", null, null, null]));
       divider.drawText(`Anlage ${info.nummer}`, { x: 50, y: 760, size: 20, font });
       divider.drawText(printable(info.titel), { x: 50, y: 730, size: 12, font, maxWidth: 495 });
       for (const page of await pdf.copyPages(document, document.getPageIndices())) pdf.addPage(page);
@@ -166,13 +171,27 @@ export class ExportService {
         hash: o.datei.hash,
         titel: `Angebot ${o.kontakt.name} für ${o.pfad}, ${euro.format(o.betrag)}`,
       })),
+      ...(options.dokumentPdfs ? data.dokumente : [])
+        .filter((d) => d.datei.mimeType === "application/pdf")
+        .map((d) => ({
+          art: "Dokument" as const,
+          id: d.id,
+          hash: d.datei.hash,
+          titel: `${d.plan ? "Plan" : "Dokument"} ${d.titel}`,
+        })),
     ];
     const loaded: { info: Attachment; document: PDFDocument }[] = [];
-    for (const item of wanted) {
+    for (const { id, ...item } of wanted) {
+      // Dieselbe Datei wird nur einmal angehängt.
+      const same = loaded.find((l) => l.info.hash === item.hash);
+      if (same) {
+        same.info.ids.push(id);
+        continue;
+      }
       try {
         const document = await PDFDocument.load(await fsp.readFile(this.app.getFile(item.hash).path));
         document.getPageIndices();
-        loaded.push({ info: { ...item, nummer: loaded.length + 1 }, document });
+        loaded.push({ info: { ...item, ids: [id], nummer: loaded.length + 1 }, document });
       } catch (error) {
         console.warn(`Anlage ${item.titel}:`, (error as Error).message);
         job.warnungen.push(

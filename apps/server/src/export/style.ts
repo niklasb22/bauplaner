@@ -43,6 +43,7 @@ table.summary { width: 60%; font-size: 10pt; }
 table.summary td { text-align: right; }
 
 article { border-top: 1px solid #ddd; padding-top: 4px; margin-bottom: 14px; }
+h2 + article, h2 + .meta + article { border-top: 0; }
 h4.day { font-size: 11pt; color: #1b5fae; }
 .note { border-left: 3px solid #bbb; padding-left: 8px; margin: 8px 0; }
 .heading { font-weight: 700; margin: 8px 0 4px; break-after: avoid; }
@@ -50,6 +51,7 @@ h4.day { font-size: 11pt; color: #1b5fae; }
 .markdown img { display: block; max-width: 100%; max-height: 75mm; margin: 6px 0; break-inside: avoid; }
 .markdown pre { white-space: pre-wrap; font-size: 8.5pt; }
 .reference { font-weight: 600; }
+a.jump { color: #1b5fae; text-decoration: none; }
 
 .mailhtml { overflow-wrap: anywhere; }
 .mailhtml * { max-width: 100% !important; }
