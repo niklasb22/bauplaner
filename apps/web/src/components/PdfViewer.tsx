@@ -16,6 +16,8 @@ export default function PdfViewer({ url }: { url: string }) {
     <div ref={ref}>
       <Document
         file={url}
+        // Sonst landet eine beschädigte Datei bei der Fehlergrenze und reißt die ganze Ansicht mit.
+        suspense={false}
         loading={<Loader />}
         error={<Alert color="red">Das PDF lässt sich nicht anzeigen. Bitte herunterladen.</Alert>}
         onLoadSuccess={(pdf) => setPages(pdf.numPages)}
