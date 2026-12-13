@@ -138,7 +138,7 @@ test("Plan ablegen, neue Fassung mit Datum, sichtbar im Tagebuch", async ({ page
   });
 
   await page.goto("/dokumente");
-  await page.getByText("Pläne", { exact: true }).click();
+  await page.getByRole("radiogroup").getByText("Pläne", { exact: true }).click();
   let chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Hochladen" }).click();
   await (await chooser).setFiles(file("eins"));
@@ -163,5 +163,13 @@ test("Plan ablegen, neue Fassung mit Datum, sichtbar im Tagebuch", async ({ page
   await page.goto(`/tagebuch/2027-07-0${day}`);
   await page.getByRole("link", { name: new RegExp(`Küchenplan ${suffix} · Fassung 2`) }).click();
   await expect(page.getByRole("dialog")).toContainText("Spüle ans Fenster");
+  // Der Reiter „Pläne“ öffnet mit einem Klick die aktuelle Fassung.
+  await page.goto("/plaene");
+  await page.getByRole("button", { name: new RegExp(`^Küchenplan ${suffix}`) }).click();
+  // Die Testdatei ist kein echtes PDF: Es bleibt bei einer Meldung, die Ansicht steht weiter.
+  await expect(page.getByRole("dialog")).toContainText("Das PDF lässt sich nicht anzeigen");
+  await page.getByRole("dialog").locator(".mantine-Modal-close").click();
+  await page.getByRole("button", { name: `Angaben und Fassungen: Küchenplan ${suffix}` }).click();
+  await expect(page.getByRole("dialog")).toContainText("Fassung 2");
   expect(errors).toEqual([]);
 });

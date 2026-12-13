@@ -23,6 +23,7 @@ import {
   IconFiles,
   IconHistory,
   IconListTree,
+  IconRulerMeasure,
   IconSettings,
 } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,6 +48,7 @@ import { DayPage } from "./pages/DayPage.tsx";
 import { DiaryPage } from "./pages/DiaryPage.tsx";
 import { DocumentsPage } from "./pages/DocumentsPage.tsx";
 import { GraphPage } from "./pages/GraphPage.tsx";
+import { PlansPage } from "./pages/PlansPage.tsx";
 import { PositionsPage } from "./pages/PositionsPage.tsx";
 import { SchedulePage } from "./pages/SchedulePage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
@@ -58,6 +60,7 @@ const NAV = [
   { to: "/positionen", label: "Positionen", icon: IconListTree },
   { to: "/terminplan", label: "Termine", icon: IconCalendarStats },
   { to: "/kosten", label: "Kosten", icon: IconCoinEuro },
+  { to: "/plaene", label: "Pläne", icon: IconRulerMeasure },
   { to: "/dokumente", label: "Dokumente", icon: IconFiles },
   { to: "/wissen", label: "Wissen", icon: IconBulb },
   { to: "/graph", label: "Graph", icon: IconAffiliate },
@@ -271,6 +274,14 @@ const routeTree = rootRoute.addChildren([
     component: PositionsPage,
     validateSearch: (search: Record<string, unknown>): { position?: string } => ({
       position: typeof search.position === "string" ? search.position : undefined,
+    }),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/plaene",
+    component: PlansPage,
+    validateSearch: (search: Record<string, unknown>): { dokument?: string } => ({
+      dokument: typeof search.dokument === "string" ? search.dokument : undefined,
     }),
   }),
   createRoute({

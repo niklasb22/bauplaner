@@ -64,6 +64,9 @@ test("Alle Hauptansichten arbeiten auch ohne gesicherte Verbindung", async ({
   await (await chooser).setFiles({ name: "brief.txt", mimeType: "text/plain", buffer: Buffer.from("Hallo") });
   await expect(dialog.getByLabel("Titel")).toHaveValue("brief");
 
+  await page.goto(`${origin}/plaene`);
+  await expect(page.getByRole("button", { name: "Plan hochladen" })).toBeVisible();
+
   await page.goto(`${origin}/graph`);
   await expect(page.locator("canvas")).toBeVisible();
 
