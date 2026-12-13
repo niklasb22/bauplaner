@@ -1,6 +1,6 @@
 // Verweise in Markdown-Texten: `[Name](art:<id>)` auf Dinge, `![Text](file:<hash>)` auf Bilder.
 
-export const referenceKinds = ["pos", "doc", "rechnung", "angebot"] as const;
+export const referenceKinds = ["pos", "doc", "rechnung", "angebot", "wiki"] as const;
 export type ReferenceKind = (typeof referenceKinds)[number];
 
 /** Alle Adressen, die nur innerhalb der App gelten. */

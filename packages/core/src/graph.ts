@@ -7,6 +7,7 @@ import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
 import type { State } from "./state.ts";
 import { isHidden } from "./tree.ts";
+import { wikiHidden } from "./wiki.ts";
 
 export const graphKinds = {
   position: "Position",
@@ -18,6 +19,7 @@ export const graphKinds = {
   dokument: "Dokument",
   plan: "Plan",
   mail: "E-Mail",
+  wissen: "Wissen",
 } as const;
 export type GraphKind = keyof typeof graphKinds;
 
@@ -104,9 +106,15 @@ export function graph(state: State): Graph {
     last.set(thread, documentKey.get(id)!);
   }
 
+  const pages = [...state.pages.values()].filter((p) => !wikiHidden(state, p));
+  for (const page of pages) add("wissen", page.id, page.title);
+
   const referenced = (from: string, text: string) => {
     for (const { art, id } of references(text)) {
-      const to = art === "pos" ? `position:${id}` : art === "doc" ? documentKey.get(id) : `${art}:${id}`;
+      const to =
+        art === "doc"
+          ? documentKey.get(id)
+          : `${art === "pos" ? "position" : art === "wiki" ? "wissen" : art}:${id}`;
       if (to) link(from, to);
     }
   };
@@ -116,6 +124,10 @@ export function graph(state: State): Graph {
     for (const predecessor of p.predecessors) link(`position:${predecessor.id}`, `position:${p.id}`);
     if (p.contactId) link(`position:${p.id}`, `kontakt:${p.contactId}`);
     referenced(`position:${p.id}`, p.description);
+  }
+  for (const page of pages) {
+    if (page.parentId) link(`wissen:${page.parentId}`, `wissen:${page.id}`);
+    referenced(`wissen:${page.id}`, page.text);
   }
   for (const entry of state.diary.values()) {
     if (!entry.archived) referenced(dayNode(entry.date), entry.text);

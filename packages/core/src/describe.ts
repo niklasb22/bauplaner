@@ -2,7 +2,15 @@ import type { DomainEvent, EventData, EventType, PositionStatus } from "./events
 import { formatCents } from "./money.ts";
 import type { State } from "./state.ts";
 
-export type Area = "projekt" | "positionen" | "termine" | "kosten" | "kontakte" | "tagebuch" | "dateien";
+export type Area =
+  | "projekt"
+  | "positionen"
+  | "termine"
+  | "kosten"
+  | "kontakte"
+  | "tagebuch"
+  | "dateien"
+  | "wissen";
 
 export const eventAreas: Record<EventType, Area> = {
   ProjectSettingsChanged: "projekt",
@@ -30,6 +38,11 @@ export const eventAreas: Record<EventType, Area> = {
   DocumentVersionAdded: "dateien",
   DocumentArchived: "dateien",
   DocumentRestored: "dateien",
+  WikiPageCreated: "wissen",
+  WikiPageChanged: "wissen",
+  WikiPageMoved: "wissen",
+  WikiPageArchived: "wissen",
+  WikiPageRestored: "wissen",
   ContactCreated: "kontakte",
   ContactChanged: "kontakte",
   ContactArchived: "kontakte",
@@ -64,6 +77,7 @@ const contactName = (state: State, id: string | null) =>
   id ? `„${state.contacts.get(id)?.name ?? "?"}“` : "keiner";
 
 const documentTitle = (state: State, id: string) => `„${state.documents.get(id)?.title ?? "?"}“`;
+const pageTitle = (state: State, id: string) => `„${state.pages.get(id)?.title ?? "?"}“`;
 const noteTitle = (state: State, id: string) => `„${state.notes.get(id)?.title ?? "?"}“`;
 
 function describeChange(before: State, data: EventData<"PositionChanged">): string {
@@ -227,6 +241,18 @@ export function describeEvent(before: State, event: DomainEvent): string {
       return `Dokument ${documentTitle(before, event.data.documentId)} archiviert`;
     case "DocumentRestored":
       return `Dokument ${documentTitle(before, event.data.documentId)} wiederhergestellt`;
+    case "WikiPageCreated":
+      return `Wissenseintrag „${event.data.title}“ angelegt`;
+    case "WikiPageChanged": {
+      const parts = [event.data.title !== undefined && "Titel", event.data.text !== undefined && "Text"];
+      return `Wissenseintrag ${pageTitle(before, event.data.pageId)}: ${parts.filter(Boolean).join(", ")} geändert`;
+    }
+    case "WikiPageMoved":
+      return `Wissenseintrag ${pageTitle(before, event.data.pageId)} verschoben`;
+    case "WikiPageArchived":
+      return `Wissenseintrag ${pageTitle(before, event.data.pageId)} archiviert`;
+    case "WikiPageRestored":
+      return `Wissenseintrag ${pageTitle(before, event.data.pageId)} wiederhergestellt`;
     case "ContactCreated":
       return `Kontakt „${event.data.name}“ angelegt`;
     case "ContactChanged": {

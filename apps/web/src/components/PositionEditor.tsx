@@ -26,6 +26,7 @@ import { History } from "./History.tsx";
 import { PositionDocuments } from "./PositionDocuments.tsx";
 import { SaveBar } from "./SaveBar.tsx";
 import { Dependencies } from "./ScheduleSection.tsx";
+import { WikiLinks } from "./WikiLinks.tsx";
 
 const toDraft = (p: PositionDetail) => ({
   name: p.name,
@@ -176,6 +177,7 @@ function Form({ position }: { position: PositionDetail }) {
       <Divider />
       <CostSection position={position} readOnly={readOnly} />
       <PositionDocuments position={position.id} />
+      <WikiLinks pages={position.wissen} />
       {position.erwaehnungen.length > 0 && (
         <>
           <Divider />

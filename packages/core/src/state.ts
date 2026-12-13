@@ -102,6 +102,16 @@ export interface Contact {
   archived: boolean;
 }
 
+export interface WikiPage {
+  id: string;
+  title: string;
+  text: string;
+  parentId: string | null;
+  /** Zeitpunkt der letzten Änderung am Inhalt. */
+  changedAt: string;
+  archived: boolean;
+}
+
 export type Mail = EventData<"MailParsed">;
 
 export interface Document {
@@ -152,6 +162,9 @@ export interface State {
   offers: Map<string, Offer>;
   invoices: Map<string, Invoice>;
   documents: Map<string, Document>;
+  pages: Map<string, WikiPage>;
+  /** Reihenfolge der Unterseiten je übergeordneter Seite. */
+  pageChildren: Map<string, string[]>;
   /** Ab wann Rechnungen als auffällig hoch gelten (KO-05). */
   costWarning: { percent: number; minimumCents: number };
 }
@@ -177,16 +190,18 @@ export function initialState(): State {
     offers: new Map(),
     invoices: new Map(),
     documents: new Map(),
+    pages: new Map(),
+    pageChildren: new Map(),
     costWarning: { percent: 20, minimumCents: 50_000 },
   };
 }
 
-function childList(state: State, parentId: string | null): string[] {
+function childList(children: Map<string, string[]>, parentId: string | null): string[] {
   const key = parentId ?? ROOT;
-  let list = state.children.get(key);
+  let list = children.get(key);
   if (!list) {
     list = [];
-    state.children.set(key, list);
+    children.set(key, list);
   }
   return list;
 }
@@ -232,7 +247,7 @@ export function applyEvent(state: State, event: DomainEvent): void {
         predecessors: [],
         archived: false,
       });
-      childList(state, data.parentId).push(positionId);
+      childList(state.children, data.parentId).push(positionId);
       break;
     }
     case "PositionChanged": {
@@ -263,9 +278,9 @@ export function applyEvent(state: State, event: DomainEvent): void {
       const { positionId, parentId, index } = event.data;
       const position = state.positions.get(positionId);
       if (!position) break;
-      const from = childList(state, position.parentId);
+      const from = childList(state.children, position.parentId);
       from.splice(from.indexOf(positionId), 1);
-      childList(state, parentId).splice(index, 0, positionId);
+      childList(state.children, parentId).splice(index, 0, positionId);
       position.parentId = parentId;
       break;
     }
@@ -338,6 +353,32 @@ export function applyEvent(state: State, event: DomainEvent): void {
     case "DocumentArchived":
     case "DocumentRestored":
       patch(state.documents, event.data.documentId, { archived: event.type === "DocumentArchived" });
+      break;
+    case "WikiPageCreated": {
+      const { pageId, title, parentId, text } = event.data;
+      const page = { id: pageId, title, parentId, text, changedAt: event.recordedAt, archived: false };
+      state.pages.set(pageId, page);
+      childList(state.pageChildren, parentId).push(pageId);
+      break;
+    }
+    case "WikiPageChanged": {
+      const { pageId, ...changes } = event.data;
+      patch(state.pages, pageId, { ...changes, changedAt: event.recordedAt });
+      break;
+    }
+    case "WikiPageMoved": {
+      const { pageId, parentId, index } = event.data;
+      const page = state.pages.get(pageId);
+      if (!page) break;
+      const from = childList(state.pageChildren, page.parentId);
+      from.splice(from.indexOf(pageId), 1);
+      childList(state.pageChildren, parentId).splice(index, 0, pageId);
+      page.parentId = parentId;
+      break;
+    }
+    case "WikiPageArchived":
+    case "WikiPageRestored":
+      patch(state.pages, event.data.pageId, { archived: event.type === "WikiPageArchived" });
       break;
     case "ContactCreated": {
       const { contactId, ...data } = event.data;

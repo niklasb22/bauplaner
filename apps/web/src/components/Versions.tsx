@@ -22,7 +22,6 @@ export function Versions({ document, readOnly }: { document: DocumentDetail; rea
         datei: info.hash,
         aenderung: note,
         ...(date && { datum: date }),
-        erwarteteVersion: document.version,
       });
     },
     onSuccess: () => {

@@ -26,6 +26,15 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v0.9 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v0.9.jsonl"));
+    const titles = (parent: string) =>
+      (state.pageChildren.get(parent) ?? []).map((id) => state.pages.get(id)!.title);
+    expect(titles("")).toEqual(["Strom", "Heizung"]);
+    const heizung = [...state.pages.values()].find((p) => p.title === "Heizung")!;
+    expect(titles(heizung.id)).toEqual(["Wärmepumpe"]);
+  });
+
   it("v0.8 ergibt den erwarteten Zustand", () => {
     const [plan] = [...replay(read("v0.8.jsonl")).documents.values()];
     expect(plan).toMatchObject({ title: "Küchenplan", plan: true });

@@ -29,6 +29,7 @@ import {
   rollup,
   subtreeIds,
 } from "./tree.ts";
+import { pagesMentioning, type WikiLink, wikiQueries } from "./wiki.ts";
 
 export interface ProjectOverview {
   name: string;
@@ -70,6 +71,7 @@ export interface PositionDetail extends PositionNode {
   beschreibung: string;
   verlauf: TimelineEntry[];
   erwaehnungen: DiaryHit[];
+  wissen: WikiLink[];
   /** Berechnete Termine, null ohne Projektstart. */
   termin: Plan | null;
   fruehestens: string | null;
@@ -178,6 +180,7 @@ export const queries: Query[] = [
   ...scheduleQueries,
   ...documentQueries,
   ...graphQueries,
+  ...wikiQueries,
   defineQuery({
     name: "projekt_uebersicht",
     title: "Projektübersicht",
@@ -225,6 +228,7 @@ export const queries: Query[] = [
         ...toNode(state, position, false),
         beschreibung: position.description,
         erwaehnungen: mentionsOf(state, "pos", position.id),
+        wissen: pagesMentioning(state, "pos", position.id),
         termin: schedule(state).get(position.id) ?? null,
         fruehestens: position.earliestStart,
         istStart: position.actualStart,
@@ -285,7 +289,7 @@ export const queries: Query[] = [
       vorSeq: z.number().int().positive().optional().describe("Nur Einträge vor dieser Nummer (Blättern)"),
       quelle: z.enum(["ui", "mcp", "system"]).optional().describe("Nur Änderungen aus dieser Quelle"),
       bereich: z
-        .enum(["projekt", "positionen", "termine", "kosten", "kontakte", "tagebuch", "dateien"])
+        .enum(["projekt", "positionen", "termine", "kosten", "kontakte", "tagebuch", "dateien", "wissen"])
         .optional(),
       position: positionRef.optional().describe("Nur diese Position samt Unterpositionen"),
     }),

@@ -25,6 +25,7 @@ import { fileUrl } from "./Markdown.tsx";
 import { PdfButton } from "./PdfFile.tsx";
 import { SaveBar } from "./SaveBar.tsx";
 import { Versions } from "./Versions.tsx";
+import { WikiLinks } from "./WikiLinks.tsx";
 
 export function DocumentDrawer({ id, onClose }: { id: string | null; onClose(): void }) {
   return (
@@ -154,6 +155,7 @@ function Form({ document }: { document: DocumentDetail }) {
         )}
       </Stack>
       {document.plan && <Versions document={document} readOnly={readOnly} />}
+      <WikiLinks pages={document.wissen} />
       {document.erwaehnungen.length > 0 && <Title order={4}>Erwähnt im Tagebuch</Title>}
       {document.erwaehnungen.map((hit) => (
         <Anchor

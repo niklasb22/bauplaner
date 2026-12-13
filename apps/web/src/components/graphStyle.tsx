@@ -20,6 +20,7 @@ export const STYLES: Record<GraphKind, { color: { light: string; dark: string };
   notiz: { color: AUFZEICHNUNG, shape: "quadrat" },
   dokument: { color: AUFZEICHNUNG, shape: "raute" },
   mail: { color: AUFZEICHNUNG, shape: "dreieck" },
+  wissen: { color: BAU, shape: "quadrat" },
 };
 
 const POINTS: Record<Exclude<Shape, "kreis">, [number, number][]> = {

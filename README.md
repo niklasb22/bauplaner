@@ -146,6 +146,9 @@ bleiben abrufbar, jede erscheint mit ihrem Datum im Tagebuch.
 **Graph:** zeigt, wie Positionen, Kontakte, Rechnungen, Angebote, Tagebuch, Dokumente und Wissen
 zusammenhängen. Arten lassen sich ausblenden; ein Klick auf einen Punkt listet seine Verbindungen.
 
+**Wissen:** Markdown-Seiten als Baum, für Gedanken zu Heizung, Elektrik und so weiter. Seiten können auf
+alles verweisen und selbst verwiesen werden; an Positionen und Dokumenten steht, wo sie erwähnt sind.
+
 ## So rechnet die App
 
 **Terminplan:** Gerechnet wird in Kalendertagen ab dem Projektstart. Jede Position beginnt so früh wie möglich:

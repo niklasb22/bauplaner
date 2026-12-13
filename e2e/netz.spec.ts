@@ -67,6 +67,9 @@ test("Alle Hauptansichten arbeiten auch ohne gesicherte Verbindung", async ({
   await page.goto(`${origin}/graph`);
   await expect(page.locator("canvas")).toBeVisible();
 
+  await page.goto(`${origin}/wissen`);
+  await expect(page.getByRole("button", { name: "Neuer Eintrag" })).toBeVisible();
+
   await page.goto(`${origin}/terminplan`);
   await page.getByText("Diagramm", { exact: true }).click();
   await expect(page.locator(".wx-bar").first()).toBeVisible();

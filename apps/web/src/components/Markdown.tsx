@@ -21,6 +21,7 @@ function Reference({ art, id, children }: { art: ReferenceKind; id: string; chil
     doc: { to: "/dokumente", search: { dokument: id } },
     rechnung: { to: "/kosten", search: { rechnung: id } },
     angebot: { to: "/positionen", search: { position: target?.positionId } },
+    wiki: { to: "/wissen", search: { seite: id } },
   } as const;
   return (
     <Anchor renderRoot={(props) => <Link {...props} {...link[art]} />}>

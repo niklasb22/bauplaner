@@ -215,6 +215,20 @@ export const eventDefinitions = {
   DocumentVersionAdded: define(1, z.object({ documentId: id, fileHash: hash, date, note: z.string() })),
   DocumentArchived: define(1, z.object({ documentId: id })),
   DocumentRestored: define(1, z.object({ documentId: id })),
+  WikiPageCreated: define(
+    1,
+    z.object({ pageId: id, title: z.string(), parentId: id.nullable(), text: z.string() }),
+  ),
+  WikiPageChanged: define(
+    1,
+    z.object({ pageId: id, title: z.string().optional(), text: z.string().optional() }),
+  ),
+  WikiPageMoved: define(
+    1,
+    z.object({ pageId: id, parentId: id.nullable(), index: z.number().int().nonnegative() }),
+  ),
+  WikiPageArchived: define(1, z.object({ pageId: id })),
+  WikiPageRestored: define(1, z.object({ pageId: id })),
   ContactCreated: define(1, z.object({ contactId: id, ...contactFields })),
   ContactChanged: define(1, z.object({ contactId: id, ...z.object(contactFields).partial().shape })),
   ContactArchived: define(1, z.object({ contactId: id })),

@@ -33,6 +33,8 @@ function target(node: GraphNode): LinkProps {
       return { to: "/kontakte", search: { kontakt: node.ziel } };
     case "rechnung":
       return { to: "/kosten", search: { rechnung: node.ziel } };
+    case "wissen":
+      return { to: "/wissen", search: { seite: node.ziel } };
     case "tag":
       return { to: "/tagebuch/$datum", params: { datum: node.ziel } };
     case "notiz":

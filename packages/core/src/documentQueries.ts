@@ -9,6 +9,7 @@ import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
 import type { Document, Mail, State } from "./state.ts";
 import { isHidden, positionPath, resolvePosition } from "./tree.ts";
+import { pagesMentioning, type WikiLink, wikiHidden, wikiPath } from "./wiki.ts";
 
 export interface DocumentInfo {
   id: string;
@@ -59,6 +60,7 @@ export interface MailThread {
 
 export interface DocumentDetail extends DocumentInfo {
   erwaehnungen: DiaryHit[];
+  wissen: WikiLink[];
   /** Die übrigen Mails desselben Verlaufs samt dieser, älteste zuerst. */
   verlauf: MailEntry[];
 }
@@ -172,6 +174,15 @@ export function referenceTargets(state: State): ReferenceTarget[] {
       detail: [formatCents(i.amountCents), day(i.date)].filter(Boolean).join(", "),
       archiviert: i.archived,
     })),
+    ...[...state.pages.values()].map((p) => ({
+      art: "wiki" as const,
+      id: p.id,
+      name: p.title,
+      detail: wikiPath(state, p)
+        .map((a) => a.title)
+        .join(" › "),
+      archiviert: wikiHidden(state, p),
+    })),
     ...[...state.offers.values()].map((o) => {
       const position = state.positions.get(o.positionId);
       return {
@@ -219,6 +230,7 @@ export const documentQueries: Query[] = [
       return {
         ...documentInfo(state, document),
         erwaehnungen: mentionsOf(state, "doc", document.id),
+        wissen: pagesMentioning(state, "doc", document.id),
         verlauf: thread?.mails ?? [],
       };
     },
@@ -238,7 +250,7 @@ export const documentQueries: Query[] = [
     title: "Verweisziele auflisten",
     description:
       "Liefert alles, worauf ein Markdown-Text verweisen kann, als [Name](art:ID): Positionen (pos), " +
-      "Dokumente (doc), Rechnungen (rechnung) und Angebote (angebot).",
+      "Dokumente (doc), Rechnungen (rechnung), Angebote (angebot) und Wissenseinträge (wiki).",
     historic: true,
     input: z.object({ ...standFields }),
     run: ({ state }): ReferenceTarget[] => referenceTargets(state),
