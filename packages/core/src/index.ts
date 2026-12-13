@@ -1,4 +1,5 @@
 export * from "./commands/index.ts";
+export * from "./contactLinks.ts";
 export * from "./costQueries.ts";
 export * from "./costs.ts";
 export * from "./describe.ts";

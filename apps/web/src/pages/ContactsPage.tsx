@@ -13,11 +13,13 @@ import {
   Textarea,
   TextInput,
   Title,
+  UnstyledButton,
 } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useCommand, useContacts, useData, useStand } from "../api.ts";
+import { ContactLinks } from "../components/ContactLinks.tsx";
 import { PdfButton } from "../components/PdfFile.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
 import { formatDate, formatMoney } from "../format.ts";
@@ -78,21 +80,18 @@ export function ContactsPage() {
       {contacts.error && <Alert color="red">{contacts.error.message}</Alert>}
       {contacts.data && visible.length === 0 && <Text c="dimmed">Keine Kontakte.</Text>}
       {visible.map((c) => (
-        <Card
-          key={c.id}
-          withBorder
-          component="button"
-          type="button"
-          ta="left"
-          onClick={() => setSelected(c.id)}
-        >
-          <Text fw={500}>
-            {c.name}
-            {c.archiviert && " (archiviert)"}
-          </Text>
-          <Text size="sm" c="dimmed">
-            {[c.ansprechpartner, c.telefon, c.email].filter(Boolean).join(" · ")}
-          </Text>
+        // Die Links liegen neben der Schaltfläche, nicht darin: Verschachtelt wären sie nicht bedienbar.
+        <Card key={c.id} withBorder>
+          <UnstyledButton onClick={() => setSelected(c.id)}>
+            <Text fw={500}>
+              {c.name}
+              {c.archiviert && " (archiviert)"}
+            </Text>
+            <Text size="sm" c="dimmed">
+              {c.ansprechpartner}
+            </Text>
+          </UnstyledButton>
+          <ContactLinks telefon={c.telefon} email={c.email} />
         </Card>
       ))}
       <Drawer
@@ -114,6 +113,7 @@ function Existing({ id }: { id: string }) {
   if (!contact.data) return <Loader />;
   return (
     <Stack>
+      <ContactLinks telefon={contact.data.telefon} email={contact.data.email} />
       <Form contact={contact.data} />
       <Title order={4}>Positionen</Title>
       {contact.data.positionen.length === 0 && <Text c="dimmed">Keine Positionen zugeordnet.</Text>}

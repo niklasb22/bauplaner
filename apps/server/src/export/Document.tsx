@@ -4,9 +4,11 @@ import {
   type DiaryDay,
   type ExportOptions,
   type ExportSection,
+  mailHref,
   type NoteInfo,
   type PositionNode,
   statusLabels,
+  telHref,
 } from "@bauplaner/core";
 import type { ReactNode } from "react";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
@@ -114,6 +116,9 @@ function Table({ head, rows, right = 0 }: { head: string[]; rows: ReactNode[]; r
     </table>
   );
 }
+
+const Linked = ({ text, href }: { text: string; href: string | null }) =>
+  href ? <a href={href}>{text}</a> : text;
 
 const Empty = ({ text }: { text: string }) => <p className="meta">{text}</p>;
 
@@ -355,8 +360,12 @@ export function ExportDocument({ data, options, attachments, today }: Props) {
                 <tr key={c.id}>
                   <td>{c.name}</td>
                   <td>{c.ansprechpartner}</td>
-                  <td>{c.telefon}</td>
-                  <td>{c.email}</td>
+                  <td>
+                    <Linked text={c.telefon} href={telHref(c.telefon)} />
+                  </td>
+                  <td>
+                    <Linked text={c.email} href={mailHref(c.email)} />
+                  </td>
                   <td>{c.notiz}</td>
                 </tr>
               ))}

@@ -60,7 +60,10 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
   await download.saveAs(file);
 
   const { extractText, getDocumentProxy } = require("unpdf") as {
-    getDocumentProxy(data: Uint8Array): Promise<unknown>;
+    getDocumentProxy(data: Uint8Array): Promise<{
+      numPages: number;
+      getPage(n: number): Promise<{ getAnnotations(): Promise<{ url?: string }[]> }>;
+    }>;
     extractText(pdf: unknown, options: object): Promise<{ text: string[]; totalPages: number }>;
   };
   const { text, totalPages } = await extractText(
@@ -81,6 +84,13 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
   ]) {
     expect(all).toContain(expected);
   }
+  // Rufnummern lassen sich auch aus dem PDF heraus anwählen.
+  const pdf = await getDocumentProxy(new Uint8Array(fs.readFileSync(file)));
+  const links: (string | undefined)[] = [];
+  for (let n = 1; n <= pdf.numPages; n++) {
+    links.push(...(await (await pdf.getPage(n)).getAnnotations()).map((a) => a.url));
+  }
+  expect(links).toContain("tel:0123456");
   // Das Deckblatt ist die erste Seite und trägt keine Seitenzahl, die zweite schon.
   expect(text[0]).toContain("Baudokumentation");
   expect(text[0]).not.toContain("Seite");
@@ -89,6 +99,12 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
   const tocPage = Number(/Kontakte\s*\n?\s*(\d+)/.exec(text[1]!)?.[1]);
   expect(text[tocPage - 1]).toContain("Ansprechpartner");
   expect(totalPages).toBeGreaterThan(5);
+
+  await page.keyboard.press("Escape");
+  await page.goto("/kontakte");
+  await expect(page.getByRole("link", { name: "0123 456" }).first()).toHaveAttribute("href", "tel:0123456");
+  await page.screenshot({ path: info.outputPath("kontakte.png"), fullPage: true });
+  await page.goto("/einstellungen");
 
   // Zuletzt gewählte Optionen sind vorausgewählt.
   await page.reload();
