@@ -26,7 +26,7 @@ import { MarkdownEditor } from "../components/MarkdownEditor.tsx";
 import { NoteDrawer } from "../components/NoteDrawer.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
 import { WeatherCard } from "../components/WeatherCard.tsx";
-import { DiaryDate } from "../documentLink.ts";
+import { InPlace } from "../documentLink.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
 
 export const longDate = (date: string) => dayjs(date).locale("de").format("dddd, D. MMMM YYYY");
@@ -57,7 +57,7 @@ export function DayPage() {
   if (!valid) return <Alert color="red">Ungültiges Datum.</Alert>;
 
   return (
-    <DiaryDate value={datum}>
+    <InPlace value={{ datum }}>
       <Stack>
         <Anchor component={Link} to="/tagebuch" size="sm">
           ← Alle Tage
@@ -114,7 +114,7 @@ export function DayPage() {
         <NoteDrawer id={note} date={datum} onSelect={selectNote} />
         <DocumentDrawer id={document} onClose={() => go(datum)} />
       </Stack>
-    </DiaryDate>
+    </InPlace>
   );
 }
 

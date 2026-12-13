@@ -7,6 +7,7 @@ import { diaryQueries } from "./diaryQueries.ts";
 import { documentQueries } from "./documentQueries.ts";
 import { type Location, type PositionStatus, upcastEvent } from "./events.ts";
 import { graphQueries } from "./graph.ts";
+import { mailAddresses } from "./mail.ts";
 import { toEuro } from "./money.ts";
 import { defineQuery, type Query, type QueryContext } from "./registry.ts";
 import { type Plan, schedule } from "./schedule.ts";
@@ -99,6 +100,49 @@ export interface ContactDetail extends ContactInfo {
   rechnungen: InvoiceInfo[];
   /** Summe der Rechnungen in Euro. */
   rechnungssumme: number;
+  /** E-Mails und Gesprächsnotizen, neueste zuerst. */
+  verlauf: ContactEvent[];
+}
+
+export interface ContactEvent {
+  art: "mail" | "notiz";
+  /** Bei E-Mails die ID des Dokuments. */
+  id: string;
+  datum: string;
+  titel: string;
+  detail: string;
+}
+
+/** E-Mails mit einer Adresse des Kontakts und Notizen, an denen er teilnahm. */
+function contactEvents(state: State, contact: Contact): ContactEvent[] {
+  const address = contact.email.trim().toLowerCase();
+  const mails = [...state.documents.values()].flatMap((document) => {
+    const mail = state.mails.get(document.fileHash);
+    if (!mail || document.archived || !mailAddresses(mail).has(address)) return [];
+    const event: ContactEvent = {
+      art: "mail",
+      id: document.id,
+      datum: document.date,
+      titel: document.title,
+      detail: `von ${mail.from}`,
+    };
+    return [{ event, time: mail.sentAt ?? document.date }];
+  });
+  const notes = [...state.notes.values()]
+    .filter((n) => !n.archived && n.participantIds.includes(contact.id))
+    .map((n) => {
+      const event: ContactEvent = {
+        art: "notiz",
+        id: n.id,
+        datum: n.date,
+        titel: n.title,
+        detail: n.text.replace(/\s+/g, " ").trim().slice(0, 140),
+      };
+      return { event, time: n.date };
+    });
+  return [...mails, ...notes]
+    .sort((a, b) => b.event.datum.localeCompare(a.event.datum) || b.time.localeCompare(a.time))
+    .map((entry) => entry.event);
 }
 
 function toNode(state: State, position: Position, includeArchived: boolean): PositionNode {
@@ -255,13 +299,16 @@ export const queries: Query[] = [
   defineQuery({
     name: "kontakt_lesen",
     title: "Kontakt lesen",
-    description: "Liefert einen Kontakt mit den Positionen, die er ausführt.",
+    description:
+      "Liefert einen Kontakt mit seinen Positionen, Angeboten und Rechnungen sowie dem Verlauf aus " +
+      "E-Mails und Gesprächsnotizen.",
     historic: true,
     input: z.object({ kontakt: contactRef, ...standFields }),
     run({ state }, input): ContactDetail {
       const contact = resolveContact(state, input.kontakt, { includeArchived: true });
       const invoices = [...state.invoices.values()].filter((i) => !i.archived && i.contactId === contact.id);
       return {
+        verlauf: contactEvents(state, contact),
         angebote: [...state.offers.values()]
           .filter((o) => !o.archived && o.contactId === contact.id)
           .map((o) => offerInfo(state, o)),

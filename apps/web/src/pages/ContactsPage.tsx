@@ -16,12 +16,14 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
-import { Link, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useCommand, useContacts, useData, useStand } from "../api.ts";
 import { ContactLinks } from "../components/ContactLinks.tsx";
+import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { PdfButton } from "../components/PdfFile.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
+import { InPlace, useDocumentLink } from "../documentLink.ts";
 import { formatDate, formatMoney } from "../format.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
 
@@ -53,6 +55,8 @@ export function ContactsPage() {
   const [selected, setSelected] = useState<string | null>(linked);
   const contacts = useContacts(showArchived);
   const readOnly = useStand() !== undefined;
+  const document = useSearch({ strict: false }).dokument ?? null;
+  const navigate = useNavigate();
   const text = search.toLocaleLowerCase("de");
   const visible = (contacts.data ?? []).filter((c) =>
     `${c.name} ${c.ansprechpartner}`.toLocaleLowerCase("de").includes(text),
@@ -103,8 +107,19 @@ export function ContactsPage() {
         title={selected ? "Kontakt" : "Neuer Kontakt"}
       >
         {selected === "" && <Form contact={EMPTY} onCreated={setSelected} />}
-        {selected && <Existing key={selected} id={selected} />}
+        {selected && (
+          <InPlace value={{ kontakt: selected }}>
+            <Existing key={selected} id={selected} />
+          </InPlace>
+        )}
       </Drawer>
+      {/* Liegt über dem Kontakt und führt beim Schließen dorthin zurück. */}
+      <InPlace value={selected ? { kontakt: selected } : null}>
+        <DocumentDrawer
+          id={document}
+          onClose={() => void navigate({ to: "/kontakte", search: { kontakt: selected || undefined } })}
+        />
+      </InPlace>
     </Stack>
   );
 }
@@ -147,19 +162,48 @@ function Existing({ id }: { id: string }) {
           <PdfButton file={o.datei} />
         </Group>
       ))}
-      {contact.data.notizen.length > 0 && <Title order={4}>Gesprächsnotizen</Title>}
-      {contact.data.notizen.map((n) => (
-        <Anchor
-          key={n.id}
-          size="sm"
-          renderRoot={(props) => (
-            <Link {...props} to="/tagebuch/$datum" params={{ datum: n.datum }} search={{ notiz: n.id }} />
-          )}
-        >
-          {formatDate(n.datum)} · {n.titel}
-        </Anchor>
-      ))}
+      <Timeline events={contact.data.verlauf} />
     </Stack>
+  );
+}
+
+function Timeline({ events }: { events: ContactDetail["verlauf"] }) {
+  const documentLink = useDocumentLink();
+  return (
+    <>
+      <Title order={4}>Verlauf</Title>
+      {events.length === 0 && <Text c="dimmed">Noch keine E-Mails oder Gesprächsnotizen.</Text>}
+      {events.map((event) => (
+        <Card
+          key={event.id}
+          withBorder
+          padding="xs"
+          style={{ flexShrink: 0 }}
+          renderRoot={(props) =>
+            event.art === "mail" ? (
+              <Link {...props} {...documentLink(event.id)} />
+            ) : (
+              <Link
+                {...props}
+                to="/tagebuch/$datum"
+                params={{ datum: event.datum }}
+                search={{ notiz: event.id }}
+              />
+            )
+          }
+        >
+          <Text size="xs" c="dimmed">
+            {formatDate(event.datum)} · {event.art === "mail" ? "E-Mail" : "Gesprächsnotiz"}
+          </Text>
+          <Text size="sm" fw={500} style={{ overflowWrap: "anywhere" }}>
+            {event.titel}
+          </Text>
+          <Text size="xs" c="dimmed" lineClamp={2} style={{ overflowWrap: "anywhere" }}>
+            {event.detail}
+          </Text>
+        </Card>
+      ))}
+    </>
   );
 }
 

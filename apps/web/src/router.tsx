@@ -294,7 +294,8 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/kontakte",
     component: ContactsPage,
-    validateSearch: (search: Record<string, unknown>): { kontakt?: string } => ({
+    validateSearch: (search: Record<string, unknown>): { kontakt?: string; dokument?: string } => ({
+      dokument: typeof search.dokument === "string" ? search.dokument : undefined,
       kontakt: typeof search.kontakt === "string" ? search.kontakt : undefined,
     }),
   }),
