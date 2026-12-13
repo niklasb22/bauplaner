@@ -1,6 +1,6 @@
 // Prüfregeln über den Datenbestand. Jede Regel meldet, was nachgepflegt werden sollte.
 import { z } from "zod";
-import { mailAddresses } from "./mail.ts";
+import { contactAddresses, mailAddresses } from "./mail.ts";
 import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
 import type { State } from "./state.ts";
@@ -25,7 +25,7 @@ const displayName = (entries: string[], address: string): string => {
 /** Adressen aus abgelegten E-Mails, zu denen es keinen Kontakt gibt. */
 function unknownAddresses(state: State): Warning[] {
   // Auch archivierte Kontakte sind bekannt, sie sollen nicht erneut angemahnt werden.
-  const known = new Set([...state.contacts.values()].map((c) => c.email.trim().toLowerCase()));
+  const known = new Set([...state.contacts.values()].flatMap((c) => [...contactAddresses(c)]));
   const found = new Map<string, Warning>();
   const filed = [...state.documents.values()]
     .filter((d) => !d.archived)

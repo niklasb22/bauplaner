@@ -7,7 +7,7 @@ import { diaryQueries } from "./diaryQueries.ts";
 import { documentQueries } from "./documentQueries.ts";
 import { type Location, type PositionStatus, upcastEvent } from "./events.ts";
 import { graphQueries } from "./graph.ts";
-import { mailAddresses } from "./mail.ts";
+import { isContactOf } from "./mail.ts";
 import { toEuro } from "./money.ts";
 import { defineQuery, type Query, type QueryContext } from "./registry.ts";
 import { type Plan, schedule } from "./schedule.ts";
@@ -118,10 +118,9 @@ export interface ContactEvent {
 
 /** E-Mails mit einer Adresse des Kontakts und Notizen, an denen er teilnahm. */
 function contactEvents(state: State, contact: Contact): ContactEvent[] {
-  const address = contact.email.trim().toLowerCase();
   const mails = [...state.documents.values()].flatMap((document) => {
     const mail = state.mails.get(document.fileHash);
-    if (contact.client || !mail || document.archived || !mailAddresses(mail).has(address)) return [];
+    if (!mail || document.archived || !isContactOf(contact, mail)) return [];
     const event: ContactEvent = {
       art: "mail",
       id: document.id,

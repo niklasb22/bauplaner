@@ -48,11 +48,21 @@ export function mailAddresses(mail: Pick<Mail, "from" | "to" | "cc">): Set<strin
   return new Set(addresses.map((address) => address.trim().toLowerCase()).filter((a) => a.includes("@")));
 }
 
-/** Kontakte, deren Adresse als Absender, Empfänger oder Kopie vorkommt, ohne den Bauherrn. */
-export function contactsOfMail(state: State, mail: Mail): Contact[] {
+/** Die Adressen im E-Mail-Feld eines Kontakts, auch „Name <adresse>“ oder mehrere mit Komma. */
+export const contactAddresses = (contact: { email: string }): Set<string> =>
+  mailAddresses({ from: contact.email, to: [], cc: [] });
+
+/** Ob eine Adresse des Kontakts als Absender, Empfänger oder Kopie vorkommt. Nie beim Bauherrn. */
+export function isContactOf(contact: Contact, mail: Mail): boolean {
+  if (contact.client) return false;
   const addresses = mailAddresses(mail);
+  return [...contactAddresses(contact)].some((address) => addresses.has(address));
+}
+
+/** Die Kontakte einer E-Mail. */
+export function contactsOfMail(state: State, mail: Mail): Contact[] {
   return [...state.contacts.values()]
-    .filter((c) => !c.archived && !c.client && addresses.has(c.email.trim().toLowerCase()))
+    .filter((c) => !c.archived && isContactOf(c, mail))
     .sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 

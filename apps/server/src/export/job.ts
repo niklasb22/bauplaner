@@ -9,8 +9,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { thumbnail } from "../images.ts";
 import { mailHtml, mailText, parseMail } from "../mail.ts";
 import type { Bauplaner } from "../service.ts";
-import { ExportDocument, type MailBody } from "./Document.tsx";
+import { ExportDocument } from "./Document.tsx";
 import { type Attachment, collect, type ExportData } from "./data.ts";
+import { euro } from "./format.ts";
+import type { MailBody } from "./parts.tsx";
 import { renderPdf } from "./render.ts";
 import { COVER_STYLE, STYLE } from "./style.ts";
 
@@ -151,7 +153,6 @@ export class ExportService {
   }
 
   private async loadAttachments(data: ExportData, options: ExportOptions, job: ExportJob) {
-    const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
     const wanted = [
       ...(options.rechnungsPdfs ? data.rechnungen : []).flatMap((r) =>
         r.datei

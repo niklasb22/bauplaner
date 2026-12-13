@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mailAddresses, mailThreads, splitQuote } from "../src/mail.ts";
-import type { Mail } from "../src/state.ts";
+import { isContactOf, mailAddresses, mailThreads, splitQuote } from "../src/mail.ts";
+import type { Contact, Mail } from "../src/state.ts";
 
 const mail = (hash: string, changes: Partial<Mail>): Mail => ({
   hash,
@@ -55,5 +55,31 @@ describe("Adressen einer E-Mail", () => {
       "xinfo@a.de",
     ]);
     expect(found.has("info@a.de")).toBe(false);
+  });
+});
+
+describe("Kontakte einer E-Mail", () => {
+  const contact = (email: string, client = false): Contact => ({
+    id: "1",
+    name: "Kontakt",
+    contactPerson: "",
+    phone: "",
+    email,
+    note: "",
+    client,
+    archived: false,
+  });
+  const received = mail("x", { from: "Eva <Eva@Bau.example>", cc: ["buero@bau.example"] });
+
+  it("erkennt die Adresse auch mit Namen oder als eine von mehreren", () => {
+    expect(isContactOf(contact(" eva@bau.example "), received)).toBe(true);
+    expect(isContactOf(contact("Eva Bau <EVA@bau.example>"), received)).toBe(true);
+    expect(isContactOf(contact("info@bau.example, buero@bau.example"), received)).toBe(true);
+    expect(isContactOf(contact("info@bau.example"), received)).toBe(false);
+    expect(isContactOf(contact(""), received)).toBe(false);
+  });
+
+  it("ordnet dem Bauherrn keine E-Mail zu", () => {
+    expect(isContactOf(contact("eva@bau.example", true), received)).toBe(false);
   });
 });

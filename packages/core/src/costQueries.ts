@@ -7,7 +7,7 @@ import { toEuro } from "./money.ts";
 import { defineQuery, type Query, type QueryContext } from "./registry.ts";
 import { standFields } from "./stand.ts";
 import { applyEvent, type Invoice, initialState, type Offer, type State } from "./state.ts";
-import { activeChildren, isHidden, positionPath, resolveContact, resolvePosition } from "./tree.ts";
+import { activeChildren, positionPath, resolveContact, resolvePosition } from "./tree.ts";
 
 // Alle Beträge in den Antworten sind Euro brutto.
 
@@ -200,7 +200,7 @@ function dashboard(state: State, events: QueryContext["events"]): CostDashboard 
   };
 }
 
-export function positionCosts(state: State, positionId: string): PositionCostDetail {
+function positionCosts(state: State, positionId: string): PositionCostDetail {
   const position = state.positions.get(positionId)!;
   const costs = costTree(state).positions.get(positionId);
   const history = state.estimates.get(positionId) ?? [];
@@ -318,9 +318,3 @@ export const costQueries: Query[] = [
         .sort((a, b) => b.datum.localeCompare(a.datum)),
   }),
 ];
-
-/** Ob die Position (noch) sichtbar ist, für Auswahllisten. */
-export const visiblePosition = (state: State, id: string): boolean => {
-  const position = state.positions.get(id);
-  return !!position && !isHidden(state, position);
-};

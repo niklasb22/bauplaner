@@ -67,6 +67,13 @@ export async function addDocument(file: File, datum?: string, plan?: boolean) {
   return { id: result.id!, titel: titel ?? info.name };
 }
 
+/** Mehrere Dateien nacheinander als Dokumente oder Pläne ablegen. Liefert die IDs. */
+export async function addDocuments(files: File[], plan: boolean): Promise<string[]> {
+  const ids: string[] = [];
+  for (const file of files) ids.push((await addDocument(file, undefined, plan)).id);
+  return ids;
+}
+
 export interface MailBody {
   text: string;
   html: string | null;

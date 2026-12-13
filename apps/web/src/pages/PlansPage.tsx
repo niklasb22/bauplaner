@@ -17,7 +17,7 @@ import { IconInfoCircle, IconUpload } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { lazy, Suspense, useRef, useState } from "react";
-import { addDocument, useData, useStand } from "../api.ts";
+import { addDocuments, useData, useStand } from "../api.ts";
 import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { DropZone, pdfOrImage } from "../components/DropZone.tsx";
 import { fileUrl } from "../components/Markdown.tsx";
@@ -37,11 +37,7 @@ export function PlansPage() {
 
   const resetRef = useRef<() => void>(null);
   const upload = useMutation({
-    mutationFn: async (files: File[]) => {
-      const ids: string[] = [];
-      for (const file of files) ids.push((await addDocument(file, undefined, true)).id);
-      return ids;
-    },
+    mutationFn: (files: File[]) => addDocuments(files, true),
     // Bei einem einzelnen Plan gleich Titel und Zuordnung anbieten.
     onSuccess: (ids) => ids.length === 1 && select(ids[0]!),
     onSettled: () => resetRef.current?.(),

@@ -8,7 +8,7 @@ import { fetchMail } from "../api.ts";
 import { useDocumentLink } from "../documentLink.ts";
 import { formatDate, formatSize } from "../format.ts";
 
-export const formatSent = (mail: MailEntry | { gesendet: string | null }) =>
+const formatSent = (mail: MailEntry | { gesendet: string | null }) =>
   mail.gesendet
     ? new Date(mail.gesendet).toLocaleString("de-DE", {
         timeZone: "Europe/Berlin",

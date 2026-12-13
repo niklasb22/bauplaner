@@ -3,7 +3,6 @@
 // Prognose = Rechnungen (alle Status) + Schätzung × (1 − Fortschritt).
 // Übergeordnete Positionen summieren ihre Unterpositionen. Eine eigene Schätzung zählt nur ohne
 // Unterpositionen; eigene Rechnungen zählen immer, denn das Geld fließt ja.
-import type { InvoiceStatus } from "./events.ts";
 import type { Invoice, Position, State } from "./state.ts";
 import { activeChildren, isHidden, rollup } from "./tree.ts";
 
@@ -27,21 +26,21 @@ export interface PositionCosts extends Costs {
   warning: boolean;
 }
 
-export const noInvoices = (): InvoiceSums => ({ erwartet: 0, offen: 0, bezahlt: 0 });
+const noInvoices = (): InvoiceSums => ({ erwartet: 0, offen: 0, bezahlt: 0 });
 export const sumOf = (sums: InvoiceSums): number => sums.erwartet + sums.offen + sums.bezahlt;
 
 export const activeInvoices = (state: State): Invoice[] =>
   [...state.invoices.values()].filter((i) => !i.archived);
 
-export function currentEstimate(state: State, positionId: string): number | null {
+function currentEstimate(state: State, positionId: string): number | null {
   return state.estimates.get(positionId)?.at(-1)?.amountCents ?? null;
 }
 
-export const originalEstimate = (state: State, positionId: string): number | null =>
+const originalEstimate = (state: State, positionId: string): number | null =>
   state.estimates.get(positionId)?.find((e) => e.amountCents !== null)?.amountCents ?? null;
 
 /** Rechnungsanteile je Position. */
-export function invoicesByPosition(state: State): Map<string, InvoiceSums> {
+function invoicesByPosition(state: State): Map<string, InvoiceSums> {
   const result = new Map<string, InvoiceSums>();
   for (const invoice of activeInvoices(state)) {
     for (const share of invoice.shares) {
@@ -125,9 +124,3 @@ export function costTree(state: State): CostTree {
 
 export const isOverdue = (invoice: Invoice, today: string): boolean =>
   invoice.status === "offen" && invoice.dueDate !== null && invoice.dueDate < today;
-
-export const invoiceStatusLabels: Record<InvoiceStatus, string> = {
-  erwartet: "erwartet",
-  offen: "offen",
-  bezahlt: "bezahlt",
-};

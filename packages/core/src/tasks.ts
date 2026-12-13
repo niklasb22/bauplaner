@@ -47,7 +47,7 @@ export function resolveTask(state: State, ref: string): Task {
 
 const version = (state: State, task: Task) => state.streamVersions.get(`task-${task.id}`) ?? 0;
 
-export const taskInfo = (state: State, task: Task): TaskInfo => ({
+const taskInfo = (state: State, task: Task): TaskInfo => ({
   id: task.id,
   titel: task.title,
   beschreibung: task.description,

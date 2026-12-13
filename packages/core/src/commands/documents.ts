@@ -31,7 +31,7 @@ export function resolveDocument(state: State, id: string) {
   return document;
 }
 
-export const assertFile = (state: State, hash: string) => {
+const assertFile = (state: State, hash: string) => {
   const file = state.files.get(hash);
   if (!file) throw new DomainError("nicht_gefunden", "Datei nicht gefunden. Zuerst datei_hochladen.");
   return file;

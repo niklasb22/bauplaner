@@ -130,7 +130,7 @@ const fileInfo = (state: State, hash: string): DocumentInfo["datei"] => {
   };
 };
 
-export const documentInfo = (state: State, document: Document): DocumentInfo => ({
+const documentInfo = (state: State, document: Document): DocumentInfo => ({
   id: document.id,
   titel: document.title,
   datum: document.date,

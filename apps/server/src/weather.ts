@@ -23,7 +23,7 @@ export const OPEN_METEO: OpenMeteoUrls = {
 };
 
 /** Wetterlage nach WMO-Code. */
-export function weatherCondition(code: number | null | undefined): string {
+function weatherCondition(code: number | null | undefined): string {
   if (code === null || code === undefined) return "unbekannt";
   if (code === 0) return "klar";
   if (code <= 2) return "heiter";

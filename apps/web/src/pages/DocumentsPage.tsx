@@ -16,7 +16,7 @@ import { IconUpload } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { addDocument, useData, useStand } from "../api.ts";
+import { addDocuments, useData, useStand } from "../api.ts";
 import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { DocumentList } from "../components/DocumentList.tsx";
 import { DropZone } from "../components/DropZone.tsx";
@@ -34,12 +34,8 @@ export function DocumentsPage() {
 
   const resetRef = useRef<() => void>(null);
   const upload = useMutation({
-    mutationFn: async (files: File[]) => {
-      const ids: string[] = [];
-      // Wer im Reiter „Pläne“ hochlädt, legt Pläne an.
-      for (const file of files) ids.push((await addDocument(file, undefined, kind === "plaene")).id);
-      return ids;
-    },
+    // Wer im Reiter „Pläne“ hochlädt, legt Pläne an.
+    mutationFn: (files: File[]) => addDocuments(files, kind === "plaene"),
     // Bei einer einzelnen Datei gleich Titel und Zuordnung anbieten.
     onSuccess: (ids) => ids.length === 1 && select(ids[0]!),
     onSettled: () => resetRef.current?.(),
