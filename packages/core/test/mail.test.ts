@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mailThreads, splitQuote } from "../src/mail.ts";
+import { mailAddresses, mailThreads, splitQuote } from "../src/mail.ts";
 import type { Mail } from "../src/state.ts";
 
 const mail = (hash: string, changes: Partial<Mail>): Mail => ({
@@ -37,5 +37,23 @@ describe("E-Mails", () => {
       zitat: "Am 01.04.2027 schrieb Max:\n> Geht Montag?",
     });
     expect(splitQuote("> nur Zitat").neu).toBe("> nur Zitat");
+  });
+});
+
+describe("Adressen einer E-Mail", () => {
+  it("findet ganze Adressen, egal wie sie geschrieben sind", () => {
+    const found = mailAddresses({
+      from: "Eva Sommer <Info@Fensterwerk.example>",
+      to: ["bau@example.de", "Team: <a@example.de>, <b@example.de>"],
+      cc: ["xinfo@a.de"],
+    });
+    expect([...found].sort()).toEqual([
+      "a@example.de",
+      "b@example.de",
+      "bau@example.de",
+      "info@fensterwerk.example",
+      "xinfo@a.de",
+    ]);
+    expect(found.has("info@a.de")).toBe(false);
   });
 });

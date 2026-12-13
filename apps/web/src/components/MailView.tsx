@@ -1,5 +1,5 @@
 import { type DocumentDetail, type MailEntry, splitQuote } from "@bauplaner/core";
-import { Alert, Anchor, Button, Loader, SegmentedControl, Stack, Text, Title } from "@mantine/core";
+import { Alert, Anchor, Button, Group, Loader, SegmentedControl, Stack, Text, Title } from "@mantine/core";
 import { IconPaperclip } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -54,6 +54,22 @@ export function MailView({ document }: { document: DocumentDetail }) {
                 {value}
               </Text>
             ),
+        )}
+        {mail.kontakte.length > 0 && (
+          <Group gap="xs">
+            <Text size="sm" c="dimmed">
+              {mail.kontakte.length === 1 ? "Kontakt:" : "Kontakte:"}
+            </Text>
+            {mail.kontakte.map((contact) => (
+              <Anchor
+                key={contact.id}
+                size="sm"
+                renderRoot={(props) => <Link {...props} to="/kontakte" search={{ kontakt: contact.id }} />}
+              >
+                {contact.name}
+              </Anchor>
+            ))}
+          </Group>
         )}
       </div>
       {body.error && <Alert color="red">{body.error.message}</Alert>}

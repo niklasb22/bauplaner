@@ -1,5 +1,5 @@
 // E-Mails: Verläufe bilden und zitierte Texte abtrennen.
-import type { Mail } from "./state.ts";
+import type { Contact, Mail, State } from "./state.ts";
 
 const REPLY_PREFIX = /^\s*((re|aw|fwd?|wg|antw)(\[\d+\])?\s*:\s*)+/i;
 
@@ -37,6 +37,23 @@ export function mailThreads(mails: Mail[]): Map<string, string> {
     else if (isReply(mail)) join(`mail:${mail.hash}`, known);
   }
   return new Map(mails.map((mail) => [mail.hash, find(`mail:${mail.hash}`)]));
+}
+
+/** Alle Adressen einer E-Mail, klein geschrieben. */
+export function mailAddresses(mail: Pick<Mail, "from" | "to" | "cc">): Set<string> {
+  const addresses = [mail.from, ...mail.to, ...mail.cc].flatMap((entry) => {
+    const inBrackets = [...entry.matchAll(/<([^<>]+)>/g)].map((match) => match[1]!);
+    return inBrackets.length > 0 ? inBrackets : entry.split(",");
+  });
+  return new Set(addresses.map((address) => address.trim().toLowerCase()).filter((a) => a.includes("@")));
+}
+
+/** Kontakte, deren Adresse als Absender, Empfänger oder Kopie vorkommt. */
+export function contactsOfMail(state: State, mail: Mail): Contact[] {
+  const addresses = mailAddresses(mail);
+  return [...state.contacts.values()]
+    .filter((c) => !c.archived && addresses.has(c.email.trim().toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 
 const QUOTE_START = [

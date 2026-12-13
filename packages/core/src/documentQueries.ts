@@ -2,7 +2,7 @@ import { z } from "zod";
 import { resolveDocument } from "./commands/documents.ts";
 import { positionRef } from "./commands/shared.ts";
 import { type DiaryHit, mentionsOf } from "./diary.ts";
-import { baseSubject, mailThreads } from "./mail.ts";
+import { baseSubject, contactsOfMail, mailThreads } from "./mail.ts";
 import { formatCents } from "./money.ts";
 import type { ReferenceKind } from "./references.ts";
 import { defineQuery, type Query } from "./registry.ts";
@@ -40,6 +40,8 @@ export interface MailInfo {
   kopie: string[];
   betreff: string;
   gesendet: string | null;
+  /** Kontakte mit einer der Adressen. */
+  kontakte: { id: string; name: string }[];
 }
 
 export interface MailEntry extends MailInfo {
@@ -65,7 +67,8 @@ export interface DocumentDetail extends DocumentInfo {
   verlauf: MailEntry[];
 }
 
-const mailInfo = (mail: Mail): MailInfo => ({
+const mailInfo = (state: State, mail: Mail): MailInfo => ({
+  kontakte: contactsOfMail(state, mail).map((c) => ({ id: c.id, name: c.name })),
   von: mail.from,
   an: mail.to,
   kopie: mail.cc,
@@ -99,7 +102,7 @@ export function threads(state: State): MailThread[] {
           titel: document.title,
           datum: document.date,
           hash: mail.hash,
-          ...mailInfo(mail),
+          ...mailInfo(state, mail),
         })),
       };
     })
@@ -144,7 +147,7 @@ export const documentInfo = (state: State, document: Document): DocumentInfo => 
     aenderung: v.note,
     datei: fileInfo(state, v.fileHash),
   })),
-  mail: state.mails.has(document.fileHash) ? mailInfo(state.mails.get(document.fileHash)!) : null,
+  mail: state.mails.has(document.fileHash) ? mailInfo(state, state.mails.get(document.fileHash)!) : null,
   archiviert: document.archived,
   version: state.streamVersions.get(`document-${document.id}`) ?? 0,
 });

@@ -1,7 +1,7 @@
 // Alles, worauf man verweisen kann, als Knoten, und die Beziehungen dazwischen als Kanten.
 import { z } from "zod";
 import { referenceTargets } from "./documentQueries.ts";
-import { mailThreads } from "./mail.ts";
+import { contactsOfMail, mailThreads } from "./mail.ts";
 import { references } from "./references.ts";
 import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
@@ -84,11 +84,7 @@ export function graph(state: State): Graph {
     if (d.plan) for (const version of d.versions) link(key, dayNode(version.date));
     if (mail) {
       link(key, dayNode(d.date));
-      const addresses = [mail.from, ...mail.to, ...mail.cc].join(" ").toLowerCase();
-      for (const c of contacts) {
-        const email = c.email.trim().toLowerCase();
-        if (email && addresses.includes(email)) link(key, `kontakt:${c.id}`);
-      }
+      for (const c of contactsOfMail(state, mail)) link(key, `kontakt:${c.id}`);
     }
   }
   const filed = documents.flatMap((d) => {
