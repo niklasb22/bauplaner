@@ -19,6 +19,7 @@ import type { FormEvent } from "react";
 import { flatten, useCommand, useData, usePositions, useStand } from "../api.ts";
 import { formatDate, formatSize } from "../format.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
+import { MailView } from "./MailView.tsx";
 import { fileUrl } from "./Markdown.tsx";
 import { PdfButton } from "./PdfFile.tsx";
 import { SaveBar } from "./SaveBar.tsx";
@@ -95,6 +96,7 @@ function Form({ document }: { document: DocumentDetail }) {
   return (
     <Stack>
       {document.archiviert && <Alert>Dieses Dokument ist archiviert.</Alert>}
+      {document.mail && <MailView document={document} />}
       <FileView file={document.datei} />
       <Stack component="form" onSubmit={submit}>
         <TextInput

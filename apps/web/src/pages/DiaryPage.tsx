@@ -114,6 +114,11 @@ export function DiaryPage() {
                   Notizen: {day.notizen.join(", ")}
                 </Text>
               )}
+              {day.mails.length > 0 && (
+                <Text size="sm" c="dimmed">
+                  E-Mails: {day.mails.join(", ")}
+                </Text>
+              )}
               {day.bilder.length > 0 && (
                 <Group gap={6} mt={6}>
                   {day.bilder.slice(0, 4).map((hash) => (

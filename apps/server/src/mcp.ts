@@ -5,6 +5,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { APP_VERSION } from "./config.ts";
 import { saveImage, thumbnail } from "./images.ts";
+import { looksLikeMail, MAX_MAIL, mailText, parseMail } from "./mail.ts";
 import { extractPdfText } from "./pdfText.ts";
 import type { Bauplaner } from "./service.ts";
 import type { WeatherService } from "./weather.ts";
@@ -85,8 +86,8 @@ function registerExtraTools(server: McpServer, app: Bauplaner, weather: WeatherS
     {
       title: "Datei lesen",
       description:
-        "Liefert ein gespeichertes Bild (verkleinert), den Text eines PDFs (z. B. einer Rechnung) oder den " +
-        "Inhalt einer Textdatei.",
+        "Liefert ein gespeichertes Bild (verkleinert), den Text eines PDFs (z. B. einer Rechnung) oder einer " +
+        "E-Mail oder den Inhalt einer Textdatei.",
       inputSchema: { hash: z.string() },
       annotations: { readOnlyHint: true },
     },
@@ -97,6 +98,16 @@ function registerExtraTools(server: McpServer, app: Bauplaner, weather: WeatherS
         if (preview) {
           const data = (await fsp.readFile(preview)).toString("base64");
           return { content: [{ type: "image" as const, data, mimeType: "image/jpeg" }] };
+        }
+        if (looksLikeMail(info.name, info.mimeType) && info.size <= MAX_MAIL) {
+          const mail = await parseMail(path);
+          const head = [
+            `Von: ${mail.from?.name ?? ""} <${mail.from?.address ?? ""}>`,
+            `Betreff: ${mail.subject ?? ""}`,
+            `Datum: ${mail.date ?? ""}`,
+            `Anhänge: ${mail.attachments.map((a) => a.filename).join(", ") || "keine"}`,
+          ];
+          return { content: [{ type: "text" as const, text: `${head.join("\n")}\n\n${mailText(mail)}` }] };
         }
         if (info.mimeType === "application/pdf" && info.size <= MAX_PDF) {
           return { content: [{ type: "text" as const, text: await extractPdfText(path) }] };

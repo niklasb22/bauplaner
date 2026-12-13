@@ -7,6 +7,7 @@ export type Area = "projekt" | "positionen" | "termine" | "kosten" | "kontakte" 
 export const eventAreas: Record<EventType, Area> = {
   ProjectSettingsChanged: "projekt",
   FileStored: "dateien",
+  MailParsed: "dateien",
   PositionCreated: "positionen",
   PositionChanged: "positionen",
   PositionMoved: "positionen",
@@ -202,6 +203,8 @@ export function describeEvent(before: State, event: DomainEvent): string {
       const action = event.type === "InvoiceArchived" ? "archiviert" : "wiederhergestellt";
       return `Rechnung von ${contactName(before, invoice?.contactId ?? null)} über ${formatCents(invoice?.amountCents ?? 0)} ${action}`;
     }
+    case "MailParsed":
+      return `E-Mail „${event.data.subject || "ohne Betreff"}“ von ${event.data.from} eingelesen`;
     case "DocumentCreated":
       return `Dokument „${event.data.title}“ abgelegt`;
     case "DocumentChanged": {

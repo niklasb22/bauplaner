@@ -128,6 +128,21 @@ export const eventDefinitions = {
       size: z.number().int().nonnegative(),
     }),
   ),
+  /** Kopfdaten einer hochgeladenen E-Mail. Der Text bleibt in der Datei. */
+  MailParsed: define(
+    1,
+    z.object({
+      hash,
+      messageId: z.string().nullable(),
+      inReplyTo: z.string().nullable(),
+      references: z.array(z.string()),
+      from: z.string(),
+      to: z.array(z.string()),
+      cc: z.array(z.string()),
+      subject: z.string(),
+      sentAt: z.iso.datetime().nullable(),
+    }),
+  ),
   PositionCreated: define(
     1,
     z.object({

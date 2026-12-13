@@ -26,6 +26,14 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v0.7 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v0.7.jsonl"));
+    expect([...state.mails.values()]).toMatchObject([
+      { subject: "Angebot Kueche", sentAt: "2027-04-26T07:15:00.000Z" },
+    ]);
+    expect([...state.documents.values()]).toMatchObject([{ title: "Angebot Kueche", date: "2027-04-26" }]);
+  });
+
   it("v0.6 ergibt den erwarteten Zustand", () => {
     const state = replay(read("v0.6.jsonl"));
     expect([...state.documents.values()]).toMatchObject([

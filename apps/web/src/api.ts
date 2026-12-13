@@ -1,5 +1,6 @@
 import type {
   ContactInfo,
+  DocumentInfo,
   ExportJob,
   ExportOptions,
   PositionNode,
@@ -43,17 +44,34 @@ export function uploadImage(file: File, mode: "original" | "verkleinert") {
 export function uploadFile(file: File) {
   const form = new FormData();
   form.append("datei", file);
-  return send<{ hash: string; name: string }>("/api/dateien", { method: "POST", body: form });
+  return send<{ hash: string; name: string; mail?: { subject: string } }>("/api/dateien", {
+    method: "POST",
+    body: form,
+  });
 }
 
 /** Datei hochladen und als Dokument ablegen. */
 export async function addDocument(file: File, datum?: string) {
   const info = await uploadFile(file);
+  if (info.mail) {
+    // Dieselbe E-Mail gibt es nur einmal. Titel und Datum folgen Betreff und Sendetag.
+    const filed = (await query<DocumentInfo[]>("dokumente_lesen")).find((d) => d.datei.hash === info.hash);
+    if (filed) return { id: filed.id, titel: filed.titel };
+    const result = await command("dokument_erfassen", { datei: info.hash });
+    return { id: result.id!, titel: info.mail.subject || "E-Mail" };
+  }
   // Der Titel folgt dem Namen dieser Datei, auch wenn derselbe Inhalt schon anders hochgeladen wurde.
   const titel = file.name.replace(/\.[^.]{1,8}$/, "").slice(0, 200) || undefined;
   const result = await command("dokument_erfassen", { datei: info.hash, titel, datum });
   return { id: result.id!, titel: titel ?? info.name };
 }
+
+export interface MailBody {
+  text: string;
+  html: string | null;
+  anhaenge: { nummer: number; name: string; mimeType: string; groesse: number }[];
+}
+export const fetchMail = (hash: string) => send<MailBody>(`/api/mails/${hash}`, {});
 
 export const fetchWeather = (date: string) =>
   send<unknown>(`/api/wetter/${date}/abrufen`, { method: "POST" });

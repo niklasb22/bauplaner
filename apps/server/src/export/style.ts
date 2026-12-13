@@ -19,6 +19,8 @@ h4 { font-size: 10.5pt; margin: 10px 0 4px; }
 p { margin: 0 0 6px; orphans: 2; widows: 2; }
 a { color: inherit; }
 .meta { color: #555; font-size: 9pt; }
+.mail { margin: 0 0 10px; padding-left: 8px; border-left: 2px solid #ddd; }
+.mailtext { white-space: pre-wrap; overflow-wrap: anywhere; margin: 2px 0 0; }
 
 .cover { text-align: center; padding-top: 80mm; }
 .cover h1 { font-size: 26pt; margin: 0 0 8px; text-wrap: balance; }

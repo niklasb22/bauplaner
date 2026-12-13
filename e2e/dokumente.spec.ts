@@ -70,3 +70,55 @@ test("Dokumente hochladen, zuordnen und aus dem Tagebuch darauf verweisen", asyn
   await expect(page.getByRole("dialog").getByLabel("Titel")).toHaveValue(`Vertrag ${suffix}`);
   expect(errors).toEqual([]);
 });
+
+test("E-Mail ablegen, lesen und im Tagebuch wiederfinden", async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const outside: string[] = [];
+  page.on("request", (r) => r.url().includes("example.invalid") && outside.push(r.url()));
+  const suffix = info.project.name;
+  const day = ["desktop", "handy", "iphone", "firefox"].indexOf(suffix) + 1;
+  const eml = [
+    `Message-ID: <kueche-${suffix}@example.de>`,
+    "From: Planung <planung@example.de>",
+    "To: Bauherr <bau@example.de>",
+    `Subject: Aufmass ${suffix}`,
+    `Date: Tue, 0${day} Jun 2027 09:00:00 +0200`,
+    "MIME-Version: 1.0",
+    'Content-Type: multipart/mixed; boundary="x"',
+    "",
+    "--x",
+    "Content-Type: text/html; charset=utf-8",
+    "",
+    '<p>Guten Morgen,</p><p>das <b>Aufmass</b> folgt.</p><img src="https://example.invalid/pixel.gif">',
+    "<script>parent.document.title = 'gekapert'</script>",
+    "--x",
+    "Content-Type: text/plain; name=masse.txt",
+    "Content-Disposition: attachment; filename=masse.txt",
+    "",
+    "3,20 m",
+    "--x--",
+    "",
+  ].join("\r\n");
+
+  await page.goto("/dokumente");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Hochladen" }).click();
+  await (await chooser).setFiles({ name: "mail.eml", mimeType: "message/rfc822", buffer: Buffer.from(eml) });
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByLabel("Titel")).toHaveValue(`Aufmass ${suffix}`);
+  await expect(drawer).toContainText("planung@example.de");
+  await expect(drawer).toContainText("das Aufmass folgt.");
+  await expect(drawer.getByRole("link", { name: /masse\.txt/ })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("mail.png"), animations: "disabled" });
+  await drawer.getByText("Formatiert", { exact: true }).click();
+  await expect(page.frameLocator('iframe[title="E-Mail"]').locator("b")).toHaveText("Aufmass");
+
+  await page.goto(`/tagebuch/2027-06-0${day}`);
+  await page.getByRole("link", { name: new RegExp(`Aufmass ${suffix}`) }).click();
+  await expect(page.getByRole("dialog")).toContainText("das Aufmass folgt.");
+
+  expect(await page.title()).not.toBe("gekapert");
+  expect(outside).toEqual([]);
+  expect(errors).toEqual([]);
+});

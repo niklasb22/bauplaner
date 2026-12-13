@@ -27,6 +27,7 @@ import { BlobStore } from "./blobStore.ts";
 import { EventStore } from "./eventStore.ts";
 import { exists, timestamp } from "./fsUtil.ts";
 import { ReadWriteLock } from "./lock.ts";
+import { looksLikeMail, MAX_MAIL, mailHeaders } from "./mail.ts";
 
 export interface Origin {
   source: EventSource;
@@ -176,7 +177,13 @@ export class Bauplaner {
         const data = { hash, size, name: upload.name, mimeType: upload.mimeType };
         this.write([{ streamId: `file-${hash}`, type: "FileStored", data }], origin);
       }
-      return this.state.files.get(hash)!;
+      if (!this.state.mails.has(hash) && size <= MAX_MAIL && looksLikeMail(upload.name, upload.mimeType)) {
+        const headers = await mailHeaders(this.blobs.path(hash));
+        const data = headers && { hash, ...headers };
+        if (data) this.write([{ streamId: `file-${hash}`, type: "MailParsed", data }], origin);
+      }
+      const mail = this.state.mails.get(hash);
+      return { ...this.state.files.get(hash)!, ...(mail && { mail: { subject: mail.subject } }) };
     });
   }
 

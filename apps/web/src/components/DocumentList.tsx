@@ -32,7 +32,9 @@ export function DocumentList({
                     {d.archiviert && " (archiviert)"}
                   </Text>
                   <Text size="sm" c="dimmed">
-                    {[formatDate(d.datum), ...d.positionen.map((p) => p.pfad)].join(" · ")}
+                    {[formatDate(d.datum), d.mail?.von, ...d.positionen.map((p) => p.pfad)]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </Text>
                 </div>
               </Group>

@@ -6,6 +6,7 @@ import type {
   DiaryDay,
   ExportOptions,
   InvoiceInfo,
+  MailThread,
   OfferInfo,
   PositionNode,
   ProjectOverview,
@@ -28,6 +29,14 @@ export function collect(app: Bauplaner, options: ExportOptions) {
     rechnungen: query<InvoiceInfo[]>("rechnungen_lesen"),
     angebote: query<OfferInfo[]>("angebote_lesen"),
     kontakte: query<ContactInfo[]>("kontakte_lesen"),
+    // Ganze Verläufe, sobald eine Mail in den Zeitraum fällt.
+    verlaeufe: options.abschnitte.includes("emails")
+      ? query<MailThread[]>("mails_lesen").filter((t) =>
+          t.mails.some(
+            (m) => (!options.von || m.datum >= options.von) && (!options.bis || m.datum <= options.bis),
+          ),
+        )
+      : [],
     // Das Tagebuch liest man vom Anfang her.
     tage: options.abschnitte.includes("tagebuch")
       ? days.reverse().map((day) => query<DiaryDay>("tagebuch_lesen", { datum: day.datum }))

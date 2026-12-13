@@ -47,6 +47,19 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
     text: `## Richtfest ${suffix}\n\nDer [Dachstuhl](pos:${id}) steht.\n\n![Foto](file:${photo})\n\n<script>alert(1)</script>`,
   });
 
+  const eml = [
+    `Message-ID: <export-${suffix}@example.de>`,
+    "From: zimmerei@example.de",
+    "To: bau@example.de",
+    `Subject: Holzliste ${suffix}`,
+    "Date: Tue, 02 Mar 2027 10:00:00 +0100",
+    "",
+    "Die Holzliste ist bestellt.",
+    "",
+  ].join("\r\n");
+  const mail = await upload("/api/dateien", "holz.eml", "message/rfc822", Buffer.from(eml));
+  await run("dokument_erfassen", { datei: mail });
+
   await page.goto("/einstellungen");
   await page.getByRole("button", { name: "Als PDF exportieren…" }).click();
   const dialog = page.getByRole("dialog");
@@ -77,6 +90,8 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
     "Terminplan",
     "Kostenübersicht",
     "Bautagebuch",
+    "E-Mail-Verläufe",
+    "Die Holzliste ist bestellt.",
     `Richtfest ${suffix}`,
     "4.200,00",
     "0123 456",

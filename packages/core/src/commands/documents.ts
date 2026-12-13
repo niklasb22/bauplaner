@@ -34,7 +34,9 @@ export const documentCommands: Command[] = [
     name: "dokument_erfassen",
     title: "Dokument erfassen",
     description:
-      "Legt eine hochgeladene Datei als Dokument ab. Im Markdown verweist [Titel](doc:DOKUMENT-ID) darauf.",
+      "Legt eine hochgeladene Datei als Dokument ab. Im Markdown verweist [Titel](doc:DOKUMENT-ID) darauf. " +
+      "Bei E-Mails (.eml) Titel und Datum weglassen, dann gelten Betreff und Sendetag; sie erscheinen an " +
+      "diesem Tag im Tagebuch.",
     input: z.object({
       datei: z.string().describe("Hash aus datei_hochladen"),
       titel: title.optional().describe("Ohne Angabe der Dateiname"),
@@ -44,6 +46,13 @@ export const documentCommands: Command[] = [
     }),
     handle(state, input, { newId }) {
       const file = assertFile(state, input.datei);
+      const mail = state.mails.get(file.hash);
+      if (mail) {
+        const filed = [...state.documents.values()].find((d) => d.fileHash === file.hash && !d.archived);
+        if (filed)
+          throw new DomainError("ungueltig", `Diese E-Mail ist schon als „${filed.title}“ abgelegt.`);
+      }
+      const fallback = mail ? mail.subject : file.name.replace(/\.[^.]{1,8}$/, "");
       const documentId = newId();
       return [
         {
@@ -51,8 +60,9 @@ export const documentCommands: Command[] = [
           type: "DocumentCreated",
           data: {
             documentId,
-            title: input.titel ?? (file.name.replace(/\.[^.]{1,8}$/, "").slice(0, 200) || "Dokument"),
-            date: input.datum ?? berlinDate(),
+            title: input.titel ?? (fallback.trim().slice(0, 200) || "Dokument"),
+            // Eine E-Mail gehört zu dem Tag, an dem sie geschrieben wurde.
+            date: input.datum ?? berlinDate(mail?.sentAt ? new Date(mail.sentAt) : new Date()),
             description: input.beschreibung ?? "",
             positionIds: positionIds(state, input.positionen ?? []),
             fileHash: file.hash,

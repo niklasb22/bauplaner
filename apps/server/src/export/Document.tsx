@@ -9,6 +9,7 @@ import {
   type NoteInfo,
   type PositionNode,
   parseReference,
+  splitQuote,
   statusLabels,
   telHref,
 } from "@bauplaner/core";
@@ -49,6 +50,8 @@ interface Props {
   options: ExportOptions;
   attachments: Attachment[];
   today: string;
+  /** Text je E-Mail nach Prüfsumme. */
+  mailTexts: Map<string, string>;
 }
 
 /** Markdown wie in der App. Eingebettetes HTML wird nicht übernommen. */
@@ -122,12 +125,19 @@ function Table({ head, rows, right = 0 }: { head: string[]; rows: ReactNode[]; r
   );
 }
 
+const dateTime = (iso: string) =>
+  new Date(iso).toLocaleString("de-DE", {
+    timeZone: "Europe/Berlin",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
 const Linked = ({ text, href }: { text: string; href: string | null }) =>
   href ? <a href={href}>{text}</a> : text;
 
 const Empty = ({ text }: { text: string }) => <p className="meta">{text}</p>;
 
-export function ExportDocument({ data, options, attachments, today }: Props) {
+export function ExportDocument({ data, options, attachments, today, mailTexts }: Props) {
   const { projekt, kosten } = data;
   const has = (section: ExportSection) => options.abschnitte.includes(section);
   const positions = flatten(data.positionen);
@@ -147,6 +157,7 @@ export function ExportDocument({ data, options, attachments, today }: Props) {
       unter: months.map((m) => ({ id: `monat-${m}`, titel: monthName(m) })),
     },
     has("rechnungen") && { id: "rechnungen", titel: "Rechnungen" },
+    has("emails") && { id: "emails", titel: "E-Mail-Verläufe" },
     has("kontakte") && { id: "kontakte", titel: "Kontakte" },
     attachments.length > 0 && { id: "anlagen", titel: "Anlagen" },
   ].filter((s) => s !== false);
@@ -315,6 +326,11 @@ export function ExportDocument({ data, options, attachments, today }: Props) {
                       {day.notizen.map((note) => (
                         <Note key={note.id} note={note} names={names} />
                       ))}
+                      {day.mails.map((mail) => (
+                        <p key={mail.dokumentId} className="meta">
+                          E-Mail von {mail.von}: {mail.betreff}
+                        </p>
+                      ))}
                     </article>
                   );
                 })}
@@ -350,6 +366,34 @@ export function ExportDocument({ data, options, attachments, today }: Props) {
               ))}
             />
           )}
+        </section>
+      )}
+
+      {has("emails") && (
+        <section>
+          <h2 id="emails">E-Mail-Verläufe</h2>
+          {data.verlaeufe.length === 0 && <Empty text="Keine E-Mails." />}
+          {[...data.verlaeufe].reverse().map((thread) => (
+            <div key={thread.id}>
+              <h3>{thread.betreff}</h3>
+              {thread.mails.map((mail, index) => {
+                const text = mailTexts.get(mail.hash) ?? "";
+                // Zitate weglassen, wenn die zitierten Mails ohnehin davor stehen.
+                const shown = index > 0 ? splitQuote(text).neu : text;
+                return (
+                  <div key={mail.dokumentId} className="mail">
+                    <p className="meta">
+                      <b>{mail.von}</b> an {mail.an.join(", ")}
+                      {mail.kopie.length > 0 && `, Kopie: ${mail.kopie.join(", ")}`}
+                      <br />
+                      {mail.gesendet ? dateTime(mail.gesendet) : date(mail.datum)} · {mail.betreff}
+                    </p>
+                    <p className="mailtext">{shown}</p>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </section>
       )}
 

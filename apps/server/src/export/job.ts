@@ -7,6 +7,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { thumbnail } from "../images.ts";
+import { mailText, parseMail } from "../mail.ts";
 import type { Bauplaner } from "../service.ts";
 import { ExportDocument } from "./Document.tsx";
 import { type Attachment, collect, type ExportData } from "./data.ts";
@@ -77,6 +78,7 @@ export class ExportService {
     const step = (fortschritt: number, schritt: string) => Object.assign(job, { fortschritt, schritt });
     const data = collect(this.app, options);
     const attachments = await this.loadAttachments(data, options, job);
+    const mailTexts = await this.loadMails(data, job);
 
     step(10, "Seiten werden gesetzt");
     const body = renderToStaticMarkup(
@@ -84,6 +86,7 @@ export class ExportService {
         data,
         options,
         attachments: attachments.map((a) => a.info),
+        mailTexts,
         today: berlinDate(),
       }),
     );
@@ -126,6 +129,18 @@ export class ExportService {
     } catch {
       return null;
     }
+  }
+
+  private async loadMails(data: ExportData, job: ExportJob) {
+    const texts = new Map<string, string>();
+    for (const mail of data.verlaeufe.flatMap((t) => t.mails)) {
+      try {
+        texts.set(mail.hash, mailText(await parseMail(this.app.getFile(mail.hash).path)));
+      } catch {
+        job.warnungen.push(`Die E-Mail „${mail.titel}“ konnte nicht gelesen werden.`);
+      }
+    }
+    return texts;
   }
 
   private async loadAttachments(data: ExportData, options: ExportOptions, job: ExportJob) {

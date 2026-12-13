@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",
-    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/main.js --external:better-sqlite3 --external:fastify --external:@fastify/* --external:@modelcontextprotocol/* --external:zod --external:yazl --external:yauzl --external:croner --external:uuid --external:sharp --external:unpdf --external:pdf-lib --external:playwright-core --external:pagedjs --external:react --external:react/* --external:react-dom --external:react-dom/* --external:react-markdown --external:remark-gfm --external:remark-breaks --jsx=automatic && node ../../scripts/write-version.mjs"
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/main.js --external:better-sqlite3 --external:fastify --external:@fastify/* --external:@modelcontextprotocol/* --external:zod --external:yazl --external:yauzl --external:croner --external:uuid --external:sharp --external:unpdf --external:pdf-lib --external:postal-mime --external:playwright-core --external:pagedjs --external:react --external:react/* --external:react-dom --external:react-dom/* --external:react-markdown --external:remark-gfm --external:remark-breaks --jsx=automatic && node ../../scripts/write-version.mjs"
   },
   "dependencies": {
     "@bauplaner/core": "workspace:*",
@@ -19,6 +19,7 @@
     "pagedjs": "^0.4.3",
     "pdf-lib": "^1.17.1",
     "playwright-core": "^1.66.0",
+    "postal-mime": "^4.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",

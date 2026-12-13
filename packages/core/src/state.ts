@@ -1,5 +1,6 @@
 import {
   type DomainEvent,
+  type EventData,
   type FieldType,
   type FieldValue,
   type InvoiceStatus,
@@ -101,6 +102,8 @@ export interface Contact {
   archived: boolean;
 }
 
+export type Mail = EventData<"MailParsed">;
+
 export interface Document {
   id: string;
   title: string;
@@ -127,6 +130,8 @@ export interface State {
   streamVersions: Map<string, number>;
   project: { name: string; startDate: string | null; location: Location | null };
   files: Map<string, FileInfo>;
+  /** Kopfdaten der E-Mails nach Prüfsumme der Datei. */
+  mails: Map<string, Mail>;
   positions: Map<string, Position>;
   /** Reihenfolge der Unterpositionen je Elternposition. */
   children: Map<string, string[]>;
@@ -155,6 +160,7 @@ export function initialState(): State {
     streamVersions: new Map(),
     project: { name: "Mein Hausbau", startDate: null, location: null },
     files: new Map(),
+    mails: new Map(),
     positions: new Map(),
     children: new Map(),
     contacts: new Map(),
@@ -200,6 +206,9 @@ export function applyEvent(state: State, event: DomainEvent): void {
       break;
     case "FileStored":
       state.files.set(event.data.hash, { ...event.data });
+      break;
+    case "MailParsed":
+      state.mails.set(event.data.hash, { ...event.data });
       break;
     case "PositionCreated": {
       const { positionId, ...data } = event.data;

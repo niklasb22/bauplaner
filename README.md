@@ -134,6 +134,11 @@ Unter „Dokumente“ liegen Dateien beliebiger Art, mit Datum und Zuordnung zu 
 Gesprächsnotizen fügt `@` einen Verweis auf eine Position, ein Dokument, eine Rechnung oder ein Angebot ein.
 „Datei anhängen“ legt die Datei als Dokument ab und verweist darauf; Ziehen und Einfügen geht auch.
 
+**E-Mails:** Eine Mail im Mailprogramm als `.eml` speichern und unter „Dokumente“ hochladen (oder mit
+„Datei anhängen“, oder über Claude). Ein Zugriff auf das Postfach findet nicht statt. Die Mail erscheint am
+Sendetag im Tagebuch, Antworten werden zu Verläufen zusammengefasst und lassen sich in die PDF übernehmen.
+Bei der formatierten Ansicht wird nichts aus dem Internet geladen und kein Skript ausgeführt.
+
 ## So rechnet die App
 
 **Terminplan:** Gerechnet wird in Kalendertagen ab dem Projektstart. Jede Position beginnt so früh wie möglich:

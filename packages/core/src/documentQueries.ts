@@ -2,11 +2,12 @@ import { z } from "zod";
 import { resolveDocument } from "./commands/documents.ts";
 import { positionRef } from "./commands/shared.ts";
 import { type DiaryHit, mentionsOf } from "./diary.ts";
+import { baseSubject, mailThreads } from "./mail.ts";
 import { formatCents } from "./money.ts";
 import type { ReferenceKind } from "./references.ts";
 import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
-import type { Document, State } from "./state.ts";
+import type { Document, Mail, State } from "./state.ts";
 import { isHidden, positionPath, resolvePosition } from "./tree.ts";
 
 export interface DocumentInfo {
@@ -16,12 +17,81 @@ export interface DocumentInfo {
   beschreibung: string;
   positionen: { id: string; pfad: string }[];
   datei: { hash: string; name: string; mimeType: string; groesse: number };
+  /** Nur bei E-Mails. */
+  mail: MailInfo | null;
   archiviert: boolean;
   version: number;
 }
 
+export interface MailInfo {
+  von: string;
+  an: string[];
+  kopie: string[];
+  betreff: string;
+  gesendet: string | null;
+}
+
+export interface MailEntry extends MailInfo {
+  dokumentId: string;
+  titel: string;
+  datum: string;
+  hash: string;
+}
+
+export interface MailThread {
+  id: string;
+  betreff: string;
+  /** Datum der jüngsten Mail. */
+  datum: string;
+  /** Älteste zuerst. */
+  mails: MailEntry[];
+}
+
 export interface DocumentDetail extends DocumentInfo {
   erwaehnungen: DiaryHit[];
+  /** Die übrigen Mails desselben Verlaufs samt dieser, älteste zuerst. */
+  verlauf: MailEntry[];
+}
+
+const mailInfo = (mail: Mail): MailInfo => ({
+  von: mail.from,
+  an: mail.to,
+  kopie: mail.cc,
+  betreff: mail.subject,
+  gesendet: mail.sentAt,
+});
+
+/** Alle abgelegten E-Mails, zu Verläufen geordnet, jüngster Verlauf zuerst. */
+export function threads(state: State): MailThread[] {
+  const filed = [...state.documents.values()].flatMap((d) => {
+    const mail = state.mails.get(d.fileHash);
+    return mail && !d.archived ? [{ document: d, mail }] : [];
+  });
+  const keys = mailThreads(filed.map((f) => f.mail));
+  const groups = new Map<string, typeof filed>();
+  for (const item of filed) {
+    const key = keys.get(item.mail.hash)!;
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  const time = (item: (typeof filed)[number]) => item.mail.sentAt ?? item.document.date;
+  return [...groups.values()]
+    .map((group) => {
+      group.sort((a, b) => time(a).localeCompare(time(b)));
+      const first = group[0]!;
+      return {
+        id: first.document.id,
+        betreff: baseSubject(first.mail.subject) || first.document.title,
+        datum: group.at(-1)!.document.date,
+        mails: group.map(({ document, mail }) => ({
+          dokumentId: document.id,
+          titel: document.title,
+          datum: document.date,
+          hash: mail.hash,
+          ...mailInfo(mail),
+        })),
+      };
+    })
+    .sort((a, b) => b.datum.localeCompare(a.datum));
 }
 
 /** Etwas, worauf ein Text verweisen kann. */
@@ -52,6 +122,7 @@ export const documentInfo = (state: State, document: Document): DocumentInfo => 
       mimeType: file?.mimeType ?? "application/octet-stream",
       groesse: file?.size ?? 0,
     },
+    mail: state.mails.has(document.fileHash) ? mailInfo(state.mails.get(document.fileHash)!) : null,
     archiviert: document.archived,
     version: state.streamVersions.get(`document-${document.id}`) ?? 0,
   };
@@ -125,8 +196,23 @@ export const documentQueries: Query[] = [
     input: z.object({ dokument: z.string().describe("ID des Dokuments"), ...standFields }),
     run({ state }, input): DocumentDetail {
       const document = resolveDocument(state, input.dokument);
-      return { ...documentInfo(state, document), erwaehnungen: mentionsOf(state, "doc", document.id) };
+      const thread = threads(state).find((t) => t.mails.some((m) => m.dokumentId === document.id));
+      return {
+        ...documentInfo(state, document),
+        erwaehnungen: mentionsOf(state, "doc", document.id),
+        verlauf: thread?.mails ?? [],
+      };
     },
+  }),
+  defineQuery({
+    name: "mails_lesen",
+    title: "E-Mail-Verläufe auflisten",
+    description:
+      "Liefert die abgelegten E-Mails nach Verläufen geordnet. Den Text einer Mail liest datei_lesen mit " +
+      "ihrem hash.",
+    historic: true,
+    input: z.object({ ...standFields }),
+    run: ({ state }): MailThread[] => threads(state),
   }),
   defineQuery({
     name: "verweise_lesen",

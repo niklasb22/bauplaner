@@ -17,6 +17,7 @@ import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import dayjs from "dayjs";
 import { type FormEvent, useState } from "react";
 import { useCommand, useData, useStand } from "../api.ts";
+import { DayMails } from "../components/DayMails.tsx";
 import { FieldInput } from "../components/FieldInput.tsx";
 import { Markdown } from "../components/Markdown.tsx";
 import { MarkdownEditor } from "../components/MarkdownEditor.tsx";
@@ -73,6 +74,7 @@ export function DayPage() {
         <>
           {(datum <= berlinDate() || day.data.wetter) && <WeatherCard day={day.data} />}
           <Entry key={`${datum}-${stand ?? ""}`} day={day.data} fields={fields.data} />
+          <DayMails mails={day.data.mails} />
           <Group justify="space-between">
             <Title order={4}>Gesprächsnotizen</Title>
             {stand === undefined && (

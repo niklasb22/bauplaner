@@ -9,6 +9,7 @@ import { APP_VERSION, type Config } from "./config.ts";
 import { ExportService } from "./export/job.ts";
 import { timestamp } from "./fsUtil.ts";
 import { saveImage, THUMBNAIL_WIDTHS, type ThumbnailWidth, thumbnail } from "./images.ts";
+import { looksLikeMail, MAX_MAIL, mailHtml, mailText, parseMail } from "./mail.ts";
 import { createMcpServer } from "./mcp.ts";
 import type { Bauplaner } from "./service.ts";
 import { buildInfo } from "./version.ts";
@@ -102,6 +103,42 @@ export async function createHttpServer(app: Bauplaner, config: Config, weather: 
           .header("cache-control", "private, max-age=31536000, immutable")
           .send(fs.createReadStream(preview ?? path))
       );
+    },
+  );
+
+  const readMail = async (hash: string) => {
+    const { info, path } = app.getFile(hash);
+    if (!looksLikeMail(info.name, info.mimeType) || info.size > MAX_MAIL) {
+      throw new DomainError("nicht_gefunden", "Das ist keine E-Mail.");
+    }
+    return parseMail(path);
+  };
+  server.get<{ Params: { hash: string } }>("/api/mails/:hash", async (request) => {
+    const mail = await readMail(request.params.hash);
+    return {
+      text: mailText(mail),
+      html: mailHtml(mail),
+      anhaenge: mail.attachments.map((a, nummer) => ({
+        nummer,
+        name: a.filename || `Anhang ${nummer + 1}`,
+        mimeType: a.mimeType,
+        groesse: (a.content as ArrayBuffer).byteLength,
+      })),
+    };
+  });
+  server.get<{ Params: { hash: string; nummer: string } }>(
+    "/api/mails/:hash/anhang/:nummer",
+    async (request, reply) => {
+      const attachment = (await readMail(request.params.hash)).attachments[Number(request.params.nummer)];
+      if (!attachment) throw new DomainError("nicht_gefunden", "Anhang nicht gefunden");
+      // Anhänge stammen von außen: Nur Bilder und PDF werden angezeigt, alles andere gespeichert.
+      const inline = INLINE_TYPES.has(attachment.mimeType);
+      const name = encodeURIComponent(attachment.filename || "anhang");
+      return reply
+        .header("content-type", inline ? attachment.mimeType : "application/octet-stream")
+        .header("content-disposition", `${inline ? "inline" : "attachment"}; filename*=UTF-8''${name}`)
+        .header("x-content-type-options", "nosniff")
+        .send(Buffer.from(attachment.content as ArrayBuffer));
     },
   );
 
