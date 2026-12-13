@@ -357,3 +357,9 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 - **EX-05** Eine Erwähnung im PDF führt per Klick zum Erwähnten: E-Mails, Dokumente und Pläne, Rechnungen, Angebote, Aufgaben, Positionen, Kontakte und Wissenseinträge. „Anlage N“ führt zum Trennblatt der Anlage.
 - **EX-06** Damit jede Erwähnung ein Ziel hat, gibt es zusätzlich die abwählbaren Abschnitte Aufgabenliste, Angebotsliste sowie Dokumente und Pläne; die PDFs der Dokumente lassen sich anhängen.
 - Festlegung: Steht das Ziel nicht im PDF (Abschnitt abgewählt, archiviert), bleibt die Erwähnung reiner Text.
+
+### 8.3 Statistik
+
+- **ST-01** Die Einstellungen zeigen, wie viele Einträge die Datenbank je Bereich enthält.
+- **ST-02** Sie zeigen den belegten Speicher je Bestandteil: Datenbank, Bilder, PDF-Dateien, E-Mails, weitere Dateien, Vorschaubilder, Backups, Zwischendateien und die Summe.
+- Festlegung: Archivierte Einträge werden getrennt gezählt. Die Statistik zeigt immer den aktuellen Stand, auch in der Ansicht früherer Stände.

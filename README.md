@@ -195,6 +195,9 @@ lässt sich in Euro oder Prozent auf mehrere Positionen aufteilen. Gewarnt wird,
 Schätzung × Fortschritt liegen (Schwellen in den Einstellungen). Ist eine Position fertig, die Rechnung aber noch
 nicht da, am besten eine „erwartete“ Rechnung eintragen, sonst liegt die Prognose zu niedrig.
 
+**Warnungen und Statistik:** Unter Einstellungen. Die Warnungen nennen E-Mail-Adressen ohne Kontakt, die
+Statistik zählt die Einträge und zeigt den Speicherbedarf je Bestandteil.
+
 **PDF-Export:** Unter Einstellungen. Abschnitte, Zeitraum des Tagebuchs, Anhänge und Bildgröße sind wählbar.
 Der Server setzt das Dokument mit [Paged.js](https://pagedjs.org) und Chromium und hängt die Original-PDFs an.
 Erwähnungen sind im PDF anklickbar und führen zur Mail, zum Dokument, zur Position usw.

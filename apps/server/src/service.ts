@@ -8,6 +8,7 @@ import {
   applyEvent,
   berlinDate,
   commands,
+  countEntries,
   DomainError,
   type EventSource,
   eventDefinitions,
@@ -16,6 +17,7 @@ import {
   queries,
   replay,
   type State,
+  type Statistics,
   type StoredEvent,
   upcastEvent,
   type WeatherData,
@@ -28,6 +30,7 @@ import { EventStore } from "./eventStore.ts";
 import { exists, timestamp } from "./fsUtil.ts";
 import { ReadWriteLock } from "./lock.ts";
 import { looksLikeMail, MAX_MAIL, mailHeaders } from "./mail.ts";
+import { storageUsage } from "./statistics.ts";
 
 export interface Origin {
   source: EventSource;
@@ -191,6 +194,15 @@ export class Bauplaner {
   whileReading<T>(task: () => Promise<T>): Promise<T> {
     this.assertAvailable();
     return this.lock.shared(task);
+  }
+
+  /** Zahlen zum aktuellen Stand und der belegte Speicher. */
+  statistics(): Promise<Statistics> {
+    return this.whileReading(async () => ({
+      eintraege: countEntries(this.state),
+      aenderungen: this.state.lastSeq,
+      speicher: await storageUsage(this.dataDir, this.state.files),
+    }));
   }
 
   getFile(hash: string) {

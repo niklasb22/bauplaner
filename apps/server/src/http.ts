@@ -61,6 +61,7 @@ export async function createHttpServer(app: Bauplaner, config: Config, weather: 
   server.get("/health", async () => ({ status: "ok", version: APP_VERSION }));
   const info = buildInfo();
   server.get("/api/version", async () => info);
+  server.get("/api/statistik", async () => app.statistics());
 
   server.post<{ Params: { name: string } }>("/api/befehle/:name", async (request) =>
     app.execute(request.params.name, request.body, UI),

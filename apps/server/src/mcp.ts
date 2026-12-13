@@ -124,6 +124,19 @@ function registerExtraTools(server: McpServer, app: Bauplaner, weather: WeatherS
     },
   );
   server.registerTool(
+    "statistik_lesen",
+    {
+      title: "Statistik lesen",
+      description: "Liefert die Zahl der Einträge je Bereich und den belegten Speicher je Bestandteil.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      const statistics = await app.statistics();
+      return run(() => statistics);
+    },
+  );
+  server.registerTool(
     "wetter_abrufen",
     {
       title: "Wetter neu abrufen",

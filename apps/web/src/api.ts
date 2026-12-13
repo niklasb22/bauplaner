@@ -6,6 +6,7 @@ import type {
   PositionNode,
   ProjectOverview,
   ReferenceTarget,
+  Statistics,
 } from "@bauplaner/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
@@ -87,6 +88,8 @@ export function restore(file: File) {
   form.append("datei", file);
   return send<{ ereignisse: number }>("/api/wiederherstellen", { method: "POST", body: form });
 }
+
+export const fetchStatistics = () => send<Statistics>("/api/statistik", {});
 
 export const startExport = (options: ExportOptions) => send<ExportJob>("/api/export", json(options));
 export const exportStatus = (id: string) => send<ExportJob>(`/api/export/${id}`, {});

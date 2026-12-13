@@ -18,6 +18,7 @@ export * from "./registry.ts";
 export * from "./schedule.ts";
 export * from "./scheduleQueries.ts";
 export * from "./state.ts";
+export * from "./statistics.ts";
 export * from "./tasks.ts";
 export * from "./tree.ts";
 export * from "./warnings.ts";

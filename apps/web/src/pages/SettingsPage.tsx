@@ -22,6 +22,7 @@ import { FieldSettings, LocationSettings } from "../components/DiarySettings.tsx
 import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { ExportCard } from "../components/ExportCard.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
+import { StatisticsCard } from "../components/StatisticsCard.tsx";
 import { WarningsCard } from "../components/WarningsCard.tsx";
 import { InPlace } from "../documentLink.ts";
 import { moneyInput } from "../format.ts";
@@ -179,6 +180,7 @@ export function SettingsPage() {
       <FieldSettings />
       {!readOnly && <ExportCard />}
       {!readOnly && <Backup />}
+      <StatisticsCard />
       <Card withBorder>
         <Stack align="flex-start">
           <Title order={3}>Zeitachse</Title>
