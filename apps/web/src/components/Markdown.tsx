@@ -6,6 +6,7 @@ import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { useReferences } from "../api.ts";
+import { useDocumentLink } from "../documentLink.ts";
 
 export const fileUrl = (hash: string, width?: 400 | 1200) =>
   `/api/dateien/${hash}${width ? `?breite=${width}` : ""}`;
@@ -15,10 +16,11 @@ const urlTransform = (url: string) => (internalUrl.test(url) ? url : defaultUrlT
 /** Verweis auf etwas in der App. Positionen tragen ihren aktuellen Namen. */
 function Reference({ art, id, children }: { art: ReferenceKind; id: string; children: ReactNode }) {
   const targets = useReferences();
+  const documentLink = useDocumentLink();
   const target = targets.data?.find((t) => t.art === art && t.id === id);
   const link = {
     pos: { to: "/positionen", search: { position: id } },
-    doc: { to: "/dokumente", search: { dokument: id } },
+    doc: documentLink(id),
     rechnung: { to: "/kosten", search: { rechnung: id } },
     angebot: { to: "/positionen", search: { position: target?.positionId } },
     wiki: { to: "/wissen", search: { seite: id } },

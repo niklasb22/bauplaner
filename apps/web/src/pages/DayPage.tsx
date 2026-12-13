@@ -19,12 +19,14 @@ import { type FormEvent, useState } from "react";
 import { useCommand, useData, useStand } from "../api.ts";
 import { DayMails } from "../components/DayMails.tsx";
 import { DayPlans } from "../components/DayPlans.tsx";
+import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { FieldInput } from "../components/FieldInput.tsx";
 import { Markdown } from "../components/Markdown.tsx";
 import { MarkdownEditor } from "../components/MarkdownEditor.tsx";
 import { NoteDrawer } from "../components/NoteDrawer.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
 import { WeatherCard } from "../components/WeatherCard.tsx";
+import { DiaryDate } from "../documentLink.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
 
 export const longDate = (date: string) => dayjs(date).locale("de").format("dddd, D. MMMM YYYY");
@@ -40,6 +42,7 @@ const toDraft = (day: DiaryDay) => ({
 export function DayPage() {
   const { datum } = useParams({ strict: false }) as { datum: string };
   const note = useSearch({ strict: false }).notiz ?? null;
+  const document = useSearch({ strict: false }).dokument ?? null;
   const navigate = useNavigate();
   const stand = useStand();
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(datum) && dayjs(datum).format("YYYY-MM-DD") === datum;
@@ -54,57 +57,64 @@ export function DayPage() {
   if (!valid) return <Alert color="red">Ungültiges Datum.</Alert>;
 
   return (
-    <Stack>
-      <Anchor component={Link} to="/tagebuch" size="sm">
-        ← Alle Tage
-      </Anchor>
-      <Group justify="space-between" wrap="nowrap">
-        <ActionIcon variant="default" size="lg" aria-label="Vorheriger Tag" onClick={() => shift(-1)}>
-          <IconChevronLeft size={18} />
-        </ActionIcon>
-        <Title order={3} ta="center">
-          {longDate(datum)}
-        </Title>
-        <ActionIcon variant="default" size="lg" aria-label="Nächster Tag" onClick={() => shift(1)}>
-          <IconChevronRight size={18} />
-        </ActionIcon>
-      </Group>
-      {day.error && <Alert color="red">{day.error.message}</Alert>}
-      {(!day.data || !fields.data) && !day.error && <Loader />}
-      {day.data && fields.data && (
-        <>
-          {(datum <= berlinDate() || day.data.wetter) && <WeatherCard day={day.data} />}
-          <Entry key={`${datum}-${stand ?? ""}`} day={day.data} fields={fields.data} />
-          <DayPlans plans={day.data.plaene} />
-          <DayMails mails={day.data.mails} />
-          <Group justify="space-between">
-            <Title order={4}>Gesprächsnotizen</Title>
-            {stand === undefined && (
-              <Button variant="light" leftSection={<IconPlus size={16} />} onClick={() => selectNote("neu")}>
-                Neue Notiz
-              </Button>
-            )}
-          </Group>
-          {day.data.notizen.length === 0 && <Text c="dimmed">Keine Gesprächsnotizen.</Text>}
-          {day.data.notizen.map((n) => (
-            <Card
-              key={n.id}
-              withBorder
-              component="button"
-              type="button"
-              ta="left"
-              onClick={() => selectNote(n.id)}
-            >
-              <Text fw={500}>{n.titel}</Text>
-              <Text size="sm" c="dimmed">
-                {n.teilnehmer.map((t) => t.name).join(", ")}
-              </Text>
-            </Card>
-          ))}
-        </>
-      )}
-      <NoteDrawer id={note} date={datum} onSelect={selectNote} />
-    </Stack>
+    <DiaryDate value={datum}>
+      <Stack>
+        <Anchor component={Link} to="/tagebuch" size="sm">
+          ← Alle Tage
+        </Anchor>
+        <Group justify="space-between" wrap="nowrap">
+          <ActionIcon variant="default" size="lg" aria-label="Vorheriger Tag" onClick={() => shift(-1)}>
+            <IconChevronLeft size={18} />
+          </ActionIcon>
+          <Title order={3} ta="center">
+            {longDate(datum)}
+          </Title>
+          <ActionIcon variant="default" size="lg" aria-label="Nächster Tag" onClick={() => shift(1)}>
+            <IconChevronRight size={18} />
+          </ActionIcon>
+        </Group>
+        {day.error && <Alert color="red">{day.error.message}</Alert>}
+        {(!day.data || !fields.data) && !day.error && <Loader />}
+        {day.data && fields.data && (
+          <>
+            {(datum <= berlinDate() || day.data.wetter) && <WeatherCard day={day.data} />}
+            <Entry key={`${datum}-${stand ?? ""}`} day={day.data} fields={fields.data} />
+            <DayPlans plans={day.data.plaene} />
+            <DayMails mails={day.data.mails} />
+            <Group justify="space-between">
+              <Title order={4}>Gesprächsnotizen</Title>
+              {stand === undefined && (
+                <Button
+                  variant="light"
+                  leftSection={<IconPlus size={16} />}
+                  onClick={() => selectNote("neu")}
+                >
+                  Neue Notiz
+                </Button>
+              )}
+            </Group>
+            {day.data.notizen.length === 0 && <Text c="dimmed">Keine Gesprächsnotizen.</Text>}
+            {day.data.notizen.map((n) => (
+              <Card
+                key={n.id}
+                withBorder
+                component="button"
+                type="button"
+                ta="left"
+                onClick={() => selectNote(n.id)}
+              >
+                <Text fw={500}>{n.titel}</Text>
+                <Text size="sm" c="dimmed">
+                  {n.teilnehmer.map((t) => t.name).join(", ")}
+                </Text>
+              </Card>
+            ))}
+          </>
+        )}
+        <NoteDrawer id={note} date={datum} onSelect={selectNote} />
+        <DocumentDrawer id={document} onClose={() => go(datum)} />
+      </Stack>
+    </DiaryDate>
   );
 }
 

@@ -117,6 +117,8 @@ test("E-Mail ablegen, lesen und im Tagebuch wiederfinden", async ({ page }, info
   await page.goto(`/tagebuch/2027-06-0${day}`);
   await page.getByRole("link", { name: new RegExp(`Aufmass ${suffix}`) }).click();
   await expect(page.getByRole("dialog")).toContainText("das Aufmass folgt.");
+  // Nur die Seitenleiste geht auf, das Tagebuch bleibt.
+  await expect(page).toHaveURL(new RegExp(`/tagebuch/2027-06-0${day}\\?dokument=`));
 
   expect(await page.title()).not.toBe("gekapert");
   expect(outside).toEqual([]);

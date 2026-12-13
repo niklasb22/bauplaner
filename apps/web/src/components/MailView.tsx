@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { fetchMail } from "../api.ts";
+import { useDocumentLink } from "../documentLink.ts";
 import { formatDate, formatSize } from "../format.ts";
 
 export const formatSent = (mail: MailEntry | { gesendet: string | null }) =>
@@ -29,6 +30,7 @@ export function MailView({ document }: { document: DocumentDetail }) {
   const [quoted, setQuoted] = useState(false);
   const body = useQuery({ queryKey: ["mail", hash], queryFn: () => fetchMail(hash), staleTime: Infinity });
   const mail = document.mail!;
+  const documentLink = useDocumentLink();
   const parts = splitQuote(body.data?.text ?? "");
 
   return (
@@ -111,9 +113,7 @@ export function MailView({ document }: { document: DocumentDetail }) {
               <Anchor
                 key={entry.dokumentId}
                 size="sm"
-                renderRoot={(props) => (
-                  <Link {...props} to="/dokumente" search={{ dokument: entry.dokumentId }} />
-                )}
+                renderRoot={(props) => <Link {...props} {...documentLink(entry.dokumentId)} />}
               >
                 {formatDate(entry.datum)} · {entry.von}
               </Anchor>

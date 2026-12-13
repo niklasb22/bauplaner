@@ -243,8 +243,9 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/tagebuch/$datum",
     component: DayPage,
-    validateSearch: (search: Record<string, unknown>): { notiz?: string } => ({
+    validateSearch: (search: Record<string, unknown>): { notiz?: string; dokument?: string } => ({
       notiz: typeof search.notiz === "string" ? search.notiz : undefined,
+      dokument: typeof search.dokument === "string" ? search.dokument : undefined,
     }),
   }),
   createRoute({
