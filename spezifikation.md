@@ -219,3 +219,59 @@ Eine Installation verwaltet genau **ein** Bauprojekt und hat genau **einen** Nut
 - Vergleich zweier Datenstände
 - Weitere Sondereintragstypen (Begehung, Abnahme, Mangel mit Status)
 - Benutzerdefinierte Felder auch für Positionen
+
+## 6. Erweiterungen (Version 1.1)
+
+Jede Erweiterung ist eine eigene Anforderung. Die Reihenfolge ist die Priorität.
+
+### 6.1 Heute-Linie im Gantt
+
+- **GA-01** Das Gantt-Diagramm zeigt den heutigen Tag als rote senkrechte Linie, in der App und im PDF-Export.
+
+### 6.2 Versionsinfo
+
+- **VI-01** Die Einstellungen zeigen den letzten Git-Tag (falls vorhanden) und den Commit-Hash der laufenden App.
+- **VI-02** Beide Angaben werden beim Bauen des Docker-Images ohne zusätzliche Handgriffe übernommen.
+
+### 6.3 Kontakte
+
+- **KT-05** Telefonnummer und E-Mail-Adresse sind anklickbar (Anruf bzw. neue E-Mail), in der App und im PDF.
+- **KT-06** Kontakte erscheinen im PDF-Export (Abschnitt Kontaktliste, siehe EX-03).
+
+### 6.4 Sonstige Dokumente
+
+- **DO-01** Ein eigener Reiter „Dokumente“ verwaltet Dateien beliebigen Typs mit Titel, Datum und Zuordnung zu Positionen.
+- **DO-02** Dokumente, Rechnungen und Angebote lassen sich aus Tagebuch und Wissensdatenbank referenzieren.
+- **DO-03** An einen Tageseintrag lassen sich außer Bildern auch andere Dateien anhängen (z. B. PDF, .eml). Sie landen bei den sonstigen Dokumenten und werden im Eintrag verlinkt.
+- **DO-04** Dokumente werden wie alles andere nur archiviert, nie gelöscht.
+
+### 6.5 E-Mails
+
+- **EM-01** E-Mails kommen ausschließlich per Upload als `.eml` in die App (Oberfläche oder MCP). Die App greift auf kein Postfach zu.
+- **EM-02** Die App zeigt E-Mails an (Absender, Empfänger, Datum, Betreff, Text, Anhänge) und fasst Konversationen zusammen.
+- **EM-03** Eine E-Mail erscheint automatisch im Bautagebuch am Tag ihres Versands (Europe/Berlin).
+- **EM-04** E-Mail-Konversationen lassen sich in den PDF-Export aufnehmen.
+- **EM-05** Beim Anzeigen wird nichts aus dem Internet nachgeladen und kein Skript ausgeführt.
+
+### 6.6 Pläne
+
+- **PL-01** Bau- und Ausführungspläne (PDF oder Bild) werden mit Titel hochgeladen und Positionen zugeordnet.
+- **PL-02** Zu einem Plan lassen sich neue Versionen mit Datum und kurzer Beschreibung der Änderung hochladen. Ältere Versionen bleiben abrufbar.
+- **PL-03** Jede Version erscheint im Bautagebuch am angegebenen Datum.
+
+### 6.7 Wissensgraph
+
+- **GR-01** Alles, was referenzierbar ist, erscheint als Knoten in einem Graphen: Positionen, Kontakte, Tagebuchtage, Gesprächsnotizen, Dokumente, E-Mails, Pläne, Rechnungen, Angebote und Wissenseinträge.
+- **GR-02** Kanten zeigen die Beziehungen, sowohl die fachlichen (z. B. Rechnung → Position) als auch Verweise aus Texten.
+- **GR-03** Der Graph lässt sich nach Art filtern; ein Knoten führt zur zugehörigen Ansicht.
+
+### 6.8 Wissensdatenbank
+
+- **WI-01** Wissenseinträge in Markdown (z. B. Gedanken zur Heizung), als Baum mit Untereinträgen.
+- **WI-02** Einträge können alles Referenzierbare verweisen und selbst referenziert werden.
+
+### 6.9 PWA
+
+- **PWA-01** Die App lässt sich auf Handy und Desktop installieren.
+- **PWA-02** Ohne Netz sind die zuletzt geladenen Daten lesbar. Ändern geht nur mit Verbindung; ungespeicherte Eingaben bleiben erhalten.
+- **PWA-03** Das nötige HTTPS wird auf dem einfachsten Weg bereitgestellt und in der README beschrieben (Tailscale).

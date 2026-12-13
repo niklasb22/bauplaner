@@ -16,7 +16,14 @@ const month = new Intl.DateTimeFormat("de-DE", { month: "short", year: "2-digit"
 const chunks = <T,>(list: T[], size: number) =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 
-function Chart({ rows, from, days }: { rows: ScheduleRow[]; from: number; days: number }) {
+interface ChartProps {
+  rows: ScheduleRow[];
+  from: number;
+  days: number;
+  today: number;
+}
+
+function Chart({ rows, from, days, today }: ChartProps) {
   const scale = (WIDTH - LABEL) / days;
   const x = (d: number) => LABEL + (d - from) * scale;
   const height = HEAD + rows.length * ROW;
@@ -110,14 +117,26 @@ function Chart({ rows, from, days }: { rows: ScheduleRow[]; from: number; days: 
         );
       })}
       <line x1={LABEL} x2={LABEL} y1={0} y2={height} stroke="#888" />
+      {today >= from && today < from + days && (
+        <line
+          className="heute"
+          x1={x(today + 0.5)}
+          x2={x(today + 0.5)}
+          y1={0}
+          y2={height}
+          stroke="#d64545"
+          strokeWidth={1.5}
+        />
+      )}
     </svg>
   );
 }
 
-export function Gantt({ rows }: { rows: ScheduleRow[] }) {
+export function Gantt({ rows, today: iso }: { rows: ScheduleRow[]; today: string }) {
+  const today = day(iso);
   const dated = rows.filter((r) => r.start && r.ende);
-  const first = Math.min(...dated.map((r) => day(r.start!)));
-  const last = Math.max(...dated.map((r) => day(r.ende!)));
+  const first = Math.min(today, ...dated.map((r) => day(r.start!)));
+  const last = Math.max(today, ...dated.map((r) => day(r.ende!)));
   const total = last - first + 1;
   const periods = Math.ceil(total / DAYS_PER_CHART);
   // Bei mehreren Blättern haben alle denselben Maßstab.
@@ -131,7 +150,7 @@ export function Gantt({ rows }: { rows: ScheduleRow[] }) {
           (r) => periods === 1 || (r.start && r.ende && day(r.start) < from + days && day(r.ende) >= from),
         );
         return chunks(inPeriod, ROWS_PER_CHART).map((part) => (
-          <Chart key={`${from}-${part[0]!.id}`} rows={part} from={from} days={days} />
+          <Chart key={`${from}-${part[0]!.id}`} rows={part} from={from} days={days} today={today} />
         ));
       })}
     </>

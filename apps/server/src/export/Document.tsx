@@ -229,9 +229,9 @@ export function ExportDocument({ data, options, attachments, today }: Props) {
             <>
               <p className="meta">
                 {date(data.terminplan.projektstart)} bis {date(data.terminplan.ende)}. Ausgefüllt: erledigter
-                Anteil. Rot: überfällig.
+                Anteil. Rot: überfällig. Rote Linie: heute.
               </p>
-              <Gantt rows={data.terminplan.zeilen} />
+              <Gantt rows={data.terminplan.zeilen} today={today} />
             </>
           ) : (
             <Empty text="Ohne Projektstart und Positionen gibt es keinen Terminplan." />

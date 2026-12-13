@@ -14,3 +14,19 @@
 .wxi-menu-right::before {
   content: "▸";
 }
+
+/* Die Linie „Heute“. Die freie Ausgabe der Bibliothek zeigt keine eigenen Markierungen. */
+.gantt-rahmen {
+  height: 100%;
+}
+
+.gantt-heute {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--mantine-color-red-6);
+  pointer-events: none;
+  z-index: 5;
+}

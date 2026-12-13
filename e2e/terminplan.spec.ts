@@ -43,6 +43,7 @@ test("Abhängigkeit anlegen, Dauer ändern, Nachfolger im Diagramm sehen", async
   const chart = page.locator(".wx-gantt");
   await expect(chart.getByText(slab).first()).toBeVisible();
   await expect(chart.locator(".wx-bar").first()).toBeVisible();
+  await expect(page.locator(".gantt-heute")).toBeVisible();
   await page.screenshot({ path: info.outputPath("diagramm.png"), animations: "disabled" });
   await chart.getByText(slab).first().click();
   await expect(drawer.getByText("Geplant: 11.03.2027 – 13.03.2027")).toBeVisible();
