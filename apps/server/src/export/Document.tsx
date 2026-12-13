@@ -4,9 +4,11 @@ import {
   type DiaryDay,
   type ExportOptions,
   type ExportSection,
+  internalUrl,
   mailHref,
   type NoteInfo,
   type PositionNode,
+  parseReference,
   statusLabels,
   telHref,
 } from "@bauplaner/core";
@@ -55,11 +57,14 @@ function Text({ text, names }: { text: string; names: Map<string, string> }) {
     <div className="markdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkBreaks]}
-        urlTransform={(url) => (/^(pos|file):/.test(url) ? url : defaultUrlTransform(url))}
+        urlTransform={(url) => (internalUrl.test(url) ? url : defaultUrlTransform(url))}
         components={{
           a({ href, children }) {
-            if (href?.startsWith("pos:")) {
-              return <span className="reference">{names.get(href.slice(4)) ?? children}</span>;
+            const reference = href ? parseReference(href) : null;
+            if (reference) {
+              // Positionen tragen ihren aktuellen Namen, alles andere den Text des Verweises.
+              const name = reference.art === "pos" ? names.get(reference.id) : undefined;
+              return <span className="reference">{name ?? children}</span>;
             }
             return href?.startsWith("file:") ? <span>{children}</span> : <a href={href}>{children}</a>;
           },

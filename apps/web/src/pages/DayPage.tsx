@@ -159,7 +159,12 @@ function Entry({ day, fields }: { day: DiaryDay; fields: FieldInfo[] }) {
       {form.restored && <Alert color="blue">Ungespeicherte Eingaben wiederhergestellt.</Alert>}
       {editing ? (
         <>
-          <MarkdownEditor label="Eintrag" value={draft.text} onChange={(value) => set("text", value)} />
+          <MarkdownEditor
+            label="Eintrag"
+            date={day.datum}
+            value={draft.text}
+            onChange={(value) => set("text", value)}
+          />
           {fields
             .filter((field) => !field.ausgeblendet || field.id in draft.felder)
             .map((field) => (

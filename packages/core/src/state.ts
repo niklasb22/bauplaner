@@ -101,6 +101,16 @@ export interface Contact {
   archived: boolean;
 }
 
+export interface Document {
+  id: string;
+  title: string;
+  date: string;
+  description: string;
+  positionIds: string[];
+  fileHash: string;
+  archived: boolean;
+}
+
 /** Schlüssel der obersten Ebene in `State.children`. */
 export const ROOT = "";
 
@@ -132,6 +142,7 @@ export interface State {
   estimates: Map<string, Estimate[]>;
   offers: Map<string, Offer>;
   invoices: Map<string, Invoice>;
+  documents: Map<string, Document>;
   /** Ab wann Rechnungen als auffällig hoch gelten (KO-05). */
   costWarning: { percent: number; minimumCents: number };
 }
@@ -155,6 +166,7 @@ export function initialState(): State {
     estimates: new Map(),
     offers: new Map(),
     invoices: new Map(),
+    documents: new Map(),
     costWarning: { percent: 20, minimumCents: 50_000 },
   };
 }
@@ -281,6 +293,20 @@ export function applyEvent(state: State, event: DomainEvent): void {
     case "InvoiceArchived":
     case "InvoiceRestored":
       patch(state.invoices, event.data.invoiceId, { archived: event.type === "InvoiceArchived" });
+      break;
+    case "DocumentCreated": {
+      const { documentId, ...data } = event.data;
+      state.documents.set(documentId, { id: documentId, archived: false, ...data });
+      break;
+    }
+    case "DocumentChanged": {
+      const { documentId, ...changes } = event.data;
+      patch(state.documents, documentId, changes);
+      break;
+    }
+    case "DocumentArchived":
+    case "DocumentRestored":
+      patch(state.documents, event.data.documentId, { archived: event.type === "DocumentArchived" });
       break;
     case "ContactCreated": {
       const { contactId, ...data } = event.data;

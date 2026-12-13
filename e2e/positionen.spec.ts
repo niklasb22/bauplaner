@@ -62,7 +62,9 @@ test("Baustruktur pflegen, früheren Stand ansehen, archivieren", async ({ page 
     // Neuen Kontakt direkt in der Auswahl anlegen.
     const contact = dialog.getByRole("combobox", { name: "Ausführender Kontakt" });
     await contact.fill(company);
+    const created = page.waitForResponse("**/api/befehle/kontakt_anlegen");
     await page.getByRole("option", { name: `„${company}“ neu anlegen` }).click();
+    await created;
     await expect(contact).toHaveValue(company);
   });
   await edit(page, concrete, async (dialog) => {

@@ -1,3 +1,4 @@
+import { type ReferenceTarget, referenceKinds, referenceLink } from "@bauplaner/core";
 import { autocompletion, type CompletionContext } from "@codemirror/autocomplete";
 import { markdown } from "@codemirror/lang-markdown";
 import {
@@ -21,10 +22,10 @@ import {
   Text,
   useComputedColorScheme,
 } from "@mantine/core";
-import { IconCamera, IconPhoto } from "@tabler/icons-react";
+import { IconCamera, IconPaperclip, IconPhoto } from "@tabler/icons-react";
 import CodeMirror, { type ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { useMemo, useRef, useState } from "react";
-import { flatten, uploadImage, usePositions } from "../api.ts";
+import { addDocument, uploadImage, useReferences } from "../api.ts";
 
 const MODE_KEY = "bauplaner.bildmodus";
 type Mode = "verkleinert" | "original";
@@ -39,7 +40,7 @@ class Ellipsis extends WidgetType {
   }
 }
 const references = new MatchDecorator({
-  regexp: /\((?:pos:[0-9a-f-]{36}|file:[0-9a-f]{64})\)/g,
+  regexp: new RegExp(`\\((?:(?:${referenceKinds.join("|")}):[0-9a-f-]{36}|file:[0-9a-f]{64})\\)`, "g"),
   decoration: Decoration.replace({ widget: new Ellipsis() }),
 });
 const hideIds = ViewPlugin.fromClass(
@@ -59,18 +60,19 @@ const hideIds = ViewPlugin.fromClass(
   },
 );
 
-const images = (list: FileList | null | undefined) =>
-  [...(list ?? [])].filter((f) => f.type.startsWith("image/"));
+const KINDS = { pos: "Position", doc: "Dokument", rechnung: "Rechnung", angebot: "Angebot" };
 
 interface Props {
   label: string;
   value: string;
   onChange(value: string): void;
+  /** Datum, unter dem angehängte Dateien abgelegt werden. */
+  date?: string;
 }
 
-export function MarkdownEditor({ label, value, onChange }: Props) {
+export function MarkdownEditor({ label, value, onChange, date }: Props) {
   const scheme = useComputedColorScheme("light");
-  const positions = usePositions();
+  const targets = useReferences();
   const editor = useRef<ReactCodeMirrorRef>(null);
   const [pending, setPending] = useState<File[]>([]);
   // Der Titel soll beim Ausblenden des Dialogs nicht auf "0 Bilder" springen.
@@ -81,8 +83,9 @@ export function MarkdownEditor({ label, value, onChange }: Props) {
   const lastMode = (localStorage.getItem(MODE_KEY) as Mode | null) ?? "verkleinert";
 
   // Über eine Ref, damit die Erweiterungen nicht bei jeder Änderung neu aufgebaut werden.
-  const candidates = useRef<{ id: string; name: string; pfad: string }[]>([]);
-  candidates.current = flatten(positions.data ?? []);
+  const candidates = useRef<ReferenceTarget[]>([]);
+  candidates.current = (targets.data ?? []).filter((t) => !t.archiviert);
+  const drop = useRef<(files: File[]) => void>(() => {});
 
   const extensions = useMemo(() => {
     const mention = (context: CompletionContext) => {
@@ -90,20 +93,21 @@ export function MarkdownEditor({ label, value, onChange }: Props) {
       if (!typed) return null;
       const term = typed.text.slice(1).toLocaleLowerCase("de");
       const options = candidates.current
-        .filter((p) => p.pfad.toLocaleLowerCase("de").includes(term))
+        .filter((c) => `${KINDS[c.art]} ${c.name} ${c.detail}`.toLocaleLowerCase("de").includes(term))
         .slice(0, 30)
-        .map((p) => ({
-          label: p.name,
-          detail: p.pfad === p.name ? undefined : p.pfad,
-          apply: `[${p.name.replace(/[[\]]/g, "")}](pos:${p.id}) `,
+        .map((c) => ({
+          label: c.name,
+          detail:
+            c.art === "pos" ? (c.detail === c.name ? undefined : c.detail) : `${KINDS[c.art]}, ${c.detail}`,
+          apply: `${referenceLink(c.art, c.id, c.name)} `,
         }));
       return options.length ? { from: typed.from, options, filter: false } : null;
     };
     const receive = (event: Event, list: FileList | null | undefined) => {
-      const files = images(list);
+      const files = [...(list ?? [])];
       if (files.length === 0) return false;
       event.preventDefault();
-      setPending(files);
+      drop.current(files);
       return true;
     };
     return [
@@ -111,7 +115,7 @@ export function MarkdownEditor({ label, value, onChange }: Props) {
       EditorView.lineWrapping,
       autocompletion({ override: [mention], icons: false }),
       hideIds,
-      placeholder("Was ist passiert? Mit @ eine Position verknüpfen."),
+      placeholder("Was ist passiert? Mit @ verknüpfen."),
       EditorView.contentAttributes.of({
         "aria-label": label,
         spellcheck: "true",
@@ -131,6 +135,29 @@ export function MarkdownEditor({ label, value, onChange }: Props) {
     const before = at > 0 && view.state.sliceDoc(at - 1, at) !== "\n" ? "\n" : "";
     const block = `${before}${text}\n`;
     view.dispatch({ changes: { from: at, insert: block }, selection: { anchor: at + block.length } });
+  };
+
+  /** Andere Dateien als Bilder werden Dokumente, der Text verweist darauf. */
+  const attach = async (files: File[]) => {
+    setBusy(true);
+    setError(null);
+    try {
+      for (const file of files) {
+        const document = await addDocument(file, date);
+        insert(referenceLink("doc", document.id, document.titel));
+      }
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  drop.current = (files) => {
+    const pictures = files.filter((f) => f.type.startsWith("image/"));
+    const others = files.filter((f) => !f.type.startsWith("image/"));
+    if (pictures.length) setPending(pictures);
+    if (others.length) void attach(others);
   };
 
   const upload = async (mode: Mode) => {
@@ -182,6 +209,18 @@ export function MarkdownEditor({ label, value, onChange }: Props) {
           {(props) => (
             <Button {...props} variant="default" leftSection={<IconPhoto size={16} />}>
               Bilder wählen
+            </Button>
+          )}
+        </FileButton>
+        <FileButton multiple onChange={(files) => drop.current(files)}>
+          {(props) => (
+            <Button
+              {...props}
+              variant="default"
+              loading={busy && pending.length === 0}
+              leftSection={<IconPaperclip size={16} />}
+            >
+              Datei anhängen
             </Button>
           )}
         </FileButton>

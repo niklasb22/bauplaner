@@ -24,6 +24,10 @@ export const eventAreas: Record<EventType, Area> = {
   InvoiceChanged: "kosten",
   InvoiceArchived: "kosten",
   InvoiceRestored: "kosten",
+  DocumentCreated: "dateien",
+  DocumentChanged: "dateien",
+  DocumentArchived: "dateien",
+  DocumentRestored: "dateien",
   ContactCreated: "kontakte",
   ContactChanged: "kontakte",
   ContactArchived: "kontakte",
@@ -57,6 +61,7 @@ const parentName = (state: State, id: string | null) =>
 const contactName = (state: State, id: string | null) =>
   id ? `„${state.contacts.get(id)?.name ?? "?"}“` : "keiner";
 
+const documentTitle = (state: State, id: string) => `„${state.documents.get(id)?.title ?? "?"}“`;
 const noteTitle = (state: State, id: string) => `„${state.notes.get(id)?.title ?? "?"}“`;
 
 function describeChange(before: State, data: EventData<"PositionChanged">): string {
@@ -197,6 +202,19 @@ export function describeEvent(before: State, event: DomainEvent): string {
       const action = event.type === "InvoiceArchived" ? "archiviert" : "wiederhergestellt";
       return `Rechnung von ${contactName(before, invoice?.contactId ?? null)} über ${formatCents(invoice?.amountCents ?? 0)} ${action}`;
     }
+    case "DocumentCreated":
+      return `Dokument „${event.data.title}“ abgelegt`;
+    case "DocumentChanged": {
+      const labels = { title: "Titel", date: "Datum", description: "Beschreibung", positionIds: "Zuordnung" };
+      const fields = Object.entries(labels)
+        .filter(([key]) => event.data[key as keyof typeof labels] !== undefined)
+        .map(([, label]) => label);
+      return `Dokument ${documentTitle(before, event.data.documentId)}: ${fields.join(", ")} geändert`;
+    }
+    case "DocumentArchived":
+      return `Dokument ${documentTitle(before, event.data.documentId)} archiviert`;
+    case "DocumentRestored":
+      return `Dokument ${documentTitle(before, event.data.documentId)} wiederhergestellt`;
     case "ContactCreated":
       return `Kontakt „${event.data.name}“ angelegt`;
     case "ContactChanged": {

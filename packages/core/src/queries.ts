@@ -2,8 +2,9 @@ import { z } from "zod";
 import { contactRef, positionRef } from "./commands/shared.ts";
 import { costQueries, type InvoiceInfo, invoiceInfo, type OfferInfo, offerInfo } from "./costQueries.ts";
 import { type Area, describeEvent, eventAreas } from "./describe.ts";
-import { type DiaryHit, mentionsOfPosition, type NoteInfo, noteInfo } from "./diary.ts";
+import { type DiaryHit, mentionsOf, type NoteInfo, noteInfo } from "./diary.ts";
 import { diaryQueries } from "./diaryQueries.ts";
+import { documentQueries } from "./documentQueries.ts";
 import { type Location, type PositionStatus, upcastEvent } from "./events.ts";
 import { toEuro } from "./money.ts";
 import { defineQuery, type Query, type QueryContext } from "./registry.ts";
@@ -174,6 +175,7 @@ export const queries: Query[] = [
   ...diaryQueries,
   ...costQueries,
   ...scheduleQueries,
+  ...documentQueries,
   defineQuery({
     name: "projekt_uebersicht",
     title: "Projektübersicht",
@@ -220,7 +222,7 @@ export const queries: Query[] = [
       return {
         ...toNode(state, position, false),
         beschreibung: position.description,
-        erwaehnungen: mentionsOfPosition(state, position.id),
+        erwaehnungen: mentionsOf(state, "pos", position.id),
         termin: schedule(state).get(position.id) ?? null,
         fruehestens: position.earliestStart,
         istStart: position.actualStart,

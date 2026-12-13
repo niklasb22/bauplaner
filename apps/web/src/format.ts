@@ -24,3 +24,8 @@ export const moneyInput = {
   hideControls: true,
   inputMode: "decimal",
 } as const;
+
+export const formatSize = (bytes: number) =>
+  bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1024 / 1024).toLocaleString("de-DE", { maximumFractionDigits: 1 })} MB`;

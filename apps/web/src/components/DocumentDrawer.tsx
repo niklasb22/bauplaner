@@ -1,0 +1,175 @@
+import type { DocumentDetail } from "@bauplaner/core";
+import {
+  Alert,
+  Anchor,
+  Button,
+  Drawer,
+  Loader,
+  MultiSelect,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from "@mantine/core";
+import { DateInput } from "@mantine/dates";
+import { IconDownload } from "@tabler/icons-react";
+import { Link } from "@tanstack/react-router";
+import type { FormEvent } from "react";
+import { flatten, useCommand, useData, usePositions, useStand } from "../api.ts";
+import { formatDate, formatSize } from "../format.ts";
+import { changedFields, useDraft } from "../useDraft.ts";
+import { fileUrl } from "./Markdown.tsx";
+import { PdfButton } from "./PdfFile.tsx";
+import { SaveBar } from "./SaveBar.tsx";
+
+export function DocumentDrawer({ id, onClose }: { id: string | null; onClose(): void }) {
+  return (
+    <Drawer opened={id !== null} onClose={onClose} position="right" size="lg" title="Dokument">
+      {id && <Existing key={id} id={id} />}
+    </Drawer>
+  );
+}
+
+function Existing({ id }: { id: string }) {
+  const document = useData<DocumentDetail>("dokument_lesen", { dokument: id });
+  if (document.error) return <Alert color="red">{document.error.message}</Alert>;
+  if (!document.data) return <Loader />;
+  return <Form document={document.data} />;
+}
+
+const toDraft = (d: DocumentDetail) => ({
+  titel: d.titel,
+  datum: d.datum,
+  beschreibung: d.beschreibung,
+  positionen: d.positionen.map((p) => p.id),
+});
+
+function FileView({ file }: { file: DocumentDetail["datei"] }) {
+  return (
+    <Stack gap="xs" align="flex-start">
+      <Text size="sm" style={{ overflowWrap: "anywhere" }}>
+        {file.name} ({formatSize(file.groesse)})
+      </Text>
+      {file.mimeType === "application/pdf" && <PdfButton file={file} />}
+      {file.mimeType.startsWith("image/") && (
+        <a href={fileUrl(file.hash)} target="_blank" rel="noreferrer">
+          <img src={fileUrl(file.hash, 1200)} alt={file.name} style={{ maxWidth: "100%", maxHeight: 360 }} />
+        </a>
+      )}
+      <Button
+        component="a"
+        href={fileUrl(file.hash)}
+        download={file.name}
+        size="compact-sm"
+        variant="light"
+        leftSection={<IconDownload size={16} />}
+      >
+        Herunterladen
+      </Button>
+    </Stack>
+  );
+}
+
+function Form({ document }: { document: DocumentDetail }) {
+  const historic = useStand() !== undefined;
+  const readOnly = historic || document.archiviert;
+  const positions = usePositions(true);
+  const form = useDraft(document, (d) => d.version, toDraft);
+  const save = useCommand((result) => form.accept(result.geaendert));
+  const archive = useCommand();
+  const { draft, set } = form;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    save.mutate({
+      name: "dokument_aendern",
+      input: {
+        dokument: document.id,
+        erwarteteVersion: form.version,
+        ...changedFields(draft, toDraft(form.base)),
+      },
+    });
+  };
+
+  return (
+    <Stack>
+      {document.archiviert && <Alert>Dieses Dokument ist archiviert.</Alert>}
+      <FileView file={document.datei} />
+      <Stack component="form" onSubmit={submit}>
+        <TextInput
+          label="Titel"
+          required
+          disabled={readOnly}
+          value={draft.titel}
+          onChange={(e) => set("titel", e.target.value)}
+        />
+        <DateInput
+          label="Datum"
+          valueFormat="DD.MM.YYYY"
+          disabled={readOnly}
+          value={draft.datum}
+          onChange={(value) => value && set("datum", value)}
+        />
+        <MultiSelect
+          label="Positionen"
+          searchable
+          hidePickedOptions
+          disabled={readOnly}
+          data={flatten(positions.data ?? [])
+            .filter((p) => !p.archiviert || draft.positionen.includes(p.id))
+            .map((p) => ({ value: p.id, label: p.pfad }))}
+          value={draft.positionen}
+          onChange={(value) => set("positionen", value)}
+        />
+        <Textarea
+          label="Beschreibung"
+          autosize
+          minRows={2}
+          disabled={readOnly}
+          value={draft.beschreibung}
+          onChange={(e) => set("beschreibung", e.target.value)}
+        />
+        {!readOnly && (
+          <SaveBar
+            dirty={form.dirty}
+            pending={save.isPending}
+            error={save.error}
+            onDiscard={() => {
+              form.reset();
+              save.reset();
+            }}
+          />
+        )}
+      </Stack>
+      {document.erwaehnungen.length > 0 && <Title order={4}>Erwähnt im Tagebuch</Title>}
+      {document.erwaehnungen.map((hit) => (
+        <Anchor
+          key={`${hit.datum}-${hit.id ?? "tag"}`}
+          size="sm"
+          renderRoot={(props) => (
+            <Link {...props} to="/tagebuch/$datum" params={{ datum: hit.datum }} search={{ notiz: hit.id }} />
+          )}
+        >
+          {formatDate(hit.datum)} · {hit.titel}
+        </Anchor>
+      ))}
+      {!historic && (
+        <Button
+          variant="subtle"
+          color={document.archiviert ? "blue" : "red"}
+          loading={archive.isPending}
+          onClick={() =>
+            archive.mutate({
+              name: document.archiviert ? "dokument_wiederherstellen" : "dokument_archivieren",
+              input: { dokument: document.id, erwarteteVersion: document.version },
+            })
+          }
+        >
+          {document.archiviert ? "Wiederherstellen" : "Archivieren"}
+        </Button>
+      )}
+      {archive.error && <Alert color="red">{archive.error.message}</Alert>}
+    </Stack>
+  );
+}

@@ -1,17 +1,11 @@
 // Hilfsfunktionen rund um das Bautagebuch.
 import type { FieldType, FieldValue } from "./events.ts";
+import { type ReferenceKind, references } from "./references.ts";
 import type { FieldDefinition, Note, State } from "./state.ts";
 
 /** Kalendertag in der Zeitzone der Baustelle, Format JJJJ-MM-TT. */
 export const berlinDate = (at: Date = new Date()): string =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(at);
-
-/** Markdown-Verweise: `[Name](pos:<id>)` auf Positionen, `![Text](file:<hash>)` auf Bilder. */
-export const positionReferences = (text: string): string[] =>
-  [...text.matchAll(/\]\(pos:([0-9a-f-]{36})\)/g)].map((m) => m[1]!);
-
-export const imageReferences = (text: string): string[] =>
-  [...text.matchAll(/\]\(file:([0-9a-f]{64})\)/g)].map((m) => m[1]!);
 
 const plain = (markdown: string): string =>
   markdown
@@ -102,7 +96,8 @@ export function diaryTexts(state: State) {
   return [...entries, ...notes].sort((a, b) => b.datum.localeCompare(a.datum));
 }
 
-export const mentionsOfPosition = (state: State, positionId: string): DiaryHit[] =>
+/** Stellen im Tagebuch, die auf etwas verweisen. */
+export const mentionsOf = (state: State, art: ReferenceKind, id: string): DiaryHit[] =>
   diaryTexts(state)
-    .filter((item) => positionReferences(item.text).includes(positionId))
+    .filter((item) => references(item.text).some((r) => r.art === art && r.id === id))
     .map(({ art, datum, id, titel, text }) => ({ art, datum, id, titel, auszug: excerpt(text) }));

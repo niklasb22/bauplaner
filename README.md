@@ -1,7 +1,7 @@
 # Bauplaner
 
 Selbst gehostete App zur Planung und Dokumentation eines Hausbaus: Positionen, Terminplan, Kosten und
-Rechnungen, Bautagebuch, Kontakte, PDF-Export. Bedienbar im Browser (Handy und Desktop) und über Claude (MCP).
+Rechnungen, Bautagebuch, Kontakte, Dokumente, PDF-Export. Bedienbar im Browser (Handy und Desktop) und über Claude (MCP).
 
 Anforderungen: [spezifikation.md](spezifikation.md), Vorgehen: [umsetzungsplan.md](umsetzungsplan.md).
 
@@ -127,6 +127,12 @@ claude mcp add --transport http bauplaner http://<server>:3000/mcp
 ```sh
 curl -F "datei=@rechnung.pdf" http://<server>:3000/api/dateien
 ```
+
+## Dokumente und Verweise
+
+Unter „Dokumente“ liegen Dateien beliebiger Art, mit Datum und Zuordnung zu Positionen. Im Tagebuch und in
+Gesprächsnotizen fügt `@` einen Verweis auf eine Position, ein Dokument, eine Rechnung oder ein Angebot ein.
+„Datei anhängen“ legt die Datei als Dokument ab und verweist darauf; Ziehen und Einfügen geht auch.
 
 ## So rechnet die App
 

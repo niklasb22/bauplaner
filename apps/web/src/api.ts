@@ -1,4 +1,11 @@
-import type { ContactInfo, ExportJob, ExportOptions, PositionNode, ProjectOverview } from "@bauplaner/core";
+import type {
+  ContactInfo,
+  ExportJob,
+  ExportOptions,
+  PositionNode,
+  ProjectOverview,
+  ReferenceTarget,
+} from "@bauplaner/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 
@@ -39,6 +46,15 @@ export function uploadFile(file: File) {
   return send<{ hash: string; name: string }>("/api/dateien", { method: "POST", body: form });
 }
 
+/** Datei hochladen und als Dokument ablegen. */
+export async function addDocument(file: File, datum?: string) {
+  const info = await uploadFile(file);
+  // Der Titel folgt dem Namen dieser Datei, auch wenn derselbe Inhalt schon anders hochgeladen wurde.
+  const titel = file.name.replace(/\.[^.]{1,8}$/, "").slice(0, 200) || undefined;
+  const result = await command("dokument_erfassen", { datei: info.hash, titel, datum });
+  return { id: result.id!, titel: titel ?? info.name };
+}
+
 export const fetchWeather = (date: string) =>
   send<unknown>(`/api/wetter/${date}/abrufen`, { method: "POST" });
 
@@ -73,6 +89,7 @@ export function useData<T>(name: string, input: object = {}, enabled = true) {
 export const useProject = () => useData<ProjectOverview>("projekt_uebersicht");
 export const usePositions = (mitArchivierten = false) =>
   useData<PositionNode[]>("positionen_lesen", { mitArchivierten });
+export const useReferences = () => useData<ReferenceTarget[]>("verweise_lesen");
 export const useContacts = (mitArchivierten = false) =>
   useData<ContactInfo[]>("kontakte_lesen", { mitArchivierten });
 

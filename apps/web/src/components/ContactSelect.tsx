@@ -29,8 +29,9 @@ export function ContactSelect({ label, value, onChange, disabled }: Props) {
   const select = async (next: string | null) => {
     if (next !== CREATE) return onChange(next);
     const result = await create.mutateAsync({ name: "kontakt_anlegen", input: { name: typed } });
-    await contacts.refetch();
+    // Erst übernehmen, dann nachladen: Wer sofort speichert, soll den Kontakt nicht verlieren.
     onChange(result.id ?? null);
+    await contacts.refetch();
   };
 
   return (

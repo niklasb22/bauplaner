@@ -93,6 +93,12 @@ const contactFields = {
   email: z.string(),
   note: z.string(),
 };
+const documentFields = {
+  title: z.string(),
+  date,
+  description: z.string(),
+  positionIds: z.array(id),
+};
 const noteFields = {
   date,
   title: z.string(),
@@ -187,6 +193,10 @@ export const eventDefinitions = {
   InvoiceChanged: define(1, z.object({ invoiceId: id, ...z.object(invoiceFields).partial().shape })),
   InvoiceArchived: define(1, z.object({ invoiceId: id })),
   InvoiceRestored: define(1, z.object({ invoiceId: id })),
+  DocumentCreated: define(1, z.object({ documentId: id, ...documentFields, fileHash: hash })),
+  DocumentChanged: define(1, z.object({ documentId: id, ...z.object(documentFields).partial().shape })),
+  DocumentArchived: define(1, z.object({ documentId: id })),
+  DocumentRestored: define(1, z.object({ documentId: id })),
   ContactCreated: define(1, z.object({ contactId: id, ...contactFields })),
   ContactChanged: define(1, z.object({ contactId: id, ...z.object(contactFields).partial().shape })),
   ContactArchived: define(1, z.object({ contactId: id })),

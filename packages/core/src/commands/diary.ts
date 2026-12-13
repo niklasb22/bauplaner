@@ -11,8 +11,9 @@ const markdown = z
   .string()
   .max(200_000)
   .describe(
-    "Markdown. Verweis auf eine Position: [Name](pos:POSITIONS-ID). Bild: ![Beschreibung](file:HASH), " +
-      "den Hash liefert datei_hochladen.",
+    "Markdown. Verweise als [Name](pos:ID) auf Positionen, (doc:ID) auf Dokumente, (rechnung:ID) und " +
+      "(angebot:ID); die IDs liefert verweise_lesen. Bild: ![Beschreibung](file:HASH), den Hash liefert " +
+      "datei_hochladen.",
   );
 const participants = z.array(contactRef).describe("Namen oder IDs von Kontakten");
 

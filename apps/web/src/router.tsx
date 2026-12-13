@@ -18,6 +18,7 @@ import {
   IconCalendarStats,
   IconCoinEuro,
   IconDots,
+  IconFiles,
   IconHistory,
   IconListTree,
   IconSettings,
@@ -42,6 +43,7 @@ import { ContactsPage } from "./pages/ContactsPage.tsx";
 import { CostsPage } from "./pages/CostsPage.tsx";
 import { DayPage } from "./pages/DayPage.tsx";
 import { DiaryPage } from "./pages/DiaryPage.tsx";
+import { DocumentsPage } from "./pages/DocumentsPage.tsx";
 import { PositionsPage } from "./pages/PositionsPage.tsx";
 import { SchedulePage } from "./pages/SchedulePage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
@@ -52,6 +54,7 @@ const NAV = [
   { to: "/positionen", label: "Positionen", icon: IconListTree },
   { to: "/terminplan", label: "Termine", icon: IconCalendarStats },
   { to: "/kosten", label: "Kosten", icon: IconCoinEuro },
+  { to: "/dokumente", label: "Dokumente", icon: IconFiles },
   { to: "/kontakte", label: "Kontakte", icon: IconAddressBook },
   { to: "/zeitachse", label: "Zeitachse", icon: IconHistory },
   { to: "/einstellungen", label: "Einstellungen", icon: IconSettings },
@@ -233,6 +236,14 @@ const routeTree = rootRoute.addChildren([
     component: PositionsPage,
     validateSearch: (search: Record<string, unknown>): { position?: string } => ({
       position: typeof search.position === "string" ? search.position : undefined,
+    }),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/dokumente",
+    component: DocumentsPage,
+    validateSearch: (search: Record<string, unknown>): { dokument?: string } => ({
+      dokument: typeof search.dokument === "string" ? search.dokument : undefined,
     }),
   }),
   page("/kontakte", ContactsPage),

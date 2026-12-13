@@ -26,6 +26,13 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v0.6 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v0.6.jsonl"));
+    expect([...state.documents.values()]).toMatchObject([
+      { title: "Baugenehmigung", date: "2027-03-30", description: "Vom Amt", archived: false },
+    ]);
+  });
+
   it("v0.5 ergibt den erwarteten Zustand", () => {
     const state = replay(read("v0.5.jsonl"));
     const [costs] = [...costTree(state).positions.values()];

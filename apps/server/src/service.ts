@@ -114,7 +114,9 @@ export class Bauplaner {
     const input = parseInput(command.input, rawInput);
     const written = this.write(command.handle(this.state, input, { newId: uuidv7 }), origin);
     // Bei neuen Objekten braucht der Aufrufer die ID, z. B. für den nächsten Befehl.
-    const id = /^(?:position|contact|note|field|offer|invoice)-(.+)$/.exec(written[0]?.streamId ?? "")?.[1];
+    const id = /^(?:position|contact|note|field|offer|invoice|document)-(.+)$/.exec(
+      written[0]?.streamId ?? "",
+    )?.[1];
     return { geaendert: written.length > 0, standSeq: this.state.lastSeq, ...(id && { id }) };
   }
 

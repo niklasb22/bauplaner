@@ -23,6 +23,7 @@ import { changedFields, useDraft } from "../useDraft.ts";
 import { ContactSelect } from "./ContactSelect.tsx";
 import { CostSection } from "./CostSection.tsx";
 import { History } from "./History.tsx";
+import { PositionDocuments } from "./PositionDocuments.tsx";
 import { SaveBar } from "./SaveBar.tsx";
 import { Dependencies } from "./ScheduleSection.tsx";
 
@@ -174,6 +175,7 @@ function Form({ position }: { position: PositionDetail }) {
       <Dependencies position={position} readOnly={readOnly} />
       <Divider />
       <CostSection position={position} readOnly={readOnly} />
+      <PositionDocuments position={position.id} />
       {position.erwaehnungen.length > 0 && (
         <>
           <Divider />

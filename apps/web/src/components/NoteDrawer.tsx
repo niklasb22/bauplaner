@@ -143,7 +143,12 @@ function Form({ note, onCreated }: { note: NoteInfo; onCreated?(id: string): voi
             value={draft.teilnehmer}
             onChange={(value) => set("teilnehmer", value)}
           />
-          <MarkdownEditor label="Notiztext" value={draft.text} onChange={(value) => set("text", value)} />
+          <MarkdownEditor
+            label="Notiztext"
+            date={draft.datum}
+            value={draft.text}
+            onChange={(value) => set("text", value)}
+          />
           <SaveBar
             dirty={form.dirty}
             pending={save.isPending}

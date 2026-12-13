@@ -58,6 +58,12 @@ test("Alle Hauptansichten arbeiten auch ohne gesicherte Verbindung", async ({
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("button", { name: "Speichern" })).toBeHidden();
 
+  await page.goto(`${origin}/dokumente`);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Hochladen" }).click();
+  await (await chooser).setFiles({ name: "brief.txt", mimeType: "text/plain", buffer: Buffer.from("Hallo") });
+  await expect(dialog.getByLabel("Titel")).toHaveValue("brief");
+
   await page.goto(`${origin}/terminplan`);
   await page.getByText("Diagramm", { exact: true }).click();
   await expect(page.locator(".wx-bar").first()).toBeVisible();
