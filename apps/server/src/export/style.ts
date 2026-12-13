@@ -45,6 +45,7 @@ table.summary td { text-align: right; }
 article { border-top: 1px solid #ddd; padding-top: 4px; margin-bottom: 14px; }
 h2 + article, h2 + .meta + article { border-top: 0; }
 h4.day { font-size: 11pt; color: #1b5fae; }
+.weathersymbol svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
 .note { border-left: 3px solid #bbb; padding-left: 8px; margin: 8px 0; }
 .heading { font-weight: 700; margin: 8px 0 4px; break-after: avoid; }
 .heading-1, .heading-2, .heading-3 { font-size: 11pt; }

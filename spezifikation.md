@@ -363,3 +363,8 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 - **ST-01** Die Einstellungen zeigen, wie viele Einträge die Datenbank je Bereich enthält.
 - **ST-02** Sie zeigen den belegten Speicher je Bestandteil: Datenbank, Bilder, PDF-Dateien, E-Mails, weitere Dateien, Vorschaubilder, Backups, Zwischendateien und die Summe.
 - Festlegung: Archivierte Einträge werden getrennt gezählt. Die Statistik zeigt immer den aktuellen Stand, auch in der Ansicht früherer Stände.
+
+### 8.4 Wettersymbole im PDF
+
+- **EX-07** Im PDF steht vor dem Wetter eines Tages dasselbe Symbol wie in der App statt des Wortes „Wetter:“.
+- Festlegung: Passt zu einer von Hand eingetragenen Wetterlage kein Symbol, bleibt „Wetter:“ stehen.

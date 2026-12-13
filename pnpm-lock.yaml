@@ -297,6 +297,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@tabler/icons-react':
+        specifier: ^3.57.0
+        version: 3.57.0(react@19.3.1)
       '@types/sanitize-html':
         specifier: ^2.16.2
         version: 2.16.2

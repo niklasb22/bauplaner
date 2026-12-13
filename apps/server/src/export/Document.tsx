@@ -14,6 +14,7 @@ import {
   splitQuote,
   statusLabels,
   telHref,
+  weatherSymbol,
 } from "@bauplaner/core";
 import { createContext, type ReactNode, useContext } from "react";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
@@ -22,6 +23,7 @@ import remarkGfm from "remark-gfm";
 import type { Attachment, ExportData } from "./data.ts";
 import { Gantt } from "./Gantt.tsx";
 import { printableMail } from "./mailHtml.ts";
+import { WeatherSign } from "./WeatherSymbol.tsx";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
 const money = (value: number | null) => (value === null ? "–" : euro.format(value));
@@ -159,7 +161,14 @@ function Weather({ day }: { day: DiaryDay }) {
     weather.precipitationMm !== null && `${number(weather.precipitationMm)} mm Niederschlag`,
     weather.windMaxKmh !== null && `${number(weather.windMaxKmh)} km/h Wind`,
   ];
-  return <p className="meta">Wetter: {parts.filter(Boolean).join(", ")}</p>;
+  // Wo es kein passendes Symbol gibt, sagt das Wort, worum es geht.
+  const symbol = weatherSymbol(weather.condition);
+  return (
+    <p className="meta">
+      {symbol ? <WeatherSign symbol={symbol} /> : "Wetter: "}
+      {parts.filter(Boolean).join(", ")}
+    </p>
+  );
 }
 
 function Note({ note, names }: { note: NoteInfo; names: Map<string, string> }) {

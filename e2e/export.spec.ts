@@ -54,6 +54,8 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
     titel: `Statik ${suffix}`,
   });
   const day = suffix === "desktop" ? "2027-03-02" : "2027-03-03";
+  await run("wetter_korrigieren", { datum: day, wetterlage: "Schnee", tMin: 0.8, tMax: 5.6 });
+
   const eml = [
     `Message-ID: <export-${suffix}@example.de>`,
     "From: zimmerei@example.de",
@@ -114,6 +116,9 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
   ]) {
     expect(all).toContain(expected);
   }
+  // Vor dem Wetter steht das Symbol statt des Wortes.
+  expect(all).toContain("Schnee, 0,8 bis 5,6 °C");
+  expect(all).not.toContain("Wetter:");
   // Rufnummern lassen sich auch aus dem PDF heraus anwählen.
   const pdf = await getDocumentProxy(new Uint8Array(fs.readFileSync(file)));
   const annotations: { url?: string; dest?: string }[] = [];
