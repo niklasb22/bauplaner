@@ -1,14 +1,42 @@
 import type { ProjectOverview } from "@bauplaner/core";
-import { Alert, Button, Card, FileButton, Group, Modal, Stack, Text, TextInput, Title } from "@mantine/core";
+import {
+  Alert,
+  Button,
+  Card,
+  FileButton,
+  Group,
+  Modal,
+  NumberInput,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 import { restore, useCommand, useProject, useStand } from "../api.ts";
 import { FieldSettings, LocationSettings } from "../components/DiarySettings.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
+import { moneyInput } from "../format.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
 
-const toDraft = (p: ProjectOverview) => ({ name: p.name, projektstart: p.projektstart });
+const toDraft = (p: ProjectOverview) => ({
+  name: p.name,
+  projektstart: p.projektstart,
+  warnschwelleProzent: p.kostenwarnung.prozent as number | string,
+  warnschwelleBetrag: p.kostenwarnung.mindestbetrag as number | string,
+});
+
+/** Leere Zahlenfelder bedeuten „unverändert“. */
+const numbers = (changes: Partial<ReturnType<typeof toDraft>>) => {
+  const { warnschwelleProzent: percent, warnschwelleBetrag: amount, ...rest } = changes;
+  return {
+    ...rest,
+    ...(percent !== undefined && percent !== "" && { warnschwelleProzent: Number(percent) }),
+    ...(amount !== undefined && amount !== "" && { warnschwelleBetrag: Number(amount) }),
+  };
+};
 
 function Settings({ project }: { project: ProjectOverview }) {
   const readOnly = useStand() !== undefined;
@@ -20,7 +48,7 @@ function Settings({ project }: { project: ProjectOverview }) {
     event.preventDefault();
     save.mutate({
       name: "einstellungen_aendern",
-      input: { ...changedFields(draft, toDraft(form.base)), erwarteteVersion: form.version },
+      input: { ...numbers(changedFields(draft, toDraft(form.base))), erwarteteVersion: form.version },
     });
   };
 
@@ -44,6 +72,23 @@ function Settings({ project }: { project: ProjectOverview }) {
           value={draft.projektstart}
           onChange={(value) => set("projektstart", value)}
         />
+        <Group grow align="flex-end">
+          <NumberInput
+            label="Kostenwarnung ab Aufschlag"
+            suffix=" %"
+            min={0}
+            disabled={readOnly}
+            value={draft.warnschwelleProzent}
+            onChange={(value) => set("warnschwelleProzent", value)}
+          />
+          <NumberInput
+            label="und ab mindestens"
+            {...moneyInput}
+            disabled={readOnly}
+            value={draft.warnschwelleBetrag}
+            onChange={(value) => set("warnschwelleBetrag", value)}
+          />
+        </Group>
         {!readOnly && (
           <SaveBar
             dirty={form.dirty}

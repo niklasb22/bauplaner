@@ -18,9 +18,10 @@ import { IconPlus } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useCommand, useContacts, useData, useStand } from "../api.ts";
+import { PdfButton } from "../components/PdfFile.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
+import { formatDate, formatMoney } from "../format.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
-import { formatDate } from "./SchedulePage.tsx";
 
 const toDraft = (c: ContactInfo) => ({
   name: c.name,
@@ -120,6 +121,29 @@ function Existing({ id }: { id: string }) {
         <Text key={p.id} size="sm">
           {p.pfad}
         </Text>
+      ))}
+      {contact.data.rechnungen.length > 0 && (
+        <>
+          <Title order={4}>Rechnungen ({formatMoney(contact.data.rechnungssumme)})</Title>
+          {contact.data.rechnungen.map((r) => (
+            <Anchor
+              key={r.id}
+              size="sm"
+              renderRoot={(props) => <Link {...props} to="/kosten" search={{ rechnung: r.id }} />}
+            >
+              {[r.nummer, formatMoney(r.betrag), r.status].filter(Boolean).join(" · ")}
+            </Anchor>
+          ))}
+        </>
+      )}
+      {contact.data.angebote.length > 0 && <Title order={4}>Angebote</Title>}
+      {contact.data.angebote.map((o) => (
+        <Group key={o.id} gap="xs">
+          <Text size="sm">
+            {o.pfad}: {formatMoney(o.betrag)}
+          </Text>
+          <PdfButton file={o.datei} />
+        </Group>
       ))}
       {contact.data.notizen.length > 0 && <Title order={4}>Gesprächsnotizen</Title>}
       {contact.data.notizen.map((n) => (

@@ -20,20 +20,10 @@ import { lazy, Suspense, useState } from "react";
 import { useData } from "../api.ts";
 import type { Zoom } from "../components/GanttChart.tsx";
 import { PositionEditor } from "../components/PositionEditor.tsx";
+import { formatDate, formatRange } from "../format.ts";
 
 // Das Diagramm wird erst geladen, wenn es gebraucht wird. Am Handy reicht meist die Liste.
 const GanttChart = lazy(() => import("../components/GanttChart.tsx"));
-
-export const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("de-DE", {
-    timeZone: "UTC",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-
-export const formatRange = (start: string, end: string) =>
-  start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`;
 
 export function SchedulePage() {
   const plan = useData<Schedule>("terminplan_lesen");

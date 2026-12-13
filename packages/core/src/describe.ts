@@ -1,7 +1,8 @@
 import type { DomainEvent, EventData, EventType, PositionStatus } from "./events.ts";
+import { formatCents } from "./money.ts";
 import type { State } from "./state.ts";
 
-export type Area = "projekt" | "positionen" | "termine" | "kontakte" | "tagebuch" | "dateien";
+export type Area = "projekt" | "positionen" | "termine" | "kosten" | "kontakte" | "tagebuch" | "dateien";
 
 export const eventAreas: Record<EventType, Area> = {
   ProjectSettingsChanged: "projekt",
@@ -14,6 +15,15 @@ export const eventAreas: Record<EventType, Area> = {
   PositionDatesChanged: "termine",
   DependencySet: "termine",
   DependencyRemoved: "termine",
+  EstimateChanged: "kosten",
+  OfferCreated: "kosten",
+  OfferChanged: "kosten",
+  OfferArchived: "kosten",
+  OfferRestored: "kosten",
+  InvoiceCreated: "kosten",
+  InvoiceChanged: "kosten",
+  InvoiceArchived: "kosten",
+  InvoiceRestored: "kosten",
   ContactCreated: "kontakte",
   ContactChanged: "kontakte",
   ContactArchived: "kontakte",
@@ -99,6 +109,9 @@ export function describeEvent(before: State, event: DomainEvent): string {
         const to = location ? `„${location.name}“` : "nicht gesetzt";
         parts.push(`Baustellenort von ${from} auf ${to} geändert`);
       }
+      if (event.data.costWarningPercent !== undefined || event.data.costWarningMinimumCents !== undefined) {
+        parts.push("Schwellen der Kostenwarnung geändert");
+      }
       return parts.join(", ");
     }
     case "FileStored":
@@ -140,6 +153,49 @@ export function describeEvent(before: State, event: DomainEvent): string {
     case "DependencyRemoved": {
       const { positionId, predecessorId } = event.data;
       return `Abhängigkeit von „${positionName(before, positionId)}“ zu „${positionName(before, predecessorId)}“ entfernt`;
+    }
+    case "EstimateChanged": {
+      const { positionId, amountCents, reason } = event.data;
+      const old = before.estimates.get(positionId)?.at(-1)?.amountCents ?? null;
+      const money = (value: number | null) => (value === null ? "keine" : formatCents(value));
+      const why = reason ? ` (${reason})` : "";
+      return `Kostenschätzung „${positionName(before, positionId)}“ von ${money(old)} auf ${money(amountCents)} geändert${why}`;
+    }
+    case "OfferCreated": {
+      const { contactId, amountCents, positionId } = event.data;
+      return `Angebot von ${contactName(before, contactId)} über ${formatCents(amountCents)} zu „${positionName(before, positionId)}“ erfasst`;
+    }
+    case "OfferChanged":
+    case "OfferArchived":
+    case "OfferRestored": {
+      const offer = before.offers.get(event.data.offerId);
+      const action = {
+        OfferChanged: "geändert",
+        OfferArchived: "archiviert",
+        OfferRestored: "wiederhergestellt",
+      };
+      return `Angebot von ${contactName(before, offer?.contactId ?? null)} ${action[event.type]}`;
+    }
+    case "InvoiceCreated": {
+      const { contactId, amountCents, status } = event.data;
+      return `Rechnung von ${contactName(before, contactId)} über ${formatCents(amountCents)} erfasst (${status})`;
+    }
+    case "InvoiceChanged": {
+      const old = before.invoices.get(event.data.invoiceId);
+      const name = `Rechnung von ${contactName(before, old?.contactId ?? null)} über ${formatCents(old?.amountCents ?? 0)}`;
+      const parts: string[] = [];
+      const { status, amountCents, shares, fileHash } = event.data;
+      if (status !== undefined) parts.push(`Status von „${old?.status}“ auf „${status}“`);
+      if (amountCents !== undefined) parts.push(`Betrag auf ${formatCents(amountCents)}`);
+      if (shares !== undefined) parts.push("Aufteilung");
+      if (fileHash !== undefined) parts.push("PDF");
+      return `${name} geändert${parts.length ? `: ${parts.join(", ")}` : ""}`;
+    }
+    case "InvoiceArchived":
+    case "InvoiceRestored": {
+      const invoice = before.invoices.get(event.data.invoiceId);
+      const action = event.type === "InvoiceArchived" ? "archiviert" : "wiederhergestellt";
+      return `Rechnung von ${contactName(before, invoice?.contactId ?? null)} über ${formatCents(invoice?.amountCents ?? 0)} ${action}`;
     }
     case "ContactCreated":
       return `Kontakt „${event.data.name}“ angelegt`;

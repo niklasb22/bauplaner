@@ -33,6 +33,12 @@ export function uploadImage(file: File, mode: "original" | "verkleinert") {
   return send<{ hash: string; name: string }>(`/api/bilder?modus=${mode}`, { method: "POST", body: form });
 }
 
+export function uploadFile(file: File) {
+  const form = new FormData();
+  form.append("datei", file);
+  return send<{ hash: string; name: string }>("/api/dateien", { method: "POST", body: form });
+}
+
 export const fetchWeather = (date: string) =>
   send<unknown>(`/api/wetter/${date}/abrufen`, { method: "POST" });
 

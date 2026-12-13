@@ -2,6 +2,7 @@ import {
   type DomainEvent,
   type FieldType,
   type FieldValue,
+  type InvoiceStatus,
   type Location,
   type PositionStatus,
   type StoredEvent,
@@ -57,6 +58,39 @@ export interface Position {
   archived: boolean;
 }
 
+export interface Estimate {
+  amountCents: number | null;
+  reason: string;
+  offerId: string | null;
+  at: string;
+}
+
+export interface Offer {
+  id: string;
+  positionId: string;
+  contactId: string;
+  date: string;
+  amountCents: number;
+  fileHash: string;
+  note: string;
+  archived: boolean;
+}
+
+export interface Invoice {
+  id: string;
+  contactId: string;
+  status: InvoiceStatus;
+  amountCents: number;
+  number: string;
+  date: string | null;
+  dueDate: string | null;
+  paidDate: string | null;
+  note: string;
+  fileHash: string | null;
+  shares: { positionId: string; amountCents: number }[];
+  archived: boolean;
+}
+
 export interface Contact {
   id: string;
   name: string;
@@ -94,6 +128,12 @@ export interface State {
   fieldOrder: string[];
   /** Wetter nach Datum. */
   weather: Map<string, Weather>;
+  /** Verlauf der Schätzungen je Position, älteste zuerst. */
+  estimates: Map<string, Estimate[]>;
+  offers: Map<string, Offer>;
+  invoices: Map<string, Invoice>;
+  /** Ab wann Rechnungen als auffällig hoch gelten (KO-05). */
+  costWarning: { percent: number; minimumCents: number };
 }
 
 export const PROJECT_STREAM = "project";
@@ -112,6 +152,10 @@ export function initialState(): State {
     fields: new Map(),
     fieldOrder: [],
     weather: new Map(),
+    estimates: new Map(),
+    offers: new Map(),
+    invoices: new Map(),
+    costWarning: { percent: 20, minimumCents: 50_000 },
   };
 }
 
@@ -137,6 +181,10 @@ export function applyEvent(state: State, event: DomainEvent): void {
       if (event.data.name !== undefined) state.project.name = event.data.name;
       if (event.data.startDate !== undefined) state.project.startDate = event.data.startDate;
       if (event.data.location !== undefined) state.project.location = event.data.location;
+      state.costWarning = {
+        percent: event.data.costWarningPercent ?? state.costWarning.percent,
+        minimumCents: event.data.costWarningMinimumCents ?? state.costWarning.minimumCents,
+      };
       break;
     case "FileStored":
       state.files.set(event.data.hash, { ...event.data });
@@ -199,6 +247,40 @@ export function applyEvent(state: State, event: DomainEvent): void {
     case "PositionArchived":
     case "PositionRestored":
       patch(state.positions, event.data.positionId, { archived: event.type === "PositionArchived" });
+      break;
+    case "EstimateChanged": {
+      const { positionId, amountCents, reason, offerId } = event.data;
+      const entry = { amountCents, reason: reason ?? "", offerId: offerId ?? null, at: event.recordedAt };
+      state.estimates.set(positionId, [...(state.estimates.get(positionId) ?? []), entry]);
+      break;
+    }
+    case "OfferCreated": {
+      const { offerId, ...data } = event.data;
+      state.offers.set(offerId, { id: offerId, archived: false, ...data });
+      break;
+    }
+    case "OfferChanged": {
+      const { offerId, ...changes } = event.data;
+      patch(state.offers, offerId, changes);
+      break;
+    }
+    case "OfferArchived":
+    case "OfferRestored":
+      patch(state.offers, event.data.offerId, { archived: event.type === "OfferArchived" });
+      break;
+    case "InvoiceCreated": {
+      const { invoiceId, ...data } = event.data;
+      state.invoices.set(invoiceId, { id: invoiceId, archived: false, ...data });
+      break;
+    }
+    case "InvoiceChanged": {
+      const { invoiceId, ...changes } = event.data;
+      patch(state.invoices, invoiceId, changes);
+      break;
+    }
+    case "InvoiceArchived":
+    case "InvoiceRestored":
+      patch(state.invoices, event.data.invoiceId, { archived: event.type === "InvoiceArchived" });
       break;
     case "ContactCreated": {
       const { contactId, ...data } = event.data;

@@ -16,6 +16,7 @@ import {
   IconAddressBook,
   IconBook,
   IconCalendarStats,
+  IconCoinEuro,
   IconDots,
   IconHistory,
   IconListTree,
@@ -37,6 +38,7 @@ import { forwardRef, useEffect } from "react";
 import { query, useProject, useStand } from "./api.ts";
 import { formatTime } from "./components/History.tsx";
 import { ContactsPage } from "./pages/ContactsPage.tsx";
+import { CostsPage } from "./pages/CostsPage.tsx";
 import { DayPage } from "./pages/DayPage.tsx";
 import { DiaryPage } from "./pages/DiaryPage.tsx";
 import { PositionsPage } from "./pages/PositionsPage.tsx";
@@ -48,6 +50,7 @@ const NAV = [
   { to: "/tagebuch", label: "Tagebuch", icon: IconBook },
   { to: "/positionen", label: "Positionen", icon: IconListTree },
   { to: "/terminplan", label: "Termine", icon: IconCalendarStats },
+  { to: "/kosten", label: "Kosten", icon: IconCoinEuro },
   { to: "/kontakte", label: "Kontakte", icon: IconAddressBook },
   { to: "/zeitachse", label: "Zeitachse", icon: IconHistory },
   { to: "/einstellungen", label: "Einstellungen", icon: IconSettings },
@@ -154,7 +157,8 @@ function Layout() {
           {NAV.slice(0, MOBILE).map(({ to, label, icon }) => (
             <FooterItem key={to} label={label} icon={icon} active={path.startsWith(to)} to={to} />
           ))}
-          <Menu position="top-end">
+          {/* "fixed" wie die Leiste, sonst klappt das Menü am Handy über den Rand hinaus und flackert. */}
+          <Menu position="top-end" floatingStrategy="fixed">
             <Menu.Target>
               <FooterItem
                 label="Mehr"
@@ -211,6 +215,15 @@ const routeTree = rootRoute.addChildren([
     component: SchedulePage,
     validateSearch: (search: Record<string, unknown>): { position?: string } => ({
       position: typeof search.position === "string" ? search.position : undefined,
+    }),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/kosten",
+    component: CostsPage,
+    validateSearch: (search: Record<string, unknown>): { rechnung?: string; ansicht?: string } => ({
+      rechnung: typeof search.rechnung === "string" ? search.rechnung : undefined,
+      ansicht: typeof search.ansicht === "string" ? search.ansicht : undefined,
     }),
   }),
   createRoute({

@@ -3,12 +3,18 @@
 Selbst gehostete App zur Planung eines Hausbaus. Anforderungen: [spezifikation.md](spezifikation.md),
 Vorgehen: [umsetzungsplan.md](umsetzungsplan.md).
 
-**Stand:** Phase 0 bis 4: Grundgerüst, Datenfundament, Positionen, Kontakte, Zeitachse mit früheren Ständen,
-Bautagebuch mit Fotos, Wetter, eigenen Feldern, Gesprächsnotizen und Suche, Terminplan mit Abhängigkeiten und Gantt-Diagramm.
+**Stand:** Phase 0 bis 5: Grundgerüst, Datenfundament, Positionen, Kontakte, Zeitachse mit früheren Ständen,
+Bautagebuch mit Fotos, Wetter, eigenen Feldern, Gesprächsnotizen und Suche, Terminplan mit Abhängigkeiten und
+Gantt-Diagramm, Kosten mit Schätzungen, Angeboten und Rechnungen.
 
 **Terminplan:** Gerechnet wird in Kalendertagen ab dem Projektstart. Jede Position beginnt so früh wie möglich:
 nach ihren Vorgängern samt Wartezeit und nicht vor „frühestens am“. Erfasste Ist-Termine ersetzen die
 berechneten. Abhängigkeiten an übergeordneten Positionen gelten für alles darunter.
+
+**Kosten:** Alle Beträge sind brutto in Euro. Prognose je Position = Rechnungen (auch erwartete) +
+Schätzung × (100 % − Fortschritt). Übergeordnete Positionen sind die Summe ihrer Unterpositionen. Eine Rechnung
+lässt sich in Euro oder Prozent auf mehrere Positionen aufteilen. Gewarnt wird, wenn die Rechnungen deutlich über
+Schätzung × Fortschritt liegen (Schwellen in den Einstellungen).
 
 ## Entwickeln
 
@@ -57,6 +63,13 @@ Der Endpunkt ist `http://<server>:3000/mcp`.
 
 ```json
 { "mcpServers": { "bauplaner": { "command": "npx", "args": ["mcp-remote", "http://<server>:3000/mcp", "--allow-http"] } } }
+```
+
+**Rechnungen mit Claude erfassen:** Das PDF zuerst hochladen, dann die Rechnung mit der zurückgegebenen
+`hash` anlegen lassen. Claude kann den Text eines PDFs über `datei_lesen` lesen (nicht bei reinen Scans).
+
+```sh
+curl -F "datei=@rechnung.pdf" http://localhost:3000/api/dateien
 ```
 
 ## Daten und Backup

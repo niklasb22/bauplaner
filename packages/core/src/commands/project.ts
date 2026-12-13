@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { EventData } from "../events.ts";
+import { euro, toCents } from "../money.ts";
 import { type Command, defineCommand } from "../registry.ts";
 import { PROJECT_STREAM } from "../state.ts";
 
@@ -22,6 +23,13 @@ export const projectCommands: Command[] = [
         .nullable()
         .optional()
         .describe("Baustellenort für das Wetter"),
+      warnschwelleProzent: z
+        .number()
+        .min(0)
+        .max(1000)
+        .optional()
+        .describe("Kostenwarnung ab diesem Aufschlag auf Schätzung × Fortschritt"),
+      warnschwelleBetrag: euro.optional().describe("und ab diesem Mindestbetrag in Euro"),
       erwarteteVersion: z
         .number()
         .int()
@@ -42,6 +50,16 @@ export const projectCommands: Command[] = [
           longitude: input.ort.laenge,
         };
         if (JSON.stringify(next) !== JSON.stringify(state.project.location)) data.location = next;
+      }
+      const warning = state.costWarning;
+      if (input.warnschwelleProzent !== undefined && input.warnschwelleProzent !== warning.percent) {
+        data.costWarningPercent = input.warnschwelleProzent;
+      }
+      if (
+        input.warnschwelleBetrag !== undefined &&
+        toCents(input.warnschwelleBetrag) !== warning.minimumCents
+      ) {
+        data.costWarningMinimumCents = toCents(input.warnschwelleBetrag);
       }
       if (Object.keys(data).length === 0) return [];
       return [

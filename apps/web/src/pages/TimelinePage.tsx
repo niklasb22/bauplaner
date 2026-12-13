@@ -42,6 +42,7 @@ export function TimelinePage() {
             { value: "projekt", label: "Projekt" },
             { value: "positionen", label: "Positionen" },
             { value: "termine", label: "Termine" },
+            { value: "kosten", label: "Kosten" },
             { value: "tagebuch", label: "Tagebuch" },
             { value: "kontakte", label: "Kontakte" },
             { value: "dateien", label: "Dateien" },

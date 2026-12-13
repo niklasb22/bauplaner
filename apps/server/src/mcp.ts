@@ -5,6 +5,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { APP_VERSION } from "./config.ts";
 import { saveImage, thumbnail } from "./images.ts";
+import { extractPdfText } from "./pdfText.ts";
 import type { Bauplaner } from "./service.ts";
 import type { WeatherService } from "./weather.ts";
 
@@ -47,6 +48,7 @@ export function createMcpServer(app: Bauplaner, weather: WeatherService): McpSer
 }
 
 const MAX_UPLOAD = 20 * 1024 * 1024;
+const MAX_PDF = 100 * 1024 * 1024;
 const MCP = { source: "mcp" } as const;
 
 /** Werkzeuge mit Dateien oder Netzzugriff, die nicht in die synchrone Registry passen. */
@@ -82,7 +84,9 @@ function registerExtraTools(server: McpServer, app: Bauplaner, weather: WeatherS
     "datei_lesen",
     {
       title: "Datei lesen",
-      description: "Liefert ein gespeichertes Bild (verkleinert) oder den Inhalt einer Textdatei.",
+      description:
+        "Liefert ein gespeichertes Bild (verkleinert), den Text eines PDFs (z. B. einer Rechnung) oder den " +
+        "Inhalt einer Textdatei.",
       inputSchema: { hash: z.string() },
       annotations: { readOnlyHint: true },
     },
@@ -93,6 +97,9 @@ function registerExtraTools(server: McpServer, app: Bauplaner, weather: WeatherS
         if (preview) {
           const data = (await fsp.readFile(preview)).toString("base64");
           return { content: [{ type: "image" as const, data, mimeType: "image/jpeg" }] };
+        }
+        if (info.mimeType === "application/pdf" && info.size <= MAX_PDF) {
+          return { content: [{ type: "text" as const, text: await extractPdfText(path) }] };
         }
         if (info.mimeType.startsWith("text/") && info.size <= MAX_UPLOAD) {
           return { content: [{ type: "text" as const, text: await fsp.readFile(path, "utf8") }] };

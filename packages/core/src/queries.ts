@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { contactRef, positionRef } from "./commands/shared.ts";
+import { costQueries, type InvoiceInfo, invoiceInfo, type OfferInfo, offerInfo } from "./costQueries.ts";
 import { type Area, describeEvent, eventAreas } from "./describe.ts";
 import { type DiaryHit, mentionsOfPosition, type NoteInfo, noteInfo } from "./diary.ts";
 import { diaryQueries } from "./diaryQueries.ts";
 import { type Location, type PositionStatus, upcastEvent } from "./events.ts";
+import { toEuro } from "./money.ts";
 import { defineQuery, type Query, type QueryContext } from "./registry.ts";
 import { type Plan, schedule } from "./schedule.ts";
 import { type Dependency, predecessorsOf, scheduleQueries, successorsOf } from "./scheduleQueries.ts";
@@ -32,6 +34,7 @@ export interface ProjectOverview {
   version: number;
   anzahlDateien: number;
   ort: Location | null;
+  kostenwarnung: { prozent: number; mindestbetrag: number };
   standSeq: number;
 }
 
@@ -88,6 +91,10 @@ export interface ContactInfo {
 export interface ContactDetail extends ContactInfo {
   positionen: { id: string; pfad: string }[];
   notizen: NoteInfo[];
+  angebote: OfferInfo[];
+  rechnungen: InvoiceInfo[];
+  /** Summe der Rechnungen in Euro. */
+  rechnungssumme: number;
 }
 
 function toNode(state: State, position: Position, includeArchived: boolean): PositionNode {
@@ -159,10 +166,13 @@ function timeline(events: QueryContext["events"], filter: TimelineFilter): Timel
 }
 
 const positionStreams = (state: State, id: string) =>
-  new Set(subtreeIds(state, id).flatMap((child) => [`position-${child}`, `schedule-${child}`]));
+  new Set(
+    subtreeIds(state, id).flatMap((child) => [`position-${child}`, `schedule-${child}`, `cost-${child}`]),
+  );
 
 export const queries: Query[] = [
   ...diaryQueries,
+  ...costQueries,
   ...scheduleQueries,
   defineQuery({
     name: "projekt_uebersicht",
@@ -177,6 +187,10 @@ export const queries: Query[] = [
         version: state.streamVersions.get(PROJECT_STREAM) ?? 0,
         anzahlDateien: state.files.size,
         ort: state.project.location,
+        kostenwarnung: {
+          prozent: state.costWarning.percent,
+          mindestbetrag: toEuro(state.costWarning.minimumCents),
+        },
         standSeq: state.lastSeq,
       };
     },
@@ -238,7 +252,13 @@ export const queries: Query[] = [
     input: z.object({ kontakt: contactRef, ...standFields }),
     run({ state }, input): ContactDetail {
       const contact = resolveContact(state, input.kontakt, { includeArchived: true });
+      const invoices = [...state.invoices.values()].filter((i) => !i.archived && i.contactId === contact.id);
       return {
+        angebote: [...state.offers.values()]
+          .filter((o) => !o.archived && o.contactId === contact.id)
+          .map((o) => offerInfo(state, o)),
+        rechnungen: invoices.map((i) => invoiceInfo(state, i)),
+        rechnungssumme: toEuro(invoices.reduce((sum, i) => sum + i.amountCents, 0)),
         ...toContact(state, contact),
         positionen: [...state.positions.values()]
           .filter((p) => p.contactId === contact.id && !isHidden(state, p))
@@ -260,7 +280,9 @@ export const queries: Query[] = [
       limit: z.number().int().min(1).max(500).default(50),
       vorSeq: z.number().int().positive().optional().describe("Nur Einträge vor dieser Nummer (Blättern)"),
       quelle: z.enum(["ui", "mcp", "system"]).optional().describe("Nur Änderungen aus dieser Quelle"),
-      bereich: z.enum(["projekt", "positionen", "termine", "kontakte", "tagebuch", "dateien"]).optional(),
+      bereich: z
+        .enum(["projekt", "positionen", "termine", "kosten", "kontakte", "tagebuch", "dateien"])
+        .optional(),
       position: positionRef.optional().describe("Nur diese Position samt Unterpositionen"),
     }),
     run({ state, events }, input): TimelineEntry[] {

@@ -2,7 +2,7 @@
 // Bestehende Dateien in fixtures/event-logs niemals ändern, nur neue hinzufügen.
 import fs from "node:fs";
 import path from "node:path";
-import { eventDefinitions, replay, type StoredEvent, schedule } from "@bauplaner/core";
+import { costTree, eventDefinitions, replay, type StoredEvent, schedule } from "@bauplaner/core";
 import { describe, expect, it } from "vitest";
 import { replayStrict } from "../src/backup.ts";
 
@@ -24,6 +24,15 @@ describe("Kompatibilität", () => {
   it("jeder Ereignistyp kommt in einem eingefrorenen Protokoll vor", () => {
     const covered = new Set(logs.flatMap((f) => read(f).map((e) => e.type)));
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
+  });
+
+  it("v0.5 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v0.5.jsonl"));
+    const [costs] = [...costTree(state).positions.values()];
+    // Fortschritt 0 %: Rechnung 6.000 € plus volle Schätzung 10.000 €.
+    expect(costs).toMatchObject({ estimate: 1_000_000, forecast: 1_600_000, warning: true });
+    expect([...state.invoices.values()]).toMatchObject([{ status: "bezahlt", archived: false }]);
+    expect([...state.offers.values()]).toMatchObject([{ amountCents: 1_100_000, archived: false }]);
   });
 
   it("v0.4 ergibt den erwarteten Zustand", () => {

@@ -38,6 +38,9 @@ const define = <S extends z.ZodType>(
 export const positionStatus = z.enum(["geplant", "beauftragt", "in_arbeit", "abgeschlossen"]);
 export type PositionStatus = z.infer<typeof positionStatus>;
 
+export const invoiceStatus = z.enum(["erwartet", "offen", "bezahlt"]);
+export type InvoiceStatus = z.infer<typeof invoiceStatus>;
+
 export const fieldType = z.enum(["text", "zahl", "ja_nein", "auswahl", "kontakte"]);
 export type FieldType = z.infer<typeof fieldType>;
 
@@ -60,6 +63,29 @@ export type WeatherData = z.infer<typeof weatherData>;
 const id = z.uuid();
 const date = z.iso.date();
 const days = z.number().int().nonnegative().nullable();
+const cents = z.number().int().nonnegative();
+const hash = z.string().regex(/^[0-9a-f]{64}$/);
+const offerFields = {
+  positionId: id,
+  contactId: id,
+  date,
+  amountCents: cents,
+  fileHash: hash,
+  note: z.string(),
+};
+const invoiceFields = {
+  contactId: id,
+  status: invoiceStatus,
+  amountCents: cents,
+  number: z.string(),
+  date: date.nullable(),
+  dueDate: date.nullable(),
+  paidDate: date.nullable(),
+  note: z.string(),
+  fileHash: hash.nullable(),
+  /** Aufteilung auf Positionen. */
+  shares: z.array(z.object({ positionId: id, amountCents: cents })),
+};
 const contactFields = {
   name: z.string(),
   contactPerson: z.string(),
@@ -76,14 +102,16 @@ const noteFields = {
 
 export const eventDefinitions = {
   ProjectSettingsChanged: define(
-    2,
+    3,
     z.object({
       name: z.string().optional(),
       startDate: date.nullable().optional(),
       location: location.nullable().optional(),
+      costWarningPercent: z.number().nonnegative().optional(),
+      costWarningMinimumCents: cents.optional(),
     }),
-    // Version 2 ergänzt nur den optionalen Baustellenort.
-    { 1: (data) => data },
+    // Version 2 ergänzt den Baustellenort, Version 3 die Schwellen der Kostenwarnung. Beides optional.
+    { 1: (data) => data, 2: (data) => data },
   ),
   FileStored: define(
     1,
@@ -141,6 +169,24 @@ export const eventDefinitions = {
     z.object({ positionId: id, predecessorId: id, lagDays: z.number().int().nonnegative() }),
   ),
   DependencyRemoved: define(1, z.object({ positionId: id, predecessorId: id })),
+  EstimateChanged: define(
+    1,
+    z.object({
+      positionId: id,
+      /** null entfernt die Schätzung. */
+      amountCents: cents.nullable(),
+      reason: z.string().optional(),
+      offerId: id.optional(),
+    }),
+  ),
+  OfferCreated: define(1, z.object({ offerId: id, ...offerFields })),
+  OfferChanged: define(1, z.object({ offerId: id, ...z.object(offerFields).partial().shape })),
+  OfferArchived: define(1, z.object({ offerId: id })),
+  OfferRestored: define(1, z.object({ offerId: id })),
+  InvoiceCreated: define(1, z.object({ invoiceId: id, ...invoiceFields })),
+  InvoiceChanged: define(1, z.object({ invoiceId: id, ...z.object(invoiceFields).partial().shape })),
+  InvoiceArchived: define(1, z.object({ invoiceId: id })),
+  InvoiceRestored: define(1, z.object({ invoiceId: id })),
   ContactCreated: define(1, z.object({ contactId: id, ...contactFields })),
   ContactChanged: define(1, z.object({ contactId: id, ...z.object(contactFields).partial().shape })),
   ContactArchived: define(1, z.object({ contactId: id })),

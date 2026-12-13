@@ -18,9 +18,10 @@ import { DateInput } from "@mantine/dates";
 import { Link } from "@tanstack/react-router";
 import type { FormEvent } from "react";
 import { useCommand, useData, useStand } from "../api.ts";
-import { formatDate, formatRange } from "../pages/SchedulePage.tsx";
+import { formatDate, formatRange } from "../format.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
 import { ContactSelect } from "./ContactSelect.tsx";
+import { CostSection } from "./CostSection.tsx";
 import { History } from "./History.tsx";
 import { SaveBar } from "./SaveBar.tsx";
 import { Dependencies } from "./ScheduleSection.tsx";
@@ -171,6 +172,8 @@ function Form({ position }: { position: PositionDetail }) {
       </Stack>
       <Divider />
       <Dependencies position={position} readOnly={readOnly} />
+      <Divider />
+      <CostSection position={position} readOnly={readOnly} />
       {position.erwaehnungen.length > 0 && (
         <>
           <Divider />
