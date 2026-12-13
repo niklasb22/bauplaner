@@ -10,8 +10,8 @@ Anforderungen: [spezifikation.md](spezifikation.md), Vorgehen: [umsetzungsplan.m
 
 ## Installation
 
-Voraussetzung auf dem Server: Docker mit Compose, x86/64. Das fertige Image liegt auf Docker Hub als
-[`niklasbautz/bauplaner`](https://hub.docker.com/r/niklasbautz/bauplaner).
+Voraussetzung auf dem Server: Docker mit Compose, x86/64 oder ARM64 (z. B. Mac mit Apple-Chip). Das fertige
+Image liegt auf Docker Hub als [`niklasbautz/bauplaner`](https://hub.docker.com/r/niklasbautz/bauplaner).
 
 Einen Ordner anlegen, [docker-compose.example.yml](docker-compose.example.yml) als `docker-compose.yml`
 hineinlegen und dort starten:
@@ -249,7 +249,10 @@ steht beim Commit „unbekannt“.
 Neue Version veröffentlichen, nachdem sie getaggt ist (`git tag -a v<version>`):
 
 ```sh
-docker build -t niklasbautz/bauplaner:<version> -t niklasbautz/bauplaner:latest .
-docker push niklasbautz/bauplaner:<version>
-docker push niklasbautz/bauplaner:latest
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t niklasbautz/bauplaner:<version> -t niklasbautz/bauplaner:latest --push .
 ```
+
+Für die jeweils andere Plattform braucht Docker einen Emulator, auf einem x86-Rechner einmalig nach jedem
+Neustart: `docker run --rm --privileged tonistiigi/binfmt --install arm64`. Unter Emulation startet Chromium
+nicht; den PDF-Export der anderen Plattform prüft der Rauchtest deshalb nur auf echter Hardware.

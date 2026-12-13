@@ -4,7 +4,6 @@ services:
     image: niklasbautz/bauplaner:1.0.0
     # Selbst bauen statt herunterladen: im Git-Klon die nächste Zeile einkommentieren.
     # build: .
-    platform: linux/amd64
     restart: unless-stopped
     # Räumt beendete Hilfsprozesse des PDF-Exports auf und reicht Signale weiter.
     init: true

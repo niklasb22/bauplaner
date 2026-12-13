@@ -193,7 +193,7 @@ Eine Installation verwaltet genau **ein** Bauprojekt und hat genau **einen** Nut
 
 ### 4.3 Deployment
 
-- **DE-01** Auslieferung als ein Docker-Image für **linux/amd64**, Konfiguration über Umgebungsvariablen.
+- **DE-01** Auslieferung als ein Docker-Image für **linux/amd64** und **linux/arm64**, Konfiguration über Umgebungsvariablen.
 - **DE-02** Alle Daten liegen in einem einzigen Volume (`/data`). Der Container selbst kann jederzeit ersetzt werden.
 - **DE-03** Kein Login für Oberfläche und MCP. Zugriffsschutz und HTTPS übernimmt die Umgebung (VPN, Reverse Proxy o. ä.).
 
