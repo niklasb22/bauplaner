@@ -136,6 +136,10 @@ export function graph(state: State): Graph {
     referenced(`notiz:${note.id}`, note.text);
   }
 
+  // Die Tage hängen der Reihe nach aneinander.
+  const days = [...nodes.keys()].filter((key) => key.startsWith("tag:")).sort();
+  for (let i = 1; i < days.length; i++) link(days[i - 1]!, days[i]!);
+
   // Kanten zu Archiviertem entfallen, jede Verbindung zählt nur einmal.
   const seen = new Set<string>();
   return {

@@ -22,6 +22,17 @@ const position = (n: number, changes: Partial<Position> = {}): Position => ({
 });
 
 describe("Graph", () => {
+  it("verbindet jeden Tag mit dem vorherigen und dem nächsten", () => {
+    const state = initialState();
+    for (const date of ["2027-05-09", "2027-05-01", "2027-05-03"]) {
+      state.diary.set(date, { date, text: "x", fields: {}, archived: false });
+    }
+    expect(graph(state).kanten).toEqual([
+      ["tag:2027-05-01", "tag:2027-05-03"],
+      ["tag:2027-05-03", "tag:2027-05-09"],
+    ]);
+  });
+
   it("verbindet Struktur, Verweise und Tagebuch, ohne Kanten ins Leere", () => {
     const state = initialState();
     for (const p of [position(1), position(2, { parentId: id(1) }), position(3, { archived: true })]) {
