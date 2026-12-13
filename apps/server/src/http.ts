@@ -6,8 +6,10 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import Fastify, { type FastifyRequest } from "fastify";
 import { APP_VERSION, type Config } from "./config.ts";
 import { timestamp } from "./fsUtil.ts";
+import { saveImage, THUMBNAIL_WIDTHS, type ThumbnailWidth, thumbnail } from "./images.ts";
 import { createMcpServer } from "./mcp.ts";
 import type { Bauplaner } from "./service.ts";
+import type { WeatherService } from "./weather.ts";
 
 const STATUS = { ungueltig: 400, nicht_gefunden: 404, konflikt: 409 } as const;
 const INLINE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"]);
@@ -28,7 +30,7 @@ function isForeignRequest(request: FastifyRequest, allowedHosts: string[]): bool
   return URL.parse(origin)?.host.toLowerCase() !== host;
 }
 
-export async function createHttpServer(app: Bauplaner, config: Config) {
+export async function createHttpServer(app: Bauplaner, config: Config, weather: WeatherService) {
   const server = Fastify({
     logger: { level: process.env.BAUPLANER_LOG_LEVEL ?? "warn" },
     bodyLimit: 10 * MB,
@@ -73,17 +75,45 @@ export async function createHttpServer(app: Bauplaner, config: Config) {
     );
   });
 
-  server.get<{ Params: { hash: string } }>("/api/dateien/:hash", async (request, reply) => {
-    const { info, path } = app.getFile(request.params.hash);
-    const inline = INLINE_TYPES.has(info.mimeType);
-    return reply
-      .header("content-type", inline ? info.mimeType : "application/octet-stream")
-      .header(
-        "content-disposition",
-        `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(info.name)}`,
-      )
-      .header("x-content-type-options", "nosniff")
-      .send(fs.createReadStream(path));
+  server.get<{ Params: { hash: string }; Querystring: { breite?: string } }>(
+    "/api/dateien/:hash",
+    async (request, reply) => {
+      const { info, path } = app.getFile(request.params.hash);
+      const width = Number(request.query.breite) as ThumbnailWidth;
+      const preview = THUMBNAIL_WIDTHS.includes(width) ? await thumbnail(app, info.hash, width) : null;
+      const type = preview ? "image/jpeg" : info.mimeType;
+      const inline = INLINE_TYPES.has(type);
+      return (
+        reply
+          .header("content-type", inline ? type : "application/octet-stream")
+          .header(
+            "content-disposition",
+            `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(info.name)}`,
+          )
+          .header("x-content-type-options", "nosniff")
+          // Der Inhalt zu einer Prüfsumme ändert sich nie.
+          .header("cache-control", "private, max-age=31536000, immutable")
+          .send(fs.createReadStream(preview ?? path))
+      );
+    },
+  );
+
+  server.post<{ Querystring: { modus?: string } }>("/api/bilder", async (request) => {
+    const part = await request.file({ limits: { fileSize: 100 * MB, files: 1 }, throwFileSizeLimit: false });
+    if (!part) throw new DomainError("ungueltig", "Keine Datei übertragen");
+    const mode = request.query.modus === "original" ? "original" : "verkleinert";
+    const upload = { source: part.file, name: part.filename, isTruncated: () => part.file.truncated };
+    return saveImage(app, upload, mode, UI);
+  });
+
+  server.get<{ Querystring: { name?: string } }>("/api/orte", async (request) =>
+    weather.search(request.query.name ?? ""),
+  );
+  server.post<{ Params: { date: string } }>("/api/wetter/:date/abrufen", async (request) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(request.params.date)) {
+      throw new DomainError("ungueltig", "Ungültiges Datum");
+    }
+    return weather.fetchNow(request.params.date, UI);
   });
 
   server.get("/api/backup", async (_request, reply) => {
@@ -97,7 +127,7 @@ export async function createHttpServer(app: Bauplaner, config: Config) {
   server.post("/api/wiederherstellen", async (request) => {
     const part = await request.file({ limits: { fileSize: 50 * 1024 * MB, files: 1 } });
     if (!part) throw new DomainError("ungueltig", "Keine Datei übertragen");
-    return app.restore(await app.saveUpload(part.file));
+    return app.restore(await app.saveTemp(part.file));
   });
 
   // Server-Sent Events: offene Ansichten erfahren, dass sich etwas geändert hat.
@@ -132,7 +162,7 @@ export async function createHttpServer(app: Bauplaner, config: Config) {
     bodyLimit: 30 * MB,
     handler: async (request, reply) => {
       if (request.method !== "POST") return reply.code(405).header("allow", "POST").send();
-      const mcp = createMcpServer(app);
+      const mcp = createMcpServer(app, weather);
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,

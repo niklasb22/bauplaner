@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",
-    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/main.js --external:better-sqlite3 --external:fastify --external:@fastify/* --external:@modelcontextprotocol/* --external:zod --external:yazl --external:yauzl --external:croner --external:uuid"
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/main.js --external:better-sqlite3 --external:fastify --external:@fastify/* --external:@modelcontextprotocol/* --external:zod --external:yazl --external:yauzl --external:croner --external:uuid --external:sharp"
   },
   "dependencies": {
     "@bauplaner/core": "workspace:*",
@@ -15,6 +15,7 @@
     "better-sqlite3": "^13.2.0",
     "croner": "^11.1.0",
     "fastify": "^5.12.9",
+    "sharp": "^0.35.6",
     "uuid": "^14.0.3",
     "yauzl": "^3.4.0",
     "yazl": "^3.3.1",

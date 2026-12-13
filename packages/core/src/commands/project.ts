@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { EventData } from "../events.ts";
 import { type Command, defineCommand } from "../registry.ts";
 import { PROJECT_STREAM } from "../state.ts";
 
@@ -7,11 +8,20 @@ export const projectCommands: Command[] = [
     name: "einstellungen_aendern",
     title: "Projekteinstellungen ändern",
     description:
-      "Ändert den Projektnamen und/oder den Projektstart. Beispiel: projektstart '2027-03-01'. " +
-      "projektstart null entfernt das Datum.",
+      "Ändert Projektname, Projektstart und/oder Baustellenort. Beispiel: projektstart '2027-03-01'. " +
+      "null entfernt Datum oder Ort. Koordinaten eines Orts findet ort_suchen.",
     input: z.object({
       name: z.string().trim().min(1).max(200).optional().describe("Neuer Projektname"),
       projektstart: z.iso.date().nullable().optional().describe("Datum im Format JJJJ-MM-TT"),
+      ort: z
+        .object({
+          name: z.string().trim().min(1).max(200),
+          breite: z.number().min(-90).max(90),
+          laenge: z.number().min(-180).max(180),
+        })
+        .nullable()
+        .optional()
+        .describe("Baustellenort für das Wetter"),
       erwarteteVersion: z
         .number()
         .int()
@@ -20,10 +30,18 @@ export const projectCommands: Command[] = [
         .describe("Version aus projekt_uebersicht. Weicht sie ab, wird die Änderung abgelehnt."),
     }),
     handle(state, input) {
-      const data: { name?: string; startDate?: string | null } = {};
+      const data: EventData<"ProjectSettingsChanged"> = {};
       if (input.name !== undefined && input.name !== state.project.name) data.name = input.name;
       if (input.projektstart !== undefined && input.projektstart !== state.project.startDate) {
         data.startDate = input.projektstart;
+      }
+      if (input.ort !== undefined) {
+        const next = input.ort && {
+          name: input.ort.name,
+          latitude: input.ort.breite,
+          longitude: input.ort.laenge,
+        };
+        if (JSON.stringify(next) !== JSON.stringify(state.project.location)) data.location = next;
       }
       if (Object.keys(data).length === 0) return [];
       return [

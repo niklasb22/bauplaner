@@ -6,16 +6,19 @@ import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import {
   applyEvent,
+  berlinDate,
   commands,
   DomainError,
   type EventSource,
   eventDefinitions,
+  type Location,
   type NewEvent,
   queries,
   replay,
   type State,
   type StoredEvent,
   upcastEvent,
+  type WeatherData,
 } from "@bauplaner/core";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
@@ -108,7 +111,7 @@ export class Bauplaner {
     const input = parseInput(command.input, rawInput);
     const written = this.write(command.handle(this.state, input, { newId: uuidv7 }), origin);
     // Bei neuen Objekten braucht der Aufrufer die ID, z. B. für den nächsten Befehl.
-    const id = /^(?:position|contact)-(.+)$/.exec(written[0]?.streamId ?? "")?.[1];
+    const id = /^(?:position|contact|note|field)-(.+)$/.exec(written[0]?.streamId ?? "")?.[1];
     return { geaendert: written.length > 0, standSeq: this.state.lastSeq, ...(id && { id }) };
   }
 
@@ -179,6 +182,34 @@ export class Bauplaner {
     return { info, path: this.blobs.path(hash) };
   }
 
+  location(): Location | null {
+    return this.state.project.location;
+  }
+
+  /** Tageseinträge, deren Wetter fehlt oder nur vorläufig ist. */
+  weatherDue(today = berlinDate()): { date: string; location: Location }[] {
+    const location = this.state.project.location;
+    if (!location || this.lock.exclusiveActive) return [];
+    return [...this.state.diary.values()]
+      .filter((entry) => {
+        if (entry.archived || entry.date > today) return false;
+        const weather = this.state.weather.get(entry.date);
+        // Vorläufige Werte werden erst ab dem Folgetag einmalig durch Messwerte ersetzt.
+        return !weather || (weather.provisional && !weather.manual && entry.date < today);
+      })
+      .map((entry) => ({ date: entry.date, location }));
+  }
+
+  async recordWeather(date: string, weather: WeatherData, origin: Origin): Promise<void> {
+    this.assertAvailable();
+    await this.lock.shared(async () => {
+      const data = { date, ...weather, provisional: date >= berlinDate(), manual: false };
+      const old = this.state.weather.get(date);
+      if (old && JSON.stringify({ date, ...old }) === JSON.stringify(data)) return;
+      this.write([{ streamId: `weather-${date}`, type: "WeatherRecorded", data }], origin);
+    });
+  }
+
   /** Stream für den Download. Die Sperre bleibt bestehen, bis der Stream fertig ist. */
   backupStream(): Promise<Readable> {
     this.assertAvailable();
@@ -217,8 +248,9 @@ export class Bauplaner {
     return newest ? (await fsp.stat(path.join(this.backupDir, newest))).mtime : null;
   }
 
-  async saveUpload(source: Readable): Promise<string> {
-    const target = path.join(this.tmpDir, `restore-${randomUUID()}.zip`);
+  /** Schreibt einen Datenstrom in eine Zwischendatei. Der Aufrufer löscht sie wieder. */
+  async saveTemp(source: Readable): Promise<string> {
+    const target = path.join(this.tmpDir, `upload-${randomUUID()}`);
     await pipeline(source, createWriteStream(target, { flags: "wx" }));
     return target;
   }

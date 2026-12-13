@@ -3,7 +3,8 @@
 Selbst gehostete App zur Planung eines Hausbaus. Anforderungen: [spezifikation.md](spezifikation.md),
 Vorgehen: [umsetzungsplan.md](umsetzungsplan.md).
 
-**Stand:** Phase 0 bis 2: Grundgerüst, Datenfundament, Positionen, Kontakte, Zeitachse mit früheren Ständen.
+**Stand:** Phase 0 bis 3: Grundgerüst, Datenfundament, Positionen, Kontakte, Zeitachse mit früheren Ständen,
+Bautagebuch mit Fotos, Wetter, eigenen Feldern, Gesprächsnotizen und Suche.
 
 ## Entwickeln
 
@@ -33,6 +34,13 @@ Die Daten liegen lokal in `data/`.
 | `BAUPLANER_BACKUP_CRON` | `0 3 * * *` | Zeitplan des Auto-Backups, leer = aus |
 | `BAUPLANER_BACKUP_KEEP` | `30` | Anzahl aufbewahrter Auto-Backups |
 | `BAUPLANER_ALLOWED_HOSTS` | leer | Komma-Liste erlaubter Host-Namen inkl. Port, z. B. `nas:3000`. Schützt zusätzlich vor DNS-Rebinding. |
+| `BAUPLANER_WEATHER_FORECAST_URL` | Open-Meteo | Wetter der letzten Wochen |
+| `BAUPLANER_WEATHER_ARCHIVE_URL` | Open-Meteo Archiv | Wetter älterer Tage |
+| `BAUPLANER_GEOCODING_URL` | Open-Meteo Geocoding | Ortssuche |
+
+**Ausgehende Verbindungen:** Für Wetter und Ortssuche fragt der Server bei [Open-Meteo](https://open-meteo.com)
+an. Übertragen werden nur Koordinaten und Datum bzw. der Suchbegriff. Ohne Baustellenort wird kein Wetter
+geladen. Fällt der Dienst aus, lässt sich trotzdem alles speichern; das Wetter wird später nachgeholt.
 
 Die App hat **keinen Login**. Sie darf nur in einem geschützten Netz (LAN, VPN) erreichbar sein.
 
@@ -51,6 +59,7 @@ Der Endpunkt ist `http://<server>:3000/mcp`.
 
 - `data/store/`: Ereignisprotokoll (`events.db`) und Dateien. Nie von Hand ändern.
 - `data/backups/`: tägliche Backups
+- `data/cache/`: Vorschaubilder, nicht Teil des Backups, jederzeit löschbar
 - `data/pre-restore/`: Sicherung vor jeder Wiederherstellung
 
 Herunterladen und Einspielen geht über die Oberfläche.

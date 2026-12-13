@@ -1,4 +1,5 @@
 import path from "node:path";
+import { OPEN_METEO, type OpenMeteoUrls } from "./weather.ts";
 
 export const APP_VERSION = "0.1.0";
 
@@ -10,6 +11,7 @@ export interface Config {
   backupCron: string | null;
   backupKeep: number;
   allowedHosts: string[];
+  weatherUrls: OpenMeteoUrls;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -29,5 +31,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .split(",")
       .map((h) => h.trim().toLowerCase())
       .filter(Boolean),
+    weatherUrls: {
+      forecast: env.BAUPLANER_WEATHER_FORECAST_URL ?? OPEN_METEO.forecast,
+      archive: env.BAUPLANER_WEATHER_ARCHIVE_URL ?? OPEN_METEO.archive,
+      geocoding: env.BAUPLANER_GEOCODING_URL ?? OPEN_METEO.geocoding,
+    },
   };
 }

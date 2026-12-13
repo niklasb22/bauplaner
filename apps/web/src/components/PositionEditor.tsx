@@ -1,6 +1,7 @@
 import { type PositionDetail, type PositionStatus, positionStatus, statusLabels } from "@bauplaner/core";
 import {
   Alert,
+  Anchor,
   Divider,
   Loader,
   NumberInput,
@@ -12,6 +13,7 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
+import { Link } from "@tanstack/react-router";
 import type { FormEvent } from "react";
 import { useCommand, useData, useStand } from "../api.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
@@ -136,6 +138,32 @@ function Form({ position }: { position: PositionDetail }) {
           />
         )}
       </Stack>
+      {position.erwaehnungen.length > 0 && (
+        <>
+          <Divider />
+          <Title order={4}>Erwähnt im Tagebuch</Title>
+          {position.erwaehnungen.map((hit) => (
+            <div key={`${hit.datum}-${hit.id ?? "tag"}`}>
+              <Anchor
+                size="sm"
+                renderRoot={(props) => (
+                  <Link
+                    {...props}
+                    to="/tagebuch/$datum"
+                    params={{ datum: hit.datum }}
+                    search={{ notiz: hit.id }}
+                  />
+                )}
+              >
+                {new Date(hit.datum).toLocaleDateString("de-DE")} · {hit.titel}
+              </Anchor>
+              <Text size="xs" c="dimmed">
+                {hit.auszug}
+              </Text>
+            </div>
+          ))}
+        </>
+      )}
       <Divider />
       <Title order={4}>Verlauf</Title>
       <History entries={position.verlauf} />

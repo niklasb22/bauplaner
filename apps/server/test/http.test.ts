@@ -4,7 +4,8 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { afterEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.ts";
 import { createHttpServer } from "../src/http.ts";
-import { openApp, tempDir } from "./helpers.ts";
+import { WeatherService } from "../src/weather.ts";
+import { fakeWeather, openApp, tempDir } from "./helpers.ts";
 
 let close: (() => Promise<unknown>) | undefined;
 afterEach(async () => {
@@ -15,7 +16,7 @@ afterEach(async () => {
 async function start() {
   const app = await openApp();
   const config = loadConfig({ BAUPLANER_WEB_DIR: await tempDir() });
-  const server = await createHttpServer(app, config);
+  const server = await createHttpServer(app, config, new WeatherService(app, fakeWeather().provider));
   await server.listen({ host: "127.0.0.1", port: 0 });
   close = () => server.close();
   const url = `http://127.0.0.1:${(server.server.address() as AddressInfo).port}`;
@@ -111,6 +112,40 @@ describe("MCP", () => {
     expect(entry).toMatchObject({
       quelle: "mcp",
       text: "Projektstart von nicht gesetzt auf 01.03.2027 geändert",
+    });
+    await client.close();
+  });
+});
+
+describe("MCP-Zusatzwerkzeuge", () => {
+  it("lädt Bilder hoch, liest sie, sucht Orte und ruft Wetter ab", async () => {
+    const { url } = await start();
+    const client = new Client({ name: "test", version: "1.0.0" });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`)));
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const result = await client.callTool({ name, arguments: args });
+      return result as { isError?: boolean; content: { type: string; text: string; mimeType?: string }[] };
+    };
+    const json = async (name: string, args: Record<string, unknown>) =>
+      JSON.parse((await call(name, args)).content[0]!.text);
+
+    const png =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const file = await json("datei_hochladen", { name: "a.png", mimeType: "image/png", inhaltBase64: png });
+    expect((await call("datei_lesen", { hash: file.hash })).content[0]).toMatchObject({
+      type: "image",
+      mimeType: "image/jpeg",
+    });
+    expect(await json("ort_suchen", { name: "Testort" })).toMatchObject([{ name: "Testort" }]);
+
+    // Ohne Baustellenort gibt es eine verständliche Meldung statt eines Absturzes.
+    expect((await call("wetter_abrufen", { datum: "2026-05-04" })).isError).toBe(true);
+    await json("einstellungen_aendern", { ort: { name: "Testort", breite: 52, laenge: 13 } });
+    await json("wetter_abrufen", { datum: "2026-05-04" });
+    await json("tagebuch_schreiben", { datum: "2026-05-04", text: "Über MCP" });
+    expect(await json("tagebuch_lesen", { datum: "2026-05-04" })).toMatchObject({
+      eintrag: { text: "Über MCP" },
+      wetter: { condition: "Regen" },
     });
     await client.close();
   });

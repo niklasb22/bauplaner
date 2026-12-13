@@ -1,6 +1,7 @@
 import type { ContactDetail, ContactInfo } from "@bauplaner/core";
 import {
   Alert,
+  Anchor,
   Button,
   Card,
   Drawer,
@@ -14,6 +15,7 @@ import {
   Title,
 } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
+import { Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useCommand, useContacts, useData, useStand } from "../api.ts";
 import { SaveBar } from "../components/SaveBar.tsx";
@@ -117,6 +119,18 @@ function Existing({ id }: { id: string }) {
         <Text key={p.id} size="sm">
           {p.pfad}
         </Text>
+      ))}
+      {contact.data.notizen.length > 0 && <Title order={4}>Gesprächsnotizen</Title>}
+      {contact.data.notizen.map((n) => (
+        <Anchor
+          key={n.id}
+          size="sm"
+          renderRoot={(props) => (
+            <Link {...props} to="/tagebuch/$datum" params={{ datum: n.datum }} search={{ notiz: n.id }} />
+          )}
+        >
+          {new Date(n.datum).toLocaleDateString("de-DE")} · {n.titel}
+        </Anchor>
       ))}
     </Stack>
   );

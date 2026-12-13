@@ -9,7 +9,9 @@ export interface CommandResult {
 }
 
 async function send<T>(url: string, init: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+  const response = await fetch(url, init).catch(() => {
+    throw new Error("Keine Verbindung zum Server. Die Eingaben bleiben erhalten.");
+  });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.fehler ?? `Serverfehler ${response.status}`);
   return body as T;
@@ -24,6 +26,21 @@ const json = (body: unknown): RequestInit => ({
 export const query = <T>(name: string, input: object = {}) => send<T>(`/api/abfragen/${name}`, json(input));
 export const command = (name: string, input: object) =>
   send<CommandResult>(`/api/befehle/${name}`, json(input));
+
+export function uploadImage(file: File, mode: "original" | "verkleinert") {
+  const form = new FormData();
+  form.append("datei", file);
+  return send<{ hash: string; name: string }>(`/api/bilder?modus=${mode}`, { method: "POST", body: form });
+}
+
+export const fetchWeather = (date: string) =>
+  send<unknown>(`/api/wetter/${date}/abrufen`, { method: "POST" });
+
+export const searchPlaces = (name: string) =>
+  send<{ name: string; region: string; latitude: number; longitude: number }[]>(
+    `/api/orte?name=${encodeURIComponent(name)}`,
+    {},
+  );
 
 export function restore(file: File) {
   const form = new FormData();

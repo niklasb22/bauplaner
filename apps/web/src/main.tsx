@@ -14,7 +14,8 @@ import { router } from "./router.tsx";
 // Damit eingetippte Daten im Format TT.MM.JJJJ verstanden werden.
 dayjs.extend(customParseFormat);
 
-const queryClient = new QueryClient();
+// "always": Ohne Netz soll Speichern einen Fehler zeigen statt stumm zu warten.
+const queryClient = new QueryClient({ defaultOptions: { mutations: { networkMode: "always" } } });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

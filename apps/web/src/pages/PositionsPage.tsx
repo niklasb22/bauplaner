@@ -31,6 +31,7 @@ import {
   IconDots,
   IconPlus,
 } from "@tabler/icons-react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { flatten, useCommand, usePositions, useStand } from "../api.ts";
 import { PositionEditor } from "../components/PositionEditor.tsx";
@@ -47,7 +48,11 @@ export function PositionsPage() {
   const positions = usePositions(showArchived);
   const readOnly = useStand() !== undefined;
   const run = useCommand();
-  const [selected, setSelected] = useState<string | null>(null);
+  // In der Adresse, damit Verweise aus dem Tagebuch direkt zur Position führen.
+  const selected = useSearch({ strict: false }).position ?? null;
+  const navigate = useNavigate();
+  const setSelected = (id: string | null) =>
+    void navigate({ to: "/positionen", search: { position: id ?? undefined } });
   const [adding, setAdding] = useState<{ parent: PositionNode | null } | null>(null);
   const [moving, setMoving] = useState<PositionNode | null>(null);
   // Zugeklappte Knoten merken, damit neue Positionen von selbst sichtbar sind.

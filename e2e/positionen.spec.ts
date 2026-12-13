@@ -48,7 +48,7 @@ test("Baustruktur pflegen, früheren Stand ansehen, archivieren", async ({ page 
     (n) => `${n} ${suffix}`,
   ) as [string, string, string, string];
 
-  await page.goto("/");
+  await page.goto("/positionen");
   await create(page, shell);
   await create(page, masonry, shell);
   await create(page, concrete, shell);

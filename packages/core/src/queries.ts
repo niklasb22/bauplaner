@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { contactRef, positionRef } from "./commands/shared.ts";
 import { type Area, describeEvent, eventAreas } from "./describe.ts";
-import { type PositionStatus, upcastEvent } from "./events.ts";
+import { type DiaryHit, mentionsOfPosition, type NoteInfo, noteInfo } from "./diary.ts";
+import { diaryQueries } from "./diaryQueries.ts";
+import { type Location, type PositionStatus, upcastEvent } from "./events.ts";
 import { defineQuery, type Query, type QueryContext } from "./registry.ts";
+import { standFields } from "./stand.ts";
 import {
   applyEvent,
   type Contact,
@@ -26,6 +29,7 @@ export interface ProjectOverview {
   projektstart: string | null;
   version: number;
   anzahlDateien: number;
+  ort: Location | null;
   standSeq: number;
 }
 
@@ -58,6 +62,7 @@ export interface PositionNode {
 export interface PositionDetail extends PositionNode {
   beschreibung: string;
   verlauf: TimelineEntry[];
+  erwaehnungen: DiaryHit[];
 }
 
 export interface ContactInfo {
@@ -73,18 +78,8 @@ export interface ContactInfo {
 
 export interface ContactDetail extends ContactInfo {
   positionen: { id: string; pfad: string }[];
+  notizen: NoteInfo[];
 }
-
-/** Zusätzliche Eingaben für Abfragen, die auch frühere Datenstände zeigen können. */
-const standFields = {
-  standSeq: z
-    .number()
-    .int()
-    .nonnegative()
-    .optional()
-    .describe("Früherer Datenstand: Zustand nach der Änderung mit dieser Nummer aus der Zeitachse"),
-  standDatum: z.iso.date().optional().describe("Früherer Datenstand: Zustand am Ende dieses Tages"),
-};
 
 function toNode(state: State, position: Position, includeArchived: boolean): PositionNode {
   const { progress, weight, computed } = rollup(state, position);
@@ -158,6 +153,7 @@ const positionStreams = (state: State, id: string) =>
   new Set(subtreeIds(state, id).map((child) => `position-${child}`));
 
 export const queries: Query[] = [
+  ...diaryQueries,
   defineQuery({
     name: "projekt_uebersicht",
     title: "Projektübersicht",
@@ -170,6 +166,7 @@ export const queries: Query[] = [
         projektstart: state.project.startDate,
         version: state.streamVersions.get(PROJECT_STREAM) ?? 0,
         anzahlDateien: state.files.size,
+        ort: state.project.location,
         standSeq: state.lastSeq,
       };
     },
@@ -199,6 +196,7 @@ export const queries: Query[] = [
       return {
         ...toNode(state, position, false),
         beschreibung: position.description,
+        erwaehnungen: mentionsOfPosition(state, position.id),
         verlauf: timeline(events, { limit: 50, streams: positionStreams(state, position.id) }),
       };
     },
@@ -229,6 +227,10 @@ export const queries: Query[] = [
         positionen: [...state.positions.values()]
           .filter((p) => p.contactId === contact.id && !isHidden(state, p))
           .map((p) => ({ id: p.id, pfad: positionPath(state, p) })),
+        notizen: [...state.notes.values()]
+          .filter((n) => !n.archived && n.participantIds.includes(contact.id))
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .map((n) => noteInfo(state, n)),
       };
     },
   }),
@@ -242,7 +244,7 @@ export const queries: Query[] = [
       limit: z.number().int().min(1).max(500).default(50),
       vorSeq: z.number().int().positive().optional().describe("Nur Einträge vor dieser Nummer (Blättern)"),
       quelle: z.enum(["ui", "mcp", "system"]).optional().describe("Nur Änderungen aus dieser Quelle"),
-      bereich: z.enum(["projekt", "positionen", "kontakte", "dateien"]).optional(),
+      bereich: z.enum(["projekt", "positionen", "kontakte", "tagebuch", "dateien"]).optional(),
       position: positionRef.optional().describe("Nur diese Position samt Unterpositionen"),
     }),
     run({ state, events }, input): TimelineEntry[] {

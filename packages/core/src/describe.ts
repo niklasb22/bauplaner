@@ -1,7 +1,7 @@
 import type { DomainEvent, EventData, EventType, PositionStatus } from "./events.ts";
 import type { State } from "./state.ts";
 
-export type Area = "projekt" | "positionen" | "kontakte" | "dateien";
+export type Area = "projekt" | "positionen" | "kontakte" | "tagebuch" | "dateien";
 
 export const eventAreas: Record<EventType, Area> = {
   ProjectSettingsChanged: "projekt",
@@ -15,6 +15,18 @@ export const eventAreas: Record<EventType, Area> = {
   ContactChanged: "kontakte",
   ContactArchived: "kontakte",
   ContactRestored: "kontakte",
+  DiaryEntryCreated: "tagebuch",
+  DiaryEntryChanged: "tagebuch",
+  DiaryEntryArchived: "tagebuch",
+  DiaryEntryRestored: "tagebuch",
+  NoteCreated: "tagebuch",
+  NoteChanged: "tagebuch",
+  NoteArchived: "tagebuch",
+  NoteRestored: "tagebuch",
+  FieldDefined: "tagebuch",
+  FieldChanged: "tagebuch",
+  FieldMoved: "tagebuch",
+  WeatherRecorded: "tagebuch",
 };
 
 export const statusLabels: Record<PositionStatus, string> = {
@@ -31,6 +43,8 @@ const parentName = (state: State, id: string | null) =>
   id ? `„${positionName(state, id)}“` : "oberste Ebene";
 const contactName = (state: State, id: string | null) =>
   id ? `„${state.contacts.get(id)?.name ?? "?"}“` : "keiner";
+
+const noteTitle = (state: State, id: string) => `„${state.notes.get(id)?.title ?? "?"}“`;
 
 function describeChange(before: State, data: EventData<"PositionChanged">): string {
   const old = before.positions.get(data.positionId);
@@ -76,6 +90,12 @@ export function describeEvent(before: State, event: DomainEvent): string {
       if (startDate !== undefined) {
         parts.push(`Projektstart von ${datum(before.project.startDate)} auf ${datum(startDate)} geändert`);
       }
+      const { location } = event.data;
+      if (location !== undefined) {
+        const from = before.project.location ? `„${before.project.location.name}“` : "nicht gesetzt";
+        const to = location ? `„${location.name}“` : "nicht gesetzt";
+        parts.push(`Baustellenort von ${from} auf ${to} geändert`);
+      }
       return parts.join(", ");
     }
     case "FileStored":
@@ -110,5 +130,43 @@ export function describeEvent(before: State, event: DomainEvent): string {
       return `Kontakt ${contactName(before, event.data.contactId)} archiviert`;
     case "ContactRestored":
       return `Kontakt ${contactName(before, event.data.contactId)} wiederhergestellt`;
+    case "DiaryEntryCreated":
+      return `Tageseintrag ${datum(event.data.date)} angelegt`;
+    case "DiaryEntryChanged": {
+      const parts = event.data.text !== undefined ? ["Text"] : [];
+      for (const fieldId of Object.keys(event.data.fields ?? {})) {
+        parts.push(before.fields.get(fieldId)?.label ?? "?");
+      }
+      return `Tageseintrag ${datum(event.data.date)} geändert (${parts.join(", ")})`;
+    }
+    case "DiaryEntryArchived":
+      return `Tageseintrag ${datum(event.data.date)} archiviert`;
+    case "DiaryEntryRestored":
+      return `Tageseintrag ${datum(event.data.date)} wiederhergestellt`;
+    case "NoteCreated":
+      return `Gesprächsnotiz „${event.data.title}“ zum ${datum(event.data.date)} angelegt`;
+    case "NoteChanged":
+      return `Gesprächsnotiz ${noteTitle(before, event.data.noteId)} geändert`;
+    case "NoteArchived":
+      return `Gesprächsnotiz ${noteTitle(before, event.data.noteId)} archiviert`;
+    case "NoteRestored":
+      return `Gesprächsnotiz ${noteTitle(before, event.data.noteId)} wiederhergestellt`;
+    case "FieldDefined":
+      return `Tagebuchfeld „${event.data.label}“ angelegt`;
+    case "FieldChanged": {
+      const label = before.fields.get(event.data.fieldId)?.label ?? "?";
+      if (event.data.hidden !== undefined) {
+        return `Tagebuchfeld „${label}“ ${event.data.hidden ? "ausgeblendet" : "eingeblendet"}`;
+      }
+      return `Tagebuchfeld „${label}“ geändert`;
+    }
+    case "FieldMoved":
+      return `Tagebuchfeld „${before.fields.get(event.data.fieldId)?.label ?? "?"}“ umsortiert`;
+    case "WeatherRecorded": {
+      const { date, condition, tMin, tMax, manual, provisional } = event.data;
+      const values = `${condition}, ${tMin ?? "?"} bis ${tMax ?? "?"} °C`;
+      const action = manual ? "korrigiert" : "abgerufen";
+      return `Wetter für ${datum(date)} ${action}: ${values}${provisional ? " (vorläufig)" : ""}`;
+    }
   }
 }

@@ -6,6 +6,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { afterEach } from "vitest";
 import { Bauplaner } from "../src/service.ts";
+import type { WeatherProvider } from "../src/weather.ts";
 
 const dirs: string[] = [];
 const apps: Bauplaner[] = [];
@@ -40,4 +41,25 @@ export const addText = (app: Bauplaner, content: string, name = "notiz.txt") =>
 export async function saveBackup(app: Bauplaner, target: string): Promise<string> {
   await pipeline(await app.backupStream(), fs.createWriteStream(target));
   return target;
+}
+
+/** Wetterdienst ohne Netz. `fail` simuliert einen Ausfall, `calls` zählt die Abrufe. */
+export function fakeWeather() {
+  const fake = {
+    calls: [] as string[],
+    fail: false,
+    tMax: 12,
+    provider: undefined as unknown as WeatherProvider,
+  };
+  fake.provider = {
+    async fetchDay(_location, date) {
+      fake.calls.push(date);
+      if (fake.fail) throw new Error("kein Netz");
+      return { condition: "Regen", tMin: 3, tMax: fake.tMax, precipitationMm: 4.5, windMaxKmh: 20 };
+    },
+    async search(name) {
+      return [{ name, region: "Testland", latitude: 52.4, longitude: 13.1 }];
+    },
+  };
+  return fake;
 }

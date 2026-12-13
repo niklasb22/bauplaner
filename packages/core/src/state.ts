@@ -1,4 +1,40 @@
-import { type DomainEvent, type PositionStatus, type StoredEvent, upcastEvent } from "./events.ts";
+import {
+  type DomainEvent,
+  type FieldType,
+  type FieldValue,
+  type Location,
+  type PositionStatus,
+  type StoredEvent,
+  upcastEvent,
+  type WeatherData,
+} from "./events.ts";
+
+export interface DiaryEntry {
+  date: string;
+  text: string;
+  /** Werte der benutzerdefinierten Felder nach Feld-ID. */
+  fields: Record<string, FieldValue>;
+  archived: boolean;
+}
+
+export interface Note {
+  id: string;
+  date: string;
+  title: string;
+  participantIds: string[];
+  text: string;
+  archived: boolean;
+}
+
+export interface FieldDefinition {
+  id: string;
+  label: string;
+  fieldType: FieldType;
+  options: string[];
+  hidden: boolean;
+}
+
+export type Weather = WeatherData & { provisional: boolean; manual: boolean };
 
 export interface Position {
   id: string;
@@ -39,12 +75,19 @@ export interface FileInfo {
 export interface State {
   lastSeq: number;
   streamVersions: Map<string, number>;
-  project: { name: string; startDate: string | null };
+  project: { name: string; startDate: string | null; location: Location | null };
   files: Map<string, FileInfo>;
   positions: Map<string, Position>;
   /** Reihenfolge der Unterpositionen je Elternposition. */
   children: Map<string, string[]>;
   contacts: Map<string, Contact>;
+  /** Tageseinträge nach Datum. */
+  diary: Map<string, DiaryEntry>;
+  notes: Map<string, Note>;
+  fields: Map<string, FieldDefinition>;
+  fieldOrder: string[];
+  /** Wetter nach Datum. */
+  weather: Map<string, Weather>;
 }
 
 export const PROJECT_STREAM = "project";
@@ -53,11 +96,16 @@ export function initialState(): State {
   return {
     lastSeq: 0,
     streamVersions: new Map(),
-    project: { name: "Mein Hausbau", startDate: null },
+    project: { name: "Mein Hausbau", startDate: null, location: null },
     files: new Map(),
     positions: new Map(),
     children: new Map(),
     contacts: new Map(),
+    diary: new Map(),
+    notes: new Map(),
+    fields: new Map(),
+    fieldOrder: [],
+    weather: new Map(),
   };
 }
 
@@ -82,6 +130,7 @@ export function applyEvent(state: State, event: DomainEvent): void {
     case "ProjectSettingsChanged":
       if (event.data.name !== undefined) state.project.name = event.data.name;
       if (event.data.startDate !== undefined) state.project.startDate = event.data.startDate;
+      if (event.data.location !== undefined) state.project.location = event.data.location;
       break;
     case "FileStored":
       state.files.set(event.data.hash, { ...event.data });
@@ -136,6 +185,61 @@ export function applyEvent(state: State, event: DomainEvent): void {
     case "ContactRestored":
       patch(state.contacts, event.data.contactId, { archived: event.type === "ContactArchived" });
       break;
+    case "DiaryEntryCreated": {
+      const { date, text, fields } = event.data;
+      state.diary.set(date, { date, text, fields: { ...fields }, archived: false });
+      break;
+    }
+    case "DiaryEntryChanged": {
+      const entry = state.diary.get(event.data.date);
+      if (!entry) break;
+      if (event.data.text !== undefined) entry.text = event.data.text;
+      for (const [fieldId, value] of Object.entries(event.data.fields ?? {})) {
+        if (value === null) delete entry.fields[fieldId];
+        else entry.fields[fieldId] = value;
+      }
+      break;
+    }
+    case "DiaryEntryArchived":
+    case "DiaryEntryRestored":
+      patch(state.diary, event.data.date, { archived: event.type === "DiaryEntryArchived" });
+      break;
+    case "NoteCreated": {
+      const { noteId, ...data } = event.data;
+      state.notes.set(noteId, { id: noteId, archived: false, ...data });
+      break;
+    }
+    case "NoteChanged": {
+      const { noteId, ...changes } = event.data;
+      patch(state.notes, noteId, changes);
+      break;
+    }
+    case "NoteArchived":
+    case "NoteRestored":
+      patch(state.notes, event.data.noteId, { archived: event.type === "NoteArchived" });
+      break;
+    case "FieldDefined": {
+      const { fieldId, ...data } = event.data;
+      state.fields.set(fieldId, { id: fieldId, hidden: false, ...data });
+      state.fieldOrder.push(fieldId);
+      break;
+    }
+    case "FieldChanged": {
+      const { fieldId, ...changes } = event.data;
+      patch(state.fields, fieldId, changes);
+      break;
+    }
+    case "FieldMoved": {
+      const { fieldId, index } = event.data;
+      state.fieldOrder.splice(state.fieldOrder.indexOf(fieldId), 1);
+      state.fieldOrder.splice(index, 0, fieldId);
+      break;
+    }
+    case "WeatherRecorded": {
+      const { date, ...weather } = event.data;
+      state.weather.set(date, weather);
+      break;
+    }
   }
   state.streamVersions.set(event.streamId, event.streamVersion);
   state.lastSeq = event.seq;

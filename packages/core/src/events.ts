@@ -38,7 +38,27 @@ const define = <S extends z.ZodType>(
 export const positionStatus = z.enum(["geplant", "beauftragt", "in_arbeit", "abgeschlossen"]);
 export type PositionStatus = z.infer<typeof positionStatus>;
 
+export const fieldType = z.enum(["text", "zahl", "ja_nein", "auswahl", "kontakte"]);
+export type FieldType = z.infer<typeof fieldType>;
+
+const fieldValue = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]);
+export type FieldValue = z.infer<typeof fieldValue>;
+
+export const location = z.object({ name: z.string(), latitude: z.number(), longitude: z.number() });
+export type Location = z.infer<typeof location>;
+
+const weatherValues = {
+  condition: z.string(),
+  tMin: z.number().nullable(),
+  tMax: z.number().nullable(),
+  precipitationMm: z.number().nullable(),
+  windMaxKmh: z.number().nullable(),
+};
+const weatherData = z.object(weatherValues);
+export type WeatherData = z.infer<typeof weatherData>;
+
 const id = z.uuid();
+const date = z.iso.date();
 const days = z.number().int().nonnegative().nullable();
 const contactFields = {
   name: z.string(),
@@ -47,8 +67,33 @@ const contactFields = {
   email: z.string(),
   note: z.string(),
 };
+const noteFields = {
+  date,
+  title: z.string(),
+  participantIds: z.array(id),
+  text: z.string(),
+};
 
 export const eventDefinitions = {
+  ProjectSettingsChanged: define(
+    2,
+    z.object({
+      name: z.string().optional(),
+      startDate: date.nullable().optional(),
+      location: location.nullable().optional(),
+    }),
+    // Version 2 ergänzt nur den optionalen Baustellenort.
+    { 1: (data) => data },
+  ),
+  FileStored: define(
+    1,
+    z.object({
+      hash: z.string().regex(/^[0-9a-f]{64}$/),
+      name: z.string(),
+      mimeType: z.string(),
+      size: z.number().int().nonnegative(),
+    }),
+  ),
   PositionCreated: define(
     1,
     z.object({
@@ -85,17 +130,48 @@ export const eventDefinitions = {
   ContactChanged: define(1, z.object({ contactId: id, ...z.object(contactFields).partial().shape })),
   ContactArchived: define(1, z.object({ contactId: id })),
   ContactRestored: define(1, z.object({ contactId: id })),
-  ProjectSettingsChanged: define(
+  DiaryEntryCreated: define(
     1,
-    z.object({ name: z.string().optional(), startDate: z.iso.date().nullable().optional() }),
+    z.object({ date, text: z.string(), fields: z.record(z.string(), fieldValue) }),
   ),
-  FileStored: define(
+  DiaryEntryChanged: define(
     1,
     z.object({
-      hash: z.string().regex(/^[0-9a-f]{64}$/),
-      name: z.string(),
-      mimeType: z.string(),
-      size: z.number().int().nonnegative(),
+      date,
+      text: z.string().optional(),
+      /** null entfernt den Wert eines Felds. */
+      fields: z.record(z.string(), fieldValue.nullable()).optional(),
+    }),
+  ),
+  DiaryEntryArchived: define(1, z.object({ date })),
+  DiaryEntryRestored: define(1, z.object({ date })),
+  NoteCreated: define(1, z.object({ noteId: id, ...noteFields })),
+  NoteChanged: define(1, z.object({ noteId: id, ...z.object(noteFields).partial().shape })),
+  NoteArchived: define(1, z.object({ noteId: id })),
+  NoteRestored: define(1, z.object({ noteId: id })),
+  FieldDefined: define(
+    1,
+    z.object({ fieldId: id, label: z.string(), fieldType, options: z.array(z.string()) }),
+  ),
+  FieldChanged: define(
+    1,
+    z.object({
+      fieldId: id,
+      label: z.string().optional(),
+      options: z.array(z.string()).optional(),
+      hidden: z.boolean().optional(),
+    }),
+  ),
+  FieldMoved: define(1, z.object({ fieldId: id, index: z.number().int().nonnegative() })),
+  WeatherRecorded: define(
+    1,
+    z.object({
+      date,
+      ...weatherValues,
+      /** Vorhersage für den laufenden Tag, wird später durch Messwerte ersetzt. */
+      provisional: z.boolean(),
+      /** Von Hand korrigiert, wird nie automatisch überschrieben. */
+      manual: z.boolean(),
     }),
   ),
 };

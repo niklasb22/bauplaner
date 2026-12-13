@@ -26,6 +26,16 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v0.3 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v0.3.jsonl"));
+    expect(state.project.location?.name).toBe("Potsdam");
+    expect(state.fieldOrder.map((id) => state.fields.get(id)?.label)).toEqual(["Kran", "Helfer"]);
+    expect(state.diary.get("2026-12-13")).toMatchObject({ text: "Aushub fertig.", archived: false });
+    expect(Object.values(state.diary.get("2026-12-13")!.fields)).toEqual([true]);
+    expect(state.weather.get("2026-12-13")).toMatchObject({ condition: "Regen", provisional: true });
+    expect([...state.notes.values()]).toMatchObject([{ title: "Bauleiter", archived: false }]);
+  });
+
   it("v0.2 ergibt den erwarteten Zustand", () => {
     const state = replay(read("v0.2.jsonl"));
     expect([...state.positions.values()].map((p) => [p.name, p.progress, p.archived])).toEqual([
@@ -38,7 +48,7 @@ describe("Kompatibilität", () => {
 
   it("v0.1 ergibt den erwarteten Zustand", () => {
     const state = replay(read("v0.1.jsonl"));
-    expect(state.project).toEqual({ name: "Haus Muster", startDate: null });
+    expect(state.project).toEqual({ name: "Haus Muster", startDate: null, location: null });
     expect(state.files.size).toBe(1);
   });
 });

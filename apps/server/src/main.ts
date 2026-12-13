@@ -2,10 +2,15 @@ import { Cron } from "croner";
 import { loadConfig } from "./config.ts";
 import { createHttpServer } from "./http.ts";
 import { Bauplaner } from "./service.ts";
+import { OpenMeteo, WeatherService } from "./weather.ts";
 
 const config = loadConfig();
 const app = await Bauplaner.open(config.dataDir);
-const server = await createHttpServer(app, config);
+const weather = new WeatherService(app, new OpenMeteo(config.weatherUrls));
+weather.watch();
+const server = await createHttpServer(app, config, weather);
+// Stündlich nachholen: vorläufiges Wetter vom Vortag und frühere Fehlschläge.
+const weatherJob = new Cron("15 * * * *", { protect: true }, () => weather.updateMissing());
 
 const backup = async () => {
   try {
@@ -26,9 +31,12 @@ if (config.backupCron) {
 await server.listen({ host: config.host, port: config.port });
 console.log(`Bauplaner läuft auf http://${config.host}:${config.port} (Daten: ${config.dataDir})`);
 
+void weather.updateMissing();
+
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, async () => {
     job?.stop();
+    weatherJob.stop();
     await server.close();
     app.close();
     process.exit(0);

@@ -10,7 +10,7 @@ import {
   Title,
   UnstyledButton,
 } from "@mantine/core";
-import { IconAddressBook, IconHistory, IconListTree, IconSettings } from "@tabler/icons-react";
+import { IconAddressBook, IconBook, IconHistory, IconListTree, IconSettings } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createRootRoute,
@@ -27,11 +27,14 @@ import { useEffect } from "react";
 import { query, useProject, useStand } from "./api.ts";
 import { formatTime } from "./components/History.tsx";
 import { ContactsPage } from "./pages/ContactsPage.tsx";
+import { DayPage } from "./pages/DayPage.tsx";
+import { DiaryPage } from "./pages/DiaryPage.tsx";
 import { PositionsPage } from "./pages/PositionsPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
 import { TimelinePage } from "./pages/TimelinePage.tsx";
 
 const NAV = [
+  { to: "/tagebuch", label: "Tagebuch", icon: IconBook },
   { to: "/positionen", label: "Positionen", icon: IconListTree },
   { to: "/kontakte", label: "Kontakte", icon: IconAddressBook },
   { to: "/zeitachse", label: "Zeitachse", icon: IconHistory },
@@ -97,7 +100,7 @@ function Layout() {
             component={Link}
             to={to}
             label={label}
-            active={path === to}
+            active={path.startsWith(to)}
             leftSection={<Icon size={18} />}
           />
         ))}
@@ -116,7 +119,7 @@ function Layout() {
               component={Link}
               to={to}
               h="100%"
-              c={path === to ? "blue" : "dimmed"}
+              c={path.startsWith(to) ? "blue" : "dimmed"}
               style={{
                 display: "flex",
                 flexDirection: "column",
@@ -151,10 +154,26 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/",
     beforeLoad: () => {
-      throw redirect({ to: "/positionen" });
+      throw redirect({ to: "/tagebuch" });
     },
   }),
-  page("/positionen", PositionsPage),
+  page("/tagebuch", DiaryPage),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/tagebuch/$datum",
+    component: DayPage,
+    validateSearch: (search: Record<string, unknown>): { notiz?: string } => ({
+      notiz: typeof search.notiz === "string" ? search.notiz : undefined,
+    }),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/positionen",
+    component: PositionsPage,
+    validateSearch: (search: Record<string, unknown>): { position?: string } => ({
+      position: typeof search.position === "string" ? search.position : undefined,
+    }),
+  }),
   page("/kontakte", ContactsPage),
   page("/zeitachse", TimelinePage),
   page("/einstellungen", SettingsPage),

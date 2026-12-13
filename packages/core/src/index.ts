@@ -1,5 +1,7 @@
 export * from "./commands/index.ts";
 export * from "./describe.ts";
+export * from "./diary.ts";
+export * from "./diaryQueries.ts";
 export * from "./errors.ts";
 export * from "./events.ts";
 export * from "./queries.ts";

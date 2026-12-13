@@ -4,6 +4,7 @@ import { DateInput } from "@mantine/dates";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 import { restore, useCommand, useProject, useStand } from "../api.ts";
+import { FieldSettings, LocationSettings } from "../components/DiarySettings.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
 import { changedFields, useDraft } from "../useDraft.ts";
 
@@ -119,6 +120,8 @@ export function SettingsPage() {
       <Title order={2}>Einstellungen</Title>
       {project.error && <Alert color="red">{project.error.message}</Alert>}
       {project.data && <Settings project={project.data} />}
+      {project.data && <LocationSettings project={project.data} />}
+      <FieldSettings />
       {!readOnly && <Backup />}
     </Stack>
   );
