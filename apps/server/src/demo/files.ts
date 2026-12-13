@@ -62,3 +62,83 @@ export async function letter(data: Letter): Promise<Buffer> {
   });
   return Buffer.from(await doc.save());
 }
+
+/** Schlichtes einseitiges Schreiben. */
+export async function sheet(title: string, lines: string[]): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const regular = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  page.drawText(title, { x: 60, y: 760, size: 18, font: bold });
+  lines.forEach((line, i) => {
+    page.drawText(line, { x: 60, y: 720 - i * 20, size: 11, font: regular });
+  });
+  page.drawText("Erfundenes Muster für die Demo", {
+    x: 60,
+    y: 60,
+    size: 9,
+    font: regular,
+    color: rgb(0.5, 0.5, 0.5),
+  });
+  return Buffer.from(await doc.save());
+}
+
+/** Grundriss der Küche; in der zweiten Fassung wandert die Spüle unter das Fenster. */
+export async function kitchenPlan(fassung: 1 | 2): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([842, 595]);
+  const regular = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const black = rgb(0.15, 0.15, 0.15);
+  const box = (label: string, x: number, y: number, width: number, height: number) => {
+    page.drawRectangle({ x, y, width, height, borderColor: black, borderWidth: 1.5 });
+    page.drawText(label, { x: x + 8, y: y + height / 2 - 4, size: 11, font: regular });
+  };
+  page.drawText(`Küchenplan, Fassung ${fassung}`, { x: 60, y: 540, size: 18, font: bold });
+  page.drawRectangle({ x: 60, y: 90, width: 720, height: 420, borderColor: black, borderWidth: 5 });
+  // Fenster in der oberen Wand
+  page.drawRectangle({ x: 300, y: 505, width: 180, height: 10, color: rgb(0.55, 0.75, 0.95) });
+  box("Kühlschrank", 70, 420, 90, 80);
+  box("Herd", fassung === 1 ? 340 : 180, 430, 100, 70);
+  box("Spüle", fassung === 1 ? 180 : 340, 430, 100, 70);
+  box("Arbeitsplatte", 480, 430, 200, 70);
+  box("Kochinsel", 300, 230, 220, 90);
+  page.drawText("Erfundenes Muster für die Demo", {
+    x: 60,
+    y: 50,
+    size: 9,
+    font: regular,
+    color: rgb(0.5, 0.5, 0.5),
+  });
+  return Buffer.from(await doc.save());
+}
+
+/** E-Mail im Format .eml. */
+export function eml(data: {
+  id: string;
+  antwortAuf?: string;
+  von: string;
+  an: string;
+  betreff: string;
+  zeit: string;
+  text: string;
+}): Buffer {
+  const header = (value: string) => `=?utf-8?B?${Buffer.from(value).toString("base64")}?=`;
+  return Buffer.from(
+    [
+      `Message-ID: <${data.id}@demo.example>`,
+      ...(data.antwortAuf
+        ? [`In-Reply-To: <${data.antwortAuf}@demo.example>`, `References: <${data.antwortAuf}@demo.example>`]
+        : []),
+      `From: ${data.von}`,
+      `To: ${data.an}`,
+      `Subject: ${header(data.betreff)}`,
+      `Date: ${new Date(data.zeit).toUTCString()}`,
+      "MIME-Version: 1.0",
+      "Content-Type: text/plain; charset=utf-8",
+      "Content-Transfer-Encoding: 8bit",
+      "",
+      data.text,
+    ].join("\r\n"),
+  );
+}

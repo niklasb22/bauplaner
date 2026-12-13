@@ -3,7 +3,7 @@
 import { Readable } from "node:stream";
 import { berlinDate } from "@bauplaner/core";
 import { Bauplaner } from "../service.ts";
-import { drawing, type Letter, letter, type Stage } from "./files.ts";
+import { drawing, eml, kitchenPlan, type Letter, letter, type Stage, sheet } from "./files.ts";
 
 const ORIGIN = { source: "ui" } as const;
 const DAY_MS = 86_400_000;
@@ -34,6 +34,9 @@ export async function seedDemo(dir: string, today = berlinDate()): Promise<void>
     projektstart: day(0),
     ort: { name: "Musterstadt (Demo)", breite: 50.11, laenge: 8.68 },
   });
+
+  /** IDs, auf die später verwiesen wird. */
+  const ids: Record<string, string> = {};
 
   const contacts: [string, string, string][] = [
     ["Architekturbüro Weber", "Jana Weber", "069 1000-10"],
@@ -177,6 +180,7 @@ export async function seedDemo(dir: string, today = berlinDate()): Promise<void>
         leistung: `Angebot ${position}`,
       });
       const { id } = run("angebot_erfassen", { position, kontakt, datum: day(at), betrag, datei });
+      ids[nummer] = id as string;
       if (take) {
         run("schaetzung_setzen", { position, betrag, begruendung: "Angebot angenommen", angebot: id });
       }
@@ -274,7 +278,7 @@ export async function seedDemo(dir: string, today = berlinDate()): Promise<void>
         betrag: bill.betrag,
         leistung: "Leistungen laut Aufmaß",
       });
-      run("rechnung_erfassen", {
+      const { id } = run("rechnung_erfassen", {
         kontakt: bill.firma,
         nummer: bill.nummer,
         betrag: bill.betrag,
@@ -283,6 +287,7 @@ export async function seedDemo(dir: string, today = berlinDate()): Promise<void>
         datei,
         aufteilung: bill.aufteilung,
       });
+      ids[bill.nummer] = id as string;
     });
     if (bill.bezahlt !== undefined) {
       command(bill.bezahlt, "rechnung_aendern", {
@@ -419,6 +424,117 @@ export async function seedDemo(dir: string, today = berlinDate()): Promise<void>
     titel: "Baubesprechung",
     teilnehmer: ["Architekturbüro Weber", "Elektro Yilmaz", "Haustechnik Vogel"],
     text: "- Wallbox: Leerrohr bis zum Stellplatz vorsehen\n- Fußbodenheizung auch im Flur\n- Termin für Schlitzarbeiten nach Fenstereinbau",
+  });
+
+  const attachment = async (buffer: Buffer, name: string) => file(buffer, name, "application/pdf");
+
+  on(18, async () => {
+    const datei = await attachment(
+      await sheet("Baugenehmigung", [
+        "Bauvorhaben: Einfamilienhaus, Am Musterweg 7",
+        "Die Genehmigung ist drei Jahre gültig.",
+        "Baubeginn ist eine Woche vorher anzuzeigen.",
+      ]),
+      "Baugenehmigung.pdf",
+    );
+    ids.genehmigung = run("dokument_erfassen", {
+      datei,
+      titel: "Baugenehmigung",
+      datum: day(18),
+      positionen: ["Bauantrag"],
+    }).id as string;
+  });
+
+  on(55, async () => {
+    const datei = await attachment(await kitchenPlan(1), "Kuechenplan-1.pdf");
+    ids.kuechenplan = run("dokument_erfassen", {
+      datei,
+      titel: "Küchenplan",
+      datum: day(55),
+      plan: true,
+      positionen: ["Sanitär und Heizung", "Elektroinstallation"],
+    }).id as string;
+  });
+  on(93, async () => {
+    const datei = await attachment(await kitchenPlan(2), "Kuechenplan-2.pdf");
+    run("dokument_neue_fassung", {
+      dokument: ids.kuechenplan,
+      datei,
+      aenderung: "Spüle unter das Fenster, Herd nach links",
+      datum: day(93),
+    });
+  });
+
+  const fenster = "Eva Sommer <info@fensterwerk.example>";
+  const bauherr = "Familie Muster <familie@muster.example>";
+  const mail = async (data: Parameters<typeof eml>[0], positionen: string[]) => {
+    const datei = await file(eml(data), `${data.id}.eml`, "message/rfc822");
+    ids[data.id] = run("dokument_erfassen", { datei, positionen }).id as string;
+  };
+  on(59, () =>
+    mail(
+      {
+        id: "aufmass",
+        von: bauherr,
+        an: fenster,
+        betreff: "Küchenfenster verbreitert",
+        zeit: `${day(59)}T09:12:00Z`,
+        text: "Guten Tag Frau Sommer,\n\ndie Öffnung für das Küchenfenster wurde um 10 cm verbreitert.\nBitte berücksichtigen Sie das beim Aufmaß.\n\nViele Grüße\nFamilie Muster\n",
+      },
+      ["Fenster und Haustür"],
+    ),
+  );
+  on(60, () =>
+    mail(
+      {
+        id: "aufmass-antwort",
+        antwortAuf: "aufmass",
+        von: fenster,
+        an: bauherr,
+        betreff: "Re: Küchenfenster verbreitert",
+        zeit: `${day(60)}T07:40:00Z`,
+        text: "Guten Morgen,\n\nist notiert, wir messen nach dem Betonieren der Decke auf.\n\nMit freundlichen Grüßen\nEva Sommer\n\n> die Öffnung für das Küchenfenster wurde um 10 cm verbreitert.\n> Bitte berücksichtigen Sie das beim Aufmaß.\n",
+      },
+      ["Fenster und Haustür"],
+    ),
+  );
+
+  const position = (name: string) => {
+    const roots = app.query("positionen_lesen", {}) as { kinder: { id: string; name: string }[] }[];
+    return `[${name}](pos:${roots.flatMap((p) => p.kinder).find((p) => p.name === name)!.id})`;
+  };
+  on(68, () => {
+    ids.wissen = run("wissen_anlegen", {
+      titel: "Haustechnik",
+      text: "Sammelstelle für Überlegungen rund um Heizung, Wasser und Strom.",
+    }).id as string;
+  });
+  on(93.5, () => {
+    run("wissen_anlegen", {
+      titel: "Heizung",
+      uebergeordnet: ids.wissen,
+      text: [
+        "## Wärmepumpe oder Gas?",
+        "",
+        "Entschieden für die **Luft-Wasser-Wärmepumpe** mit Fußbodenheizung.",
+        "",
+        `- Angebot: [A-556 von Haustechnik Vogel](angebot:${ids["A-556"]})`,
+        `- Gehört zu ${position("Sanitär und Heizung")}`,
+        "- Offen: Aufstellort der Außeneinheit, Abstand zum Nachbarn prüfen",
+      ].join("\n"),
+    });
+  });
+  on(98, () => {
+    run("wissen_anlegen", {
+      titel: "Küche",
+      text: [
+        `Aktueller Stand im [Küchenplan](doc:${ids.kuechenplan}).`,
+        "",
+        `Das Fenster wurde verbreitert, siehe [E-Mail an das Fensterwerk](doc:${ids.aufmass}).`,
+        `Die Decke ist laut [Rechnung 2026-219](rechnung:${ids["2026-219"]}) abgerechnet.`,
+        `Vorgaben aus der [Baugenehmigung](doc:${ids.genehmigung}) beachten.`,
+      ].join("\n"),
+    });
   });
 
   try {

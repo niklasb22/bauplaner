@@ -37,7 +37,7 @@ import {
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
-import { forwardRef, useEffect } from "react";
+import { forwardRef, useEffect, useState } from "react";
 import { query, useProject, useStand } from "./api.ts";
 import { ErrorScreen } from "./components/ErrorScreen.tsx";
 import { formatTime } from "./components/History.tsx";
@@ -95,12 +95,34 @@ const FooterItem = forwardRef<HTMLButtonElement, FooterItemProps>(
 /** Lädt alle Ansichten neu, sobald sich irgendwo etwas ändert (auch über MCP). */
 function useLiveUpdates() {
   const client = useQueryClient();
+  const [connected, setConnected] = useState(true);
   useEffect(() => {
-    const events = new EventSource("/api/events");
-    events.onmessage = () => void client.invalidateQueries();
-    events.onopen = () => void client.invalidateQueries();
-    return () => events.close();
+    let events: EventSource;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const connect = () => {
+      clearTimeout(retry);
+      events?.close();
+      events = new EventSource("/api/events");
+      events.onmessage = () => void client.invalidateQueries();
+      events.onopen = () => {
+        setConnected(true);
+        void client.invalidateQueries();
+      };
+      events.onerror = () => {
+        setConnected(false);
+        // Manche Browser geben nach einem Netzfehler auf, dann selbst neu verbinden.
+        if (events.readyState === EventSource.CLOSED) retry = setTimeout(connect, 5000);
+      };
+    };
+    connect();
+    window.addEventListener("online", connect);
+    return () => {
+      window.removeEventListener("online", connect);
+      clearTimeout(retry);
+      events.close();
+    };
   }, [client]);
+  return connected;
 }
 
 function StandBanner({ stand }: { stand: number }) {
@@ -125,7 +147,7 @@ function StandBanner({ stand }: { stand: number }) {
 }
 
 function Layout() {
-  useLiveUpdates();
+  const connected = useLiveUpdates();
   const project = useProject();
   const stand = useStand();
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -158,6 +180,12 @@ function Layout() {
       </AppShell.Navbar>
       <AppShell.Main>
         <Container size={path === "/terminplan" || path === "/graph" ? "xl" : "md"} p={0}>
+          {!connected && (
+            <Alert color="orange" mb="md">
+              Keine Verbindung zum Server. Angezeigt wird der zuletzt geladene Stand, zum Ändern braucht es
+              die Verbindung.
+            </Alert>
+          )}
           {stand !== undefined && <StandBanner stand={stand} />}
           <Outlet />
         </Container>

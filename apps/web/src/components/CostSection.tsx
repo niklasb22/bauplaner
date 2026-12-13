@@ -30,7 +30,7 @@ const CostChart = lazy(() => import("./CostChart.tsx"));
 export function CostSection({ position, readOnly }: { position: PositionDetail; readOnly: boolean }) {
   const costs = useData<PositionCostDetail>("position_kosten", { position: position.id });
   const [offering, setOffering] = useState(false);
-  if (costs.error) return <Alert color="red">{costs.error.message}</Alert>;
+  if (costs.error && !costs.data) return <Alert color="red">{costs.error.message}</Alert>;
   if (!costs.data) return <Loader />;
   const data = costs.data;
   const archive = !readOnly;

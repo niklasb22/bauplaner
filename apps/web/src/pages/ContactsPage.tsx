@@ -111,7 +111,7 @@ export function ContactsPage() {
 
 function Existing({ id }: { id: string }) {
   const contact = useData<ContactDetail>("kontakt_lesen", { kontakt: id });
-  if (contact.error) return <Alert color="red">{contact.error.message}</Alert>;
+  if (contact.error && !contact.data) return <Alert color="red">{contact.error.message}</Alert>;
   if (!contact.data) return <Loader />;
   return (
     <Stack>

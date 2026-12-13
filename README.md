@@ -55,6 +55,34 @@ Jede Version bekommt einen eigenen Image-Tag. Zurück geht es mit der alten Numm
 Version kann aber Änderungen nicht lesen, die eine neuere geschrieben hat; dann das Backup aus Schritt 1
 einspielen.
 
+## Als App auf dem Handy (HTTPS)
+
+Die App lässt sich installieren wie eine normale App und zeigt ohne Verbindung den zuletzt geladenen Stand.
+Ändern geht nur mit Verbindung. Browser erlauben beides nur über **https** (oder auf dem Rechner selbst unter
+`localhost`). Über `http://<server>:3000` funktioniert alles andere weiterhin.
+
+Der einfachste Weg zu HTTPS ist [Tailscale](https://tailscale.com): ein privates Netz zwischen deinen Geräten,
+mit gültigem Zertifikat, ohne Portfreigabe im Router und auch von der Baustelle aus erreichbar.
+
+1. Tailscale auf dem Server und auf dem Handy installieren und bei beiden mit demselben Konto anmelden.
+2. In der [Verwaltungsoberfläche](https://login.tailscale.com/admin/dns) unter „DNS“ **MagicDNS** einschalten
+   und bei „HTTPS Certificates“ **Enable HTTPS** wählen.
+3. Auf dem Server einmalig ausführen (läuft danach dauerhaft im Hintergrund):
+
+   ```sh
+   sudo tailscale serve --bg 3000
+   ```
+
+   Der Befehl nennt die Adresse, etwa `https://meinserver.tail1234.ts.net`.
+4. Diese Adresse auf dem Handy öffnen, dann **iPhone:** Teilen → „Zum Home-Bildschirm“, **Android/Chrome:**
+   Menü → „App installieren“.
+
+Wieder abschalten: `sudo tailscale serve reset`. Nicht `tailscale funnel` verwenden, das macht die App
+öffentlich. Wer `BAUPLANER_ALLOWED_HOSTS` gesetzt hat, ergänzt dort den Namen aus der Adresse.
+
+Ohne Verbindung sind die Ansichten lesbar, die vorher einmal geöffnet waren; Bilder und PDFs, wenn sie schon
+einmal angezeigt wurden.
+
 ## Backup und Wiederherstellung
 
 | Was | Wie |

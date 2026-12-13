@@ -150,7 +150,7 @@ interface ExistingProps {
 
 function Existing({ id, ...rest }: ExistingProps) {
   const page = useData<WikiDetail>("wissen_lesen", { eintrag: id });
-  if (page.error) return <Alert color="red">{page.error.message}</Alert>;
+  if (page.error && !page.data) return <Alert color="red">{page.error.message}</Alert>;
   if (!page.data) return <Loader />;
   return <Page page={page.data} {...rest} />;
 }

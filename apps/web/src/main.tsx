@@ -5,27 +5,49 @@ import { DatesProvider } from "@mantine/dates";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import "dayjs/locale/de";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BUILD, persister } from "./offline.ts";
 import { router } from "./router.tsx";
 import "./app.css";
 
 // Damit eingetippte Daten im Format TT.MM.JJJJ verstanden werden.
 dayjs.extend(customParseFormat);
 
-// "always": Ohne Netz soll Speichern einen Fehler zeigen statt stumm zu warten.
-const queryClient = new QueryClient({ defaultOptions: { mutations: { networkMode: "always" } } });
+// "always": Ohne Netz soll ein Fehler erscheinen statt stumm zu warten. Geladenes bleibt dabei sichtbar.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { networkMode: "always", retry: 1, gcTime: Number.POSITIVE_INFINITY },
+    mutations: { networkMode: "always" },
+  },
+});
+
+const persistence = {
+  persister,
+  buster: BUILD,
+  maxAge: 30 * 24 * 60 * 60 * 1000,
+  // Auch behalten, was beim letzten Auffrischen nicht erreichbar war.
+  dehydrateOptions: {
+    shouldDehydrateQuery: (query: { state: { data: unknown } }) => query.state.data !== undefined,
+  },
+};
+
+// Nur im fertigen Build. Browser erlauben das nur unter https oder localhost.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("/sw.js");
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <MantineProvider defaultColorScheme="auto">
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider client={queryClient} persistOptions={persistence}>
         <DatesProvider settings={{ locale: "de" }}>
           <RouterProvider router={router} />
         </DatesProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </MantineProvider>
   </StrictMode>,
 );

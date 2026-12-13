@@ -78,7 +78,7 @@ function difference(from: number | null, to: number): string | undefined {
 function Overview() {
   const dashboard = useData<CostDashboard>("kosten_dashboard");
   const navigate = useNavigate();
-  if (dashboard.error) return <Alert color="red">{dashboard.error.message}</Alert>;
+  if (dashboard.error && !dashboard.data) return <Alert color="red">{dashboard.error.message}</Alert>;
   if (!dashboard.data) return <Loader />;
   const { gesamt, positionen, entwicklung, ueberfaellig, ohnePosition } = dashboard.data;
   const openPosition = (id: string) => void navigate({ to: "/positionen", search: { position: id } });

@@ -61,7 +61,7 @@ export function NoteDrawer({ id, date, onSelect }: Props) {
 
 function Existing({ id }: { id: string }) {
   const note = useData<NoteInfo>("notiz_lesen", { notiz: id });
-  if (note.error) return <Alert color="red">{note.error.message}</Alert>;
+  if (note.error && !note.data) return <Alert color="red">{note.error.message}</Alert>;
   if (!note.data) return <Loader />;
   return <Form note={note.data} />;
 }

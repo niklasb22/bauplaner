@@ -37,7 +37,7 @@ export function DocumentDrawer({ id, onClose }: { id: string | null; onClose(): 
 
 function Existing({ id }: { id: string }) {
   const document = useData<DocumentDetail>("dokument_lesen", { dokument: id });
-  if (document.error) return <Alert color="red">{document.error.message}</Alert>;
+  if (document.error && !document.data) return <Alert color="red">{document.error.message}</Alert>;
   if (!document.data) return <Loader />;
   return <Form document={document.data} />;
 }

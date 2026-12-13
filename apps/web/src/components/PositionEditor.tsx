@@ -43,7 +43,7 @@ const toDraft = (p: PositionDetail) => ({
 
 export function PositionEditor({ id }: { id: string }) {
   const position = useData<PositionDetail>("position_lesen", { position: id });
-  if (position.error) return <Alert color="red">{position.error.message}</Alert>;
+  if (position.error && !position.data) return <Alert color="red">{position.error.message}</Alert>;
   if (!position.data) return <Loader />;
   return <Form position={position.data} />;
 }

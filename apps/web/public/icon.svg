@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Bauplaner</title>
+  <rect width="512" height="512" fill="#257de0"/>
+  <path d="M256 112 112 232v12h32v156h88v-92h48v92h88V244h32v-12l-56-47v-55h-40v22z" fill="#fff"/>
+</svg>

@@ -49,6 +49,10 @@ describe("Demoprojekt", () => {
       const schedule = app.query("terminplan_lesen", {}) as Schedule;
       expect(schedule.zeilen.some((r) => r.zyklus)).toBe(false);
       expect(schedule.zeilen.filter((r) => r.ueberfaellig)).toEqual([]);
+      const documents = app.query("dokumente_lesen", {}) as { titel: string }[];
+      expect(documents.map((entry) => entry.titel)).toContain("Küchenplan");
+      expect((app.query("mails_lesen", {}) as unknown[]).length).toBeGreaterThan(0);
+      expect((app.query("wissen_baum", {}) as unknown[]).length).toBeGreaterThan(0);
       const timeline = app.query("zeitachse_lesen", { limit: 500 }) as TimelineEntry[];
       expect(new Set(timeline.map((e) => e.zeitpunkt.slice(0, 10))).size).toBeGreaterThan(20);
     } finally {
