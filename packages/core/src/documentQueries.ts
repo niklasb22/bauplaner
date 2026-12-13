@@ -186,6 +186,13 @@ export function referenceTargets(state: State): ReferenceTarget[] {
         .join(" › "),
       archiviert: wikiHidden(state, p),
     })),
+    ...[...state.tasks.values()].map((t) => ({
+      art: "aufgabe" as const,
+      id: t.id,
+      name: t.title,
+      detail: t.doneDate ? `erledigt am ${day(t.doneDate)}` : t.dueDate ? `bis ${day(t.dueDate)}` : "Aufgabe",
+      archiviert: t.archived,
+    })),
     ...[...state.offers.values()].map((o) => {
       const position = state.positions.get(o.positionId);
       return {
@@ -253,7 +260,8 @@ export const documentQueries: Query[] = [
     title: "Verweisziele auflisten",
     description:
       "Liefert alles, worauf ein Markdown-Text verweisen kann, als [Name](art:ID): Positionen (pos), " +
-      "Dokumente (doc), Rechnungen (rechnung), Angebote (angebot) und Wissenseinträge (wiki).",
+      "Dokumente (doc), Rechnungen (rechnung), Angebote (angebot), " +
+      "Wissenseinträge (wiki) und Aufgaben (aufgabe).",
     historic: true,
     input: z.object({ ...standFields }),
     run: ({ state }): ReferenceTarget[] => referenceTargets(state),

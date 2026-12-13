@@ -360,6 +360,19 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
                       {day.notizen.map((note) => (
                         <Note key={note.id} note={note} names={names} />
                       ))}
+                      {day.aufgaben.map((task) => (
+                        <p key={task.id} className="meta">
+                          {task.status === "erledigt"
+                            ? "Erledigt"
+                            : task.status === "offen"
+                              ? "Offene Aufgabe"
+                              : "Geplante Aufgabe"}
+                          : {task.titel}
+                          {task.status === "offen" &&
+                            task.termin! < today &&
+                            ` (fällig am ${date(task.termin)})`}
+                        </p>
+                      ))}
                       {day.plaene.map((plan) => (
                         <p key={`${plan.dokumentId}-${plan.nummer}`} className="meta">
                           Plan „{plan.titel}“, Fassung {plan.nummer}

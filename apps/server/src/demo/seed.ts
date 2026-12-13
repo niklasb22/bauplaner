@@ -538,6 +538,19 @@ export async function seedDemo(dir: string, today = berlinDate()): Promise<void>
     });
   });
 
+  const todo = (at: number, titel: string, termin: number, beschreibung = "") =>
+    on(at, () => run("aufgabe_anlegen", { titel, termin: day(termin), beschreibung }));
+  todo(80, "Zwischenrechnung an die Bank schicken", 92);
+  command(91, "aufgabe_erledigen", { aufgabe: "Zwischenrechnung an die Bank schicken", datum: day(91) });
+  on(96, () =>
+    run("aufgabe_anlegen", {
+      titel: "Aufstellort der Wärmepumpe klären",
+      termin: day(98),
+      beschreibung: `Mit dem Nachbarn sprechen, siehe ${position("Sanitär und Heizung")}.`,
+    }),
+  );
+  todo(97, "Termin für das Fensteraufmaß bestätigen", 106);
+
   try {
     for (const step of steps.sort((a, b) => a.at - b.at)) {
       // Nachmittags, und nie später als jetzt.

@@ -10,7 +10,8 @@ export type Area =
   | "kontakte"
   | "tagebuch"
   | "dateien"
-  | "wissen";
+  | "wissen"
+  | "aufgaben";
 
 export const eventAreas: Record<EventType, Area> = {
   ProjectSettingsChanged: "projekt",
@@ -43,6 +44,12 @@ export const eventAreas: Record<EventType, Area> = {
   WikiPageMoved: "wissen",
   WikiPageArchived: "wissen",
   WikiPageRestored: "wissen",
+  TaskCreated: "aufgaben",
+  TaskChanged: "aufgaben",
+  TaskCompleted: "aufgaben",
+  TaskReopened: "aufgaben",
+  TaskArchived: "aufgaben",
+  TaskRestored: "aufgaben",
   ContactCreated: "kontakte",
   ContactChanged: "kontakte",
   ContactArchived: "kontakte",
@@ -77,6 +84,7 @@ const contactName = (state: State, id: string | null) =>
   id ? `„${state.contacts.get(id)?.name ?? "?"}“` : "keiner";
 
 const documentTitle = (state: State, id: string) => `„${state.documents.get(id)?.title ?? "?"}“`;
+const taskTitle = (state: State, id: string) => `„${state.tasks.get(id)?.title ?? "?"}“`;
 const pageTitle = (state: State, id: string) => `„${state.pages.get(id)?.title ?? "?"}“`;
 const noteTitle = (state: State, id: string) => `„${state.notes.get(id)?.title ?? "?"}“`;
 
@@ -253,6 +261,24 @@ export function describeEvent(before: State, event: DomainEvent): string {
       return `Wissenseintrag ${pageTitle(before, event.data.pageId)} archiviert`;
     case "WikiPageRestored":
       return `Wissenseintrag ${pageTitle(before, event.data.pageId)} wiederhergestellt`;
+    case "TaskCreated":
+      return `Aufgabe „${event.data.title}“ angelegt`;
+    case "TaskChanged": {
+      const parts = [
+        event.data.title !== undefined && "Titel",
+        event.data.description !== undefined && "Beschreibung",
+        event.data.dueDate !== undefined && "Zieltermin",
+      ];
+      return `Aufgabe ${taskTitle(before, event.data.taskId)}: ${parts.filter(Boolean).join(", ")} geändert`;
+    }
+    case "TaskCompleted":
+      return `Aufgabe ${taskTitle(before, event.data.taskId)} erledigt`;
+    case "TaskReopened":
+      return `Aufgabe ${taskTitle(before, event.data.taskId)} wieder geöffnet`;
+    case "TaskArchived":
+      return `Aufgabe ${taskTitle(before, event.data.taskId)} archiviert`;
+    case "TaskRestored":
+      return `Aufgabe ${taskTitle(before, event.data.taskId)} wiederhergestellt`;
     case "ContactCreated":
       return `Kontakt „${event.data.name}“ angelegt`;
     case "ContactChanged": {

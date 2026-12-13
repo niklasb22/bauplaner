@@ -47,6 +47,7 @@ export function TimelinePage() {
             { value: "kontakte", label: "Kontakte" },
             { value: "dateien", label: "Dateien" },
             { value: "wissen", label: "Wissen" },
+            { value: "aufgaben", label: "Aufgaben" },
           ]}
         />
         <Select

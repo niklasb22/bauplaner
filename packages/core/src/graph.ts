@@ -20,6 +20,7 @@ export const graphKinds = {
   plan: "Plan",
   mail: "E-Mail",
   wissen: "Wissen",
+  aufgabe: "Aufgabe",
 } as const;
 export type GraphKind = keyof typeof graphKinds;
 
@@ -114,6 +115,14 @@ export function graph(state: State): Graph {
       if (to) link(from, to);
     }
   };
+
+  const tasks = [...state.tasks.values()].filter((t) => !t.archived);
+  for (const t of tasks) add("aufgabe", t.id, t.title);
+  for (const t of tasks) {
+    const date = t.doneDate ?? t.dueDate;
+    if (date) link(`aufgabe:${t.id}`, dayNode(date));
+    referenced(`aufgabe:${t.id}`, t.description);
+  }
 
   for (const p of positions) {
     if (p.parentId) link(`position:${p.parentId}`, `position:${p.id}`);

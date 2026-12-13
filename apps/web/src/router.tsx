@@ -18,6 +18,7 @@ import {
   IconBook,
   IconBulb,
   IconCalendarStats,
+  IconChecklist,
   IconCoinEuro,
   IconDots,
   IconFiles,
@@ -51,6 +52,7 @@ import { PlansPage } from "./pages/PlansPage.tsx";
 import { PositionsPage } from "./pages/PositionsPage.tsx";
 import { SchedulePage } from "./pages/SchedulePage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
+import { TasksPage } from "./pages/TasksPage.tsx";
 import { TimelinePage } from "./pages/TimelinePage.tsx";
 import { WikiPage } from "./pages/WikiPage.tsx";
 
@@ -59,6 +61,7 @@ const NAV = [
   { to: "/positionen", label: "Positionen", icon: IconListTree },
   { to: "/terminplan", label: "Termine", icon: IconCalendarStats },
   { to: "/kosten", label: "Kosten", icon: IconCoinEuro },
+  { to: "/aufgaben", label: "Aufgaben", icon: IconChecklist },
   { to: "/plaene", label: "Pläne", icon: IconRulerMeasure },
   { to: "/dokumente", label: "Dokumente", icon: IconFiles },
   { to: "/wissen", label: "Wissen", icon: IconBulb },
@@ -246,7 +249,10 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/tagebuch/$datum",
     component: DayPage,
-    validateSearch: (search: Record<string, unknown>): { notiz?: string; dokument?: string } => ({
+    validateSearch: (
+      search: Record<string, unknown>,
+    ): { notiz?: string; dokument?: string; aufgabe?: string } => ({
+      aufgabe: typeof search.aufgabe === "string" ? search.aufgabe : undefined,
       notiz: typeof search.notiz === "string" ? search.notiz : undefined,
       dokument: typeof search.dokument === "string" ? search.dokument : undefined,
     }),
@@ -301,6 +307,14 @@ const routeTree = rootRoute.addChildren([
     }),
   }),
   page("/graph", GraphPage),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/aufgaben",
+    component: TasksPage,
+    validateSearch: (search: Record<string, unknown>): { aufgabe?: string } => ({
+      aufgabe: typeof search.aufgabe === "string" ? search.aufgabe : undefined,
+    }),
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/kontakte",

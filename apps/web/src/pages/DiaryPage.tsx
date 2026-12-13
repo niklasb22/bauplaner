@@ -118,6 +118,12 @@ export function DiaryPage() {
                   Notizen: {day.notizen.join(", ")}
                 </Text>
               )}
+              {day.aufgaben.length > 0 && (
+                <Text size="sm" c="dimmed">
+                  Aufgaben:{" "}
+                  {day.aufgaben.map((t) => `${t.status === "erledigt" ? "✓ " : ""}${t.titel}`).join(", ")}
+                </Text>
+              )}
               {day.plaene.length > 0 && (
                 <Text size="sm" c="dimmed">
                   Pläne: {day.plaene.join(", ")}

@@ -6,6 +6,7 @@ import { documentCommands } from "./documents.ts";
 import { positionCommands } from "./positions.ts";
 import { projectCommands } from "./project.ts";
 import { scheduleCommands } from "./schedule.ts";
+import { taskCommands } from "./tasks.ts";
 import { wikiCommands } from "./wiki.ts";
 
 export const commands: Command[] = [
@@ -17,4 +18,5 @@ export const commands: Command[] = [
   ...costCommands,
   ...documentCommands,
   ...wikiCommands,
+  ...taskCommands,
 ];

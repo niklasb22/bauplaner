@@ -26,6 +26,14 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v0.10 ergibt den erwarteten Zustand", () => {
+    const tasks = [...replay(read("v0.10.jsonl")).tasks.values()];
+    expect(tasks.map((t) => [t.title, t.dueDate, t.doneDate, t.archived])).toEqual([
+      ["Daten an die Bank", "2027-08-10", "2027-08-12", false],
+      ["Gerüst abbestellen", null, null, true],
+    ]);
+  });
+
   it("v0.9 ergibt den erwarteten Zustand", () => {
     const state = replay(read("v0.9.jsonl"));
     const titles = (parent: string) =>

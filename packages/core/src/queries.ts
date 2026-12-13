@@ -21,6 +21,7 @@ import {
   PROJECT_STREAM,
   type State,
 } from "./state.ts";
+import { taskQueries } from "./tasks.ts";
 import {
   childrenOf,
   isHidden,
@@ -225,6 +226,7 @@ export const queries: Query[] = [
   ...documentQueries,
   ...graphQueries,
   ...wikiQueries,
+  ...taskQueries,
   defineQuery({
     name: "projekt_uebersicht",
     title: "Projektübersicht",
@@ -336,7 +338,17 @@ export const queries: Query[] = [
       vorSeq: z.number().int().positive().optional().describe("Nur Einträge vor dieser Nummer (Blättern)"),
       quelle: z.enum(["ui", "mcp", "system"]).optional().describe("Nur Änderungen aus dieser Quelle"),
       bereich: z
-        .enum(["projekt", "positionen", "termine", "kosten", "kontakte", "tagebuch", "dateien", "wissen"])
+        .enum([
+          "projekt",
+          "positionen",
+          "termine",
+          "kosten",
+          "kontakte",
+          "tagebuch",
+          "dateien",
+          "wissen",
+          "aufgaben",
+        ])
         .optional(),
       position: positionRef.optional().describe("Nur diese Position samt Unterpositionen"),
     }),

@@ -1,11 +1,20 @@
 import { z } from "zod";
-import { type DiaryHit, diaryTexts, excerpt, formatFieldValue, type NoteInfo, noteInfo } from "./diary.ts";
+import {
+  berlinDate,
+  type DiaryHit,
+  diaryTexts,
+  excerpt,
+  formatFieldValue,
+  type NoteInfo,
+  noteInfo,
+} from "./diary.ts";
 import { DomainError } from "./errors.ts";
 import type { FieldType, FieldValue } from "./events.ts";
 import { imageReferences } from "./references.ts";
 import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
 import type { State, Weather } from "./state.ts";
+import { type DayTask, diaryTasks } from "./tasks.ts";
 
 export interface FieldInfo {
   id: string;
@@ -30,6 +39,8 @@ export interface DiaryDay {
   mails: DayMail[];
   /** An diesem Tag abgelegte Planfassungen. */
   plaene: DayPlan[];
+  /** Offene Aufgaben dieses Tages zuerst, dann die erledigten. */
+  aufgaben: DayTask[];
 }
 
 export interface DayPlan {
@@ -52,6 +63,7 @@ export interface DaySummary {
   notizen: string[];
   mails: string[];
   plaene: string[];
+  aufgaben: { titel: string; status: DayTask["status"] }[];
   bilder: string[];
   wetter: { condition: string; tMax: number | null } | null;
 }
@@ -119,6 +131,9 @@ function diaryDay(state: State, datum: string): DiaryDay {
     plaene: planVersions(state)
       .filter((v) => v.datum === datum)
       .map(({ datum: _day, ...plan }) => plan),
+    aufgaben: diaryTasks(state, berlinDate())
+      .filter((t) => t.datum === datum)
+      .map(({ datum: _day, ...task }) => task),
   };
 }
 
@@ -137,7 +152,7 @@ export const diaryQueries: Query[] = [
     name: "tagebuch_liste",
     title: "Tagebuch auflisten",
     description:
-      "Liefert die Tage mit Eintrag, Gesprächsnotiz, E-Mail oder neuer Planfassung, neueste zuerst.",
+      "Liefert die Tage mit Eintrag, Gesprächsnotiz, E-Mail, Planfassung oder Aufgabe, neueste zuerst.",
     historic: true,
     input: z.object({
       von: z.iso.date().optional(),
@@ -149,11 +164,14 @@ export const diaryQueries: Query[] = [
       const items = diaryTexts(state);
       const mails = mailDocuments(state);
       const plans = planVersions(state);
+      // Erst künftige Aufgaben stehen noch nicht in der Liste.
+      const tasks = diaryTasks(state, berlinDate()).filter((t) => t.status !== "geplant");
       const dates = [
         ...new Set([
           ...items.map((item) => item.datum),
           ...mails.map((m) => m.document.date),
           ...plans.map((p) => p.datum),
+          ...tasks.map((t) => t.datum),
         ]),
       ]
         .sort((a, b) => b.localeCompare(a))
@@ -170,6 +188,7 @@ export const diaryQueries: Query[] = [
           notizen: day.filter((item) => item.art === "notiz").map((item) => item.titel),
           mails: mails.filter((m) => m.document.date === datum).map((m) => m.document.title),
           plaene: plans.filter((p) => p.datum === datum).map((p) => `${p.titel} (Fassung ${p.nummer})`),
+          aufgaben: tasks.filter((t) => t.datum === datum).map(({ titel, status }) => ({ titel, status })),
           bilder: day.flatMap((item) => imageReferences(item.text)),
           wetter: weather ? { condition: weather.condition, tMax: weather.tMax } : null,
         };

@@ -159,15 +159,18 @@ curl -F "datei=@rechnung.pdf" http://<server>:3000/api/dateien
 ## Dokumente und Verweise
 
 Unter „Dokumente“ liegen Dateien beliebiger Art, mit Datum und Zuordnung zu Positionen. Im Tagebuch und in
-Gesprächsnotizen fügt `@` einen Verweis auf eine Position, ein Dokument, eine Rechnung oder ein Angebot ein.
+Gesprächsnotizen fügt `@` einen Verweis auf eine Position, ein Dokument, eine Rechnung, ein Angebot, eine Wissensseite oder eine
+Aufgabe ein.
 „Datei anhängen“ legt die Datei als Dokument ab und verweist darauf; Ziehen und Einfügen geht auch.
 
 **E-Mails:** Eine Mail im Mailprogramm als `.eml` speichern und unter „Dokumente“ hochladen (oder mit
 „Datei anhängen“, oder über Claude). Ein Zugriff auf das Postfach findet nicht statt. Die Mail erscheint am
 Sendetag im Tagebuch, Antworten werden zu Verläufen zusammengefasst und lassen sich in die PDF übernehmen.
-Bei der formatierten Ansicht wird nichts aus dem Internet geladen und kein Skript ausgeführt.
+Angezeigt wird zuerst die formatierte Fassung; dabei wird nichts aus dem Internet geladen und kein Skript
+ausgeführt. Stimmt eine Adresse der Mail mit der eines Kontakts überein, gehören beide zusammen: Beim Kontakt
+steht der Verlauf aus E-Mails und Gesprächsnotizen.
 
-**Pläne:** Unter „Dokumente → Pläne“ ein PDF oder Bild hochladen und Positionen zuordnen. Ändert sich der
+**Pläne:** Der Reiter „Pläne“ öffnet mit einem Klick die aktuelle Fassung. Dort ein PDF oder Bild hochladen und Positionen zuordnen. Ändert sich der
 Plan, im Dokument „Neue Fassung hochladen“ wählen und kurz beschreiben, was sich geändert hat. Frühere Fassungen
 bleiben abrufbar, jede erscheint mit ihrem Datum im Tagebuch.
 
@@ -176,6 +179,9 @@ zusammenhängen. Arten lassen sich ausblenden; ein Klick auf einen Punkt listet 
 
 **Wissen:** Markdown-Seiten als Baum, für Gedanken zu Heizung, Elektrik und so weiter. Seiten können auf
 alles verweisen und selbst verwiesen werden; an Positionen und Dokumenten steht, wo sie erwähnt sind.
+
+**Aufgaben:** im Reiter „Aufgaben“, etwa „Daten an die Bank schicken“, auf Wunsch mit Zieltermin. Ab diesem
+Tag steht eine offene Aufgabe im Tagebuch auf der heutigen Seite, erledigt steht sie beim Tag der Erledigung.
 
 ## So rechnet die App
 

@@ -67,6 +67,9 @@ test("Alle Hauptansichten arbeiten auch ohne gesicherte Verbindung", async ({
   await page.goto(`${origin}/plaene`);
   await expect(page.getByRole("button", { name: "Plan hochladen" })).toBeVisible();
 
+  await page.goto(`${origin}/aufgaben`);
+  await expect(page.getByRole("button", { name: "Anlegen" })).toBeVisible();
+
   await page.goto(`${origin}/graph`);
   await expect(page.locator("canvas")).toBeVisible();
 

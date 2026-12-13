@@ -229,6 +229,23 @@ export const eventDefinitions = {
   ),
   WikiPageArchived: define(1, z.object({ pageId: id })),
   WikiPageRestored: define(1, z.object({ pageId: id })),
+  TaskCreated: define(
+    1,
+    z.object({ taskId: id, title: z.string(), description: z.string(), dueDate: date.nullable() }),
+  ),
+  TaskChanged: define(
+    1,
+    z.object({
+      taskId: id,
+      title: z.string().optional(),
+      description: z.string().optional(),
+      dueDate: date.nullable().optional(),
+    }),
+  ),
+  TaskCompleted: define(1, z.object({ taskId: id, date })),
+  TaskReopened: define(1, z.object({ taskId: id })),
+  TaskArchived: define(1, z.object({ taskId: id })),
+  TaskRestored: define(1, z.object({ taskId: id })),
   ContactCreated: define(1, z.object({ contactId: id, ...contactFields })),
   ContactChanged: define(1, z.object({ contactId: id, ...z.object(contactFields).partial().shape })),
   ContactArchived: define(1, z.object({ contactId: id })),

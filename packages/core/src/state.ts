@@ -112,6 +112,15 @@ export interface WikiPage {
   archived: boolean;
 }
 
+export interface Task {
+  id: string;
+  title: string;
+  description: string;
+  dueDate: string | null;
+  doneDate: string | null;
+  archived: boolean;
+}
+
 export type Mail = EventData<"MailParsed">;
 
 export interface Document {
@@ -165,6 +174,7 @@ export interface State {
   pages: Map<string, WikiPage>;
   /** Reihenfolge der Unterseiten je übergeordneter Seite. */
   pageChildren: Map<string, string[]>;
+  tasks: Map<string, Task>;
   /** Ab wann Rechnungen als auffällig hoch gelten (KO-05). */
   costWarning: { percent: number; minimumCents: number };
 }
@@ -192,6 +202,7 @@ export function initialState(): State {
     documents: new Map(),
     pages: new Map(),
     pageChildren: new Map(),
+    tasks: new Map(),
     costWarning: { percent: 20, minimumCents: 50_000 },
   };
 }
@@ -379,6 +390,26 @@ export function applyEvent(state: State, event: DomainEvent): void {
     case "WikiPageArchived":
     case "WikiPageRestored":
       patch(state.pages, event.data.pageId, { archived: event.type === "WikiPageArchived" });
+      break;
+    case "TaskCreated": {
+      const { taskId, ...data } = event.data;
+      state.tasks.set(taskId, { id: taskId, doneDate: null, archived: false, ...data });
+      break;
+    }
+    case "TaskChanged": {
+      const { taskId, ...changes } = event.data;
+      patch(state.tasks, taskId, changes);
+      break;
+    }
+    case "TaskCompleted":
+      patch(state.tasks, event.data.taskId, { doneDate: event.data.date });
+      break;
+    case "TaskReopened":
+      patch(state.tasks, event.data.taskId, { doneDate: null });
+      break;
+    case "TaskArchived":
+    case "TaskRestored":
+      patch(state.tasks, event.data.taskId, { archived: event.type === "TaskArchived" });
       break;
     case "ContactCreated": {
       const { contactId, ...data } = event.data;

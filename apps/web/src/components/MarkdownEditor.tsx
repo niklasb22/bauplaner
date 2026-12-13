@@ -60,7 +60,14 @@ const hideIds = ViewPlugin.fromClass(
   },
 );
 
-const KINDS = { pos: "Position", doc: "Dokument", rechnung: "Rechnung", angebot: "Angebot", wiki: "Wissen" };
+const KINDS = {
+  pos: "Position",
+  doc: "Dokument",
+  rechnung: "Rechnung",
+  angebot: "Angebot",
+  wiki: "Wissen",
+  aufgabe: "Aufgabe",
+};
 
 interface Props {
   label: string;

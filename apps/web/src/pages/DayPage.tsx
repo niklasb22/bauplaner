@@ -19,12 +19,14 @@ import { type FormEvent, useState } from "react";
 import { useCommand, useData, useStand } from "../api.ts";
 import { DayMails } from "../components/DayMails.tsx";
 import { DayPlans } from "../components/DayPlans.tsx";
+import { DayTasks } from "../components/DayTasks.tsx";
 import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { FieldInput } from "../components/FieldInput.tsx";
 import { Markdown } from "../components/Markdown.tsx";
 import { MarkdownEditor } from "../components/MarkdownEditor.tsx";
 import { NoteDrawer } from "../components/NoteDrawer.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
+import { TaskDrawer } from "../components/TaskDrawer.tsx";
 import { WeatherCard } from "../components/WeatherCard.tsx";
 import { InPlace } from "../documentLink.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
@@ -43,6 +45,7 @@ export function DayPage() {
   const { datum } = useParams({ strict: false }) as { datum: string };
   const note = useSearch({ strict: false }).notiz ?? null;
   const document = useSearch({ strict: false }).dokument ?? null;
+  const task = useSearch({ strict: false }).aufgabe ?? null;
   const navigate = useNavigate();
   const stand = useStand();
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(datum) && dayjs(datum).format("YYYY-MM-DD") === datum;
@@ -78,6 +81,8 @@ export function DayPage() {
         {day.data && fields.data && (
           <>
             {(datum <= berlinDate() || day.data.wetter) && <WeatherCard day={day.data} />}
+            {/* Über dem Eintrag, damit Offenes sofort ins Auge fällt. */}
+            <DayTasks tasks={day.data.aufgaben} date={datum} today={berlinDate()} />
             <Entry key={`${datum}-${stand ?? ""}`} day={day.data} fields={fields.data} />
             <DayPlans plans={day.data.plaene} />
             <DayMails mails={day.data.mails} />
@@ -113,6 +118,7 @@ export function DayPage() {
         )}
         <NoteDrawer id={note} date={datum} onSelect={selectNote} />
         <DocumentDrawer id={document} onClose={() => go(datum)} />
+        <TaskDrawer id={task} onClose={() => go(datum)} />
       </Stack>
     </InPlace>
   );
