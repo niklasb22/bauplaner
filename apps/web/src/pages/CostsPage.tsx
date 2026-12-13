@@ -229,7 +229,8 @@ function Invoices({ selected, onSelect }: { selected: string | null; onSelect(id
     .sort((a, b) => {
       if (sort === "betrag") return b.betrag - a.betrag;
       if (sort === "kontakt") return a.kontakt.name.localeCompare(b.kontakt.name, "de");
-      return 0; // Der Server sortiert nach Fälligkeit.
+      // Nach Fälligkeit (so liefert es der Server), Bezahltes ist erledigt und steht unten.
+      return Number(a.status === "bezahlt") - Number(b.status === "bezahlt");
     });
 
   return (

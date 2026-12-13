@@ -12,6 +12,8 @@ export interface Config {
   backupKeep: number;
   allowedHosts: string[];
   weatherUrls: OpenMeteoUrls;
+  /** Programmpfad für den PDF-Export; ohne Angabe wird selbst gesucht. */
+  chromiumPath: string | undefined;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -31,6 +33,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .split(",")
       .map((h) => h.trim().toLowerCase())
       .filter(Boolean),
+    chromiumPath: env.BAUPLANER_CHROMIUM || undefined,
     weatherUrls: {
       forecast: env.BAUPLANER_WEATHER_FORECAST_URL ?? OPEN_METEO.forecast,
       archive: env.BAUPLANER_WEATHER_ARCHIVE_URL ?? OPEN_METEO.archive,

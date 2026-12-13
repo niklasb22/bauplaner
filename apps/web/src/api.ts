@@ -1,4 +1,4 @@
-import type { ContactInfo, PositionNode, ProjectOverview } from "@bauplaner/core";
+import type { ContactInfo, ExportJob, ExportOptions, PositionNode, ProjectOverview } from "@bauplaner/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 
@@ -53,6 +53,9 @@ export function restore(file: File) {
   form.append("datei", file);
   return send<{ ereignisse: number }>("/api/wiederherstellen", { method: "POST", body: form });
 }
+
+export const startExport = (options: ExportOptions) => send<ExportJob>("/api/export", json(options));
+export const exportStatus = (id: string) => send<ExportJob>(`/api/export/${id}`, {});
 
 /** Gewählter früherer Datenstand. `undefined` = aktueller Stand, nur dann darf bearbeitet werden. */
 export const useStand = (): number | undefined => useSearch({ strict: false }).stand;

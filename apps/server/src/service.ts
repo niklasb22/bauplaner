@@ -56,7 +56,10 @@ export class Bauplaner {
   private readonly preRestoreDir: string;
   readonly backupDir: string;
 
-  private constructor(readonly dataDir: string) {
+  private constructor(
+    readonly dataDir: string,
+    private readonly now?: () => Date,
+  ) {
     this.storeDir = path.join(dataDir, "store");
     this.replacedDir = path.join(dataDir, "store.replaced");
     this.tmpDir = path.join(dataDir, "tmp");
@@ -64,8 +67,8 @@ export class Bauplaner {
     this.preRestoreDir = path.join(dataDir, "pre-restore");
   }
 
-  static async open(dataDir: string): Promise<Bauplaner> {
-    const app = new Bauplaner(dataDir);
+  static async open(dataDir: string, now?: () => Date): Promise<Bauplaner> {
+    const app = new Bauplaner(dataDir, now);
     // Eine zwischen den beiden Umbenennungen abgebrochene Wiederherstellung zurücknehmen.
     if (!exists(app.storeDir) && exists(app.replacedDir)) await fsp.rename(app.replacedDir, app.storeDir);
     else await fsp.rm(app.replacedDir, { recursive: true, force: true });
@@ -77,7 +80,7 @@ export class Bauplaner {
   }
 
   private openStore(): void {
-    this.store = new EventStore(path.join(this.storeDir, "events.db"));
+    this.store = new EventStore(path.join(this.storeDir, "events.db"), this.now);
     this.state = replay(this.store.readAll());
     this.blobs = new BlobStore(this.storeDir, this.tmpDir);
   }
@@ -173,6 +176,12 @@ export class Bauplaner {
       }
       return this.state.files.get(hash)!;
     });
+  }
+
+  /** Führt eine längere Leseaktion aus, während der keine Wiederherstellung beginnt. */
+  whileReading<T>(task: () => Promise<T>): Promise<T> {
+    this.assertAvailable();
+    return this.lock.shared(task);
   }
 
   getFile(hash: string) {

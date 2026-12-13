@@ -1,0 +1,97 @@
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { expect, test } from "@playwright/test";
+
+const require = createRequire(path.resolve("apps/server/package.json"));
+const { PDFDocument } = require("pdf-lib") as typeof import("../apps/server/node_modules/pdf-lib");
+
+test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuchbares PDF", async ({
+  page,
+  request,
+}, info) => {
+  test.setTimeout(120_000);
+  const suffix = info.project.name;
+  const run = async (name: string, data: object) => {
+    const response = await request.post(`/api/befehle/${name}`, { data });
+    expect(response.ok(), await response.text()).toBe(true);
+    return response.json() as Promise<{ id?: string }>;
+  };
+  const upload = async (url: string, name: string, mimeType: string, buffer: Buffer) => {
+    const response = await request.post(url, { multipart: { datei: { name, mimeType, buffer } } });
+    return ((await response.json()) as { hash: string }).hash;
+  };
+
+  const invoice = await PDFDocument.create();
+  invoice.addPage().drawText("Originalrechnung Zimmerei", { x: 50, y: 700 });
+  const invoiceHash = await upload(
+    "/api/dateien",
+    "zimmerei.pdf",
+    "application/pdf",
+    Buffer.from(await invoice.save()),
+  );
+  const photo = await upload("/api/bilder", "foto.png", "image/png", Buffer.from(await page.screenshot()));
+  await run("einstellungen_aendern", { projektstart: "2027-03-01" });
+  const { id } = await run("position_anlegen", { name: `Zimmerarbeiten ${suffix}`, dauerTage: 12 });
+  const contact = await run("kontakt_anlegen", { name: `Zimmerei ${suffix}`, telefon: "0123 456" });
+  await run("rechnung_erfassen", {
+    kontakt: contact.id,
+    betrag: 4200,
+    nummer: `Z-${suffix}`,
+    datei: invoiceHash,
+    aufteilung: [{ position: id }],
+  });
+  const day = suffix === "desktop" ? "2027-03-02" : "2027-03-03";
+  await run("tagebuch_schreiben", {
+    datum: day,
+    text: `## Richtfest ${suffix}\n\nDer [Dachstuhl](pos:${id}) steht.\n\n![Foto](file:${photo})\n\n<script>alert(1)</script>`,
+  });
+
+  await page.goto("/einstellungen");
+  await page.getByRole("button", { name: "Als PDF exportieren…" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox", { name: "Angebots-PDFs anhängen" }).check();
+  await dialog.screenshot({ path: info.outputPath("dialog.png") });
+  await dialog.getByRole("button", { name: "Export starten" }).click();
+  const link = page.getByRole("link", { name: "PDF herunterladen" });
+  await expect(link).toBeVisible({ timeout: 90_000 });
+  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  const file = info.outputPath("export.pdf");
+  await download.saveAs(file);
+
+  const { extractText, getDocumentProxy } = require("unpdf") as {
+    getDocumentProxy(data: Uint8Array): Promise<unknown>;
+    extractText(pdf: unknown, options: object): Promise<{ text: string[]; totalPages: number }>;
+  };
+  const { text, totalPages } = await extractText(
+    await getDocumentProxy(new Uint8Array(fs.readFileSync(file))),
+    { mergePages: false },
+  );
+  const all = text.join("\n");
+  for (const expected of [
+    "Inhalt",
+    "Positionen",
+    "Terminplan",
+    "Kostenübersicht",
+    "Bautagebuch",
+    `Richtfest ${suffix}`,
+    "4.200,00",
+    "0123 456",
+    "Originalrechnung Zimmerei",
+  ]) {
+    expect(all).toContain(expected);
+  }
+  // Das Deckblatt ist die erste Seite und trägt keine Seitenzahl, die zweite schon.
+  expect(text[0]).toContain("Baudokumentation");
+  expect(text[0]).not.toContain("Seite");
+  expect(text[1]).toContain("Seite 2 von");
+  // Das Inhaltsverzeichnis nennt die Seite, auf der der Abschnitt wirklich beginnt.
+  const tocPage = Number(/Kontakte\s*\n?\s*(\d+)/.exec(text[1]!)?.[1]);
+  expect(text[tocPage - 1]).toContain("Ansprechpartner");
+  expect(totalPages).toBeGreaterThan(5);
+
+  // Zuletzt gewählte Optionen sind vorausgewählt.
+  await page.reload();
+  await page.getByRole("button", { name: "Als PDF exportieren…" }).click();
+  await expect(dialog.getByRole("checkbox", { name: "Angebots-PDFs anhängen" })).toBeChecked();
+});

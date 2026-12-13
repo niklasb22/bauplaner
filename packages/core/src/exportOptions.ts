@@ -1,0 +1,47 @@
+// Optionen des PDF-Exports (EX-02), gemeinsam für Oberfläche und Server.
+import { z } from "zod";
+
+export const exportSections = {
+  deckblatt: "Deckblatt",
+  inhalt: "Inhaltsverzeichnis",
+  positionen: "Positionsliste",
+  terminplan: "Terminplan (Gantt)",
+  kosten: "Kostenübersicht",
+  tagebuch: "Bautagebuch",
+  rechnungen: "Rechnungsliste",
+  kontakte: "Kontaktliste",
+} as const;
+
+export type ExportSection = keyof typeof exportSections;
+
+export const exportOptions = z
+  .object({
+    abschnitte: z.array(z.enum(Object.keys(exportSections) as [ExportSection, ...ExportSection[]])),
+    von: z.iso.date().nullable().default(null),
+    bis: z.iso.date().nullable().default(null),
+    rechnungsPdfs: z.boolean().default(false),
+    angebotsPdfs: z.boolean().default(false),
+    bilder: z.enum(["voll", "reduziert"]).default("reduziert"),
+  })
+  .strict();
+
+export type ExportOptions = z.infer<typeof exportOptions>;
+
+export const defaultExportOptions: ExportOptions = {
+  abschnitte: Object.keys(exportSections) as ExportSection[],
+  von: null,
+  bis: null,
+  rechnungsPdfs: true,
+  angebotsPdfs: false,
+  bilder: "reduziert",
+};
+
+export interface ExportJob {
+  id: string;
+  status: "laeuft" | "fertig" | "fehler";
+  /** Prozent */
+  fortschritt: number;
+  schritt: string;
+  warnungen: string[];
+  fehler: string | null;
+}

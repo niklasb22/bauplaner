@@ -6,6 +6,7 @@ export * from "./diary.ts";
 export * from "./diaryQueries.ts";
 export * from "./errors.ts";
 export * from "./events.ts";
+export * from "./exportOptions.ts";
 export * from "./money.ts";
 export * from "./queries.ts";
 export * from "./registry.ts";

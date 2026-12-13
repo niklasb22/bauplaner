@@ -19,8 +19,13 @@ RUN pnpm install --frozen-lockfile --prod --filter "@bauplaner/server..."
 COPY packages/core/src packages/core/src
 
 FROM node:24-bookworm-slim
+# Chromium und Schriften für den PDF-Export.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends chromium fonts-dejavu fonts-liberation \
+  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production \
+    BAUPLANER_CHROMIUM=/usr/bin/chromium \
     TZ=Europe/Berlin \
     BAUPLANER_HOST=0.0.0.0 \
     BAUPLANER_DATA_DIR=/data

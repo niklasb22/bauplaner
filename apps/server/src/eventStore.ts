@@ -64,7 +64,11 @@ const toEvent = (row: Row): StoredEvent => ({
 export class EventStore {
   private readonly db: Database.Database;
 
-  constructor(file: string) {
+  /** `now` ist nur für die Demodaten austauschbar, die eine Vergangenheit brauchen. */
+  constructor(
+    file: string,
+    private readonly now: () => Date = () => new Date(),
+  ) {
     this.db = new Database(file);
     // Exklusiv: Ein zweiter Prozess auf denselben Daten hätte einen veralteten Zustand im Speicher.
     this.db.pragma("locking_mode = EXCLUSIVE");
@@ -79,7 +83,7 @@ export class EventStore {
       "SELECT COALESCE(MAX(stream_version), 0) AS v FROM events WHERE stream_id = ?",
     );
     return this.db.transaction(() => {
-      const recordedAt = new Date().toISOString();
+      const recordedAt = this.now().toISOString();
       let seq = this.lastSeq();
       const written: StoredEvent[] = [];
       const versions = new Map<string, number>();

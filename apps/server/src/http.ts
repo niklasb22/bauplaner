@@ -1,10 +1,11 @@
 import fs from "node:fs";
-import { DomainError } from "@bauplaner/core";
+import { DomainError, exportOptions } from "@bauplaner/core";
 import multipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import Fastify, { type FastifyRequest } from "fastify";
 import { APP_VERSION, type Config } from "./config.ts";
+import { ExportService } from "./export/job.ts";
 import { timestamp } from "./fsUtil.ts";
 import { saveImage, THUMBNAIL_WIDTHS, type ThumbnailWidth, thumbnail } from "./images.ts";
 import { createMcpServer } from "./mcp.ts";
@@ -114,6 +115,23 @@ export async function createHttpServer(app: Bauplaner, config: Config, weather: 
       throw new DomainError("ungueltig", "Ungültiges Datum");
     }
     return weather.fetchNow(request.params.date, UI);
+  });
+
+  const exports = new ExportService(app, config.chromiumPath);
+  server.post("/api/export", async (request) => {
+    const options = exportOptions.safeParse(request.body);
+    if (!options.success) throw new DomainError("ungueltig", "Ungültige Exportoptionen");
+    return exports.start(options.data);
+  });
+  server.get<{ Params: { id: string } }>("/api/export/:id", async (request) =>
+    exports.status(request.params.id),
+  );
+  server.get<{ Params: { id: string } }>("/api/export/:id/datei", async (request, reply) => {
+    const { path, name } = exports.result(request.params.id);
+    return reply
+      .header("content-type", "application/pdf")
+      .header("content-disposition", `attachment; filename="${name}"`)
+      .send(fs.createReadStream(path));
   });
 
   server.get("/api/backup", async (_request, reply) => {

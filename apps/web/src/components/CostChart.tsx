@@ -39,7 +39,12 @@ export default function CostChart({ data, series, stepped }: Props) {
       withLegend={series.length > 1}
       gridAxis="x"
       valueFormatter={(value) => formatMoney(value)}
-      yAxisProps={{ width: 70, tickFormatter: (value: number) => compact.format(value) }}
+      // Linien brauchen keine Nulllinie, sonst sähe man die Änderungen nicht.
+      yAxisProps={{
+        width: 70,
+        domain: ["auto", "auto"],
+        tickFormatter: (value: number) => compact.format(value),
+      }}
       series={series.map((name) => ({ name, color: COLORS[scheme][name] }))}
     />
   );

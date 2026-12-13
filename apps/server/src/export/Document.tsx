@@ -1,0 +1,383 @@
+// Die Druckfassung des Projekts als HTML. Seitenumbruch und Inhaltsverzeichnis erledigt Paged.js.
+import {
+  type CostSummary,
+  type DiaryDay,
+  type ExportOptions,
+  type ExportSection,
+  type NoteInfo,
+  type PositionNode,
+  statusLabels,
+} from "@bauplaner/core";
+import type { ReactNode } from "react";
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
+import remarkBreaks from "remark-breaks";
+import remarkGfm from "remark-gfm";
+import type { Attachment, ExportData } from "./data.ts";
+import { Gantt } from "./Gantt.tsx";
+
+const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
+const money = (value: number | null) => (value === null ? "–" : euro.format(value));
+const date = (iso: string | null) =>
+  iso
+    ? new Date(iso).toLocaleDateString("de-DE", {
+        timeZone: "Europe/Berlin",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+    : "–";
+const longDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("de-DE", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+const monthName = (month: string) =>
+  new Date(`${month}-01`).toLocaleDateString("de-DE", { timeZone: "UTC", month: "long", year: "numeric" });
+
+const flatten = (nodes: PositionNode[], depth = 0): (PositionNode & { tiefe: number })[] =>
+  nodes.flatMap((n) => [{ ...n, tiefe: depth }, ...flatten(n.kinder, depth + 1)]);
+
+interface Props {
+  data: ExportData;
+  options: ExportOptions;
+  attachments: Attachment[];
+  today: string;
+}
+
+/** Markdown wie in der App. Eingebettetes HTML wird nicht übernommen. */
+function Text({ text, names }: { text: string; names: Map<string, string> }) {
+  return (
+    <div className="markdown">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkBreaks]}
+        urlTransform={(url) => (/^(pos|file):/.test(url) ? url : defaultUrlTransform(url))}
+        components={{
+          a({ href, children }) {
+            if (href?.startsWith("pos:")) {
+              return <span className="reference">{names.get(href.slice(4)) ?? children}</span>;
+            }
+            return href?.startsWith("file:") ? <span>{children}</span> : <a href={href}>{children}</a>;
+          },
+          img({ src, alt }) {
+            const url = typeof src === "string" ? src : "";
+            if (!url.startsWith("file:")) return <a href={url}>{alt || url}</a>;
+            return <img src={`/img/${url.slice(5)}`} alt={alt ?? ""} />;
+          },
+        }}
+      >
+        {text}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+function Weather({ day }: { day: DiaryDay }) {
+  const weather = day.wetter;
+  if (!weather) return null;
+  const number = (value: number) => value.toLocaleString("de-DE");
+  const parts = [
+    weather.condition,
+    (weather.tMin !== null || weather.tMax !== null) &&
+      `${weather.tMin === null ? "?" : number(weather.tMin)} bis ${weather.tMax === null ? "?" : number(weather.tMax)} °C`,
+    weather.precipitationMm !== null && `${number(weather.precipitationMm)} mm Niederschlag`,
+    weather.windMaxKmh !== null && `${number(weather.windMaxKmh)} km/h Wind`,
+  ];
+  return <p className="meta">Wetter: {parts.filter(Boolean).join(", ")}</p>;
+}
+
+function Note({ note, names }: { note: NoteInfo; names: Map<string, string> }) {
+  return (
+    <div className="note">
+      <h4>Gesprächsnotiz: {note.titel}</h4>
+      {note.teilnehmer.length > 0 && (
+        <p className="meta">Teilnehmer: {note.teilnehmer.map((p) => p.name).join(", ")}</p>
+      )}
+      <Text text={note.text} names={names} />
+    </div>
+  );
+}
+
+function Table({ head, rows, right = 0 }: { head: string[]; rows: ReactNode[]; right?: number }) {
+  return (
+    <table className={right ? `right-${right}` : undefined}>
+      <thead>
+        <tr>
+          {head.map((h) => (
+            <th key={h}>{h}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>{rows}</tbody>
+    </table>
+  );
+}
+
+const Empty = ({ text }: { text: string }) => <p className="meta">{text}</p>;
+
+export function ExportDocument({ data, options, attachments, today }: Props) {
+  const { projekt, kosten } = data;
+  const has = (section: ExportSection) => options.abschnitte.includes(section);
+  const positions = flatten(data.positionen);
+  const names = new Map(positions.map((p) => [p.id, p.name]));
+  const costs = new Map(kosten.positionen.map((row) => [row.id, row]));
+  const dates = new Map(data.terminplan.zeilen.map((row) => [row.id, row]));
+  const annex = new Map(attachments.map((a) => [a.id, `Anlage ${a.nummer}`]));
+  const months = [...new Set(data.tage.map((d) => d.datum.slice(0, 7)))];
+
+  const sections = [
+    has("positionen") && { id: "positionen", titel: "Positionen" },
+    has("terminplan") && { id: "terminplan", titel: "Terminplan" },
+    has("kosten") && { id: "kosten", titel: "Kostenübersicht" },
+    has("tagebuch") && {
+      id: "tagebuch",
+      titel: "Bautagebuch",
+      unter: months.map((m) => ({ id: `monat-${m}`, titel: monthName(m) })),
+    },
+    has("rechnungen") && { id: "rechnungen", titel: "Rechnungen" },
+    has("kontakte") && { id: "kontakte", titel: "Kontakte" },
+    attachments.length > 0 && { id: "anlagen", titel: "Anlagen" },
+  ].filter((s) => s !== false);
+
+  const summary = (label: string, value: CostSummary[keyof CostSummary]) => (
+    <tr>
+      <th>{label}</th>
+      <td>{money(value)}</td>
+    </tr>
+  );
+
+  return (
+    <>
+      {has("deckblatt") && (
+        <section className="cover">
+          <h1>{projekt.name}</h1>
+          <p className="subtitle">Baudokumentation</p>
+          <p>
+            {projekt.ort && (
+              <>
+                {projekt.ort.name}
+                <br />
+              </>
+            )}
+            {projekt.projektstart && (
+              <>
+                Projektstart {date(projekt.projektstart)}
+                <br />
+              </>
+            )}
+            Stand {date(today)}
+          </p>
+        </section>
+      )}
+
+      {has("inhalt") && (
+        <section className="toc">
+          <h2>Inhalt</h2>
+          <ul>
+            {sections.map((s) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`}>{s.titel}</a>
+                {"unter" in s && s.unter && (
+                  <ul>
+                    {s.unter.map((u) => (
+                      <li key={u.id}>
+                        <a href={`#${u.id}`}>{u.titel}</a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {has("positionen") && (
+        <section>
+          <h2 id="positionen">Positionen</h2>
+          {positions.length === 0 ? (
+            <Empty text="Keine Positionen." />
+          ) : (
+            <Table
+              right={2}
+              head={["Position", "Status", "Fortschritt", "Termin", "Kontakt", "Schätzung", "Prognose"]}
+              rows={positions.map((p) => {
+                const plan = dates.get(p.id);
+                return (
+                  <tr key={p.id} className={p.kinder.length > 0 ? "group" : undefined}>
+                    <td style={{ paddingLeft: 3 + p.tiefe * 10 }}>{p.name}</td>
+                    <td>{statusLabels[p.status]}</td>
+                    <td>{p.fortschritt} %</td>
+                    <td>{plan?.start ? `${date(plan.start)} – ${date(plan.ende)}` : "–"}</td>
+                    <td>{p.eigenleistung ? "Eigenleistung" : (p.kontakt?.name ?? "")}</td>
+                    <td>{money(costs.get(p.id)?.schaetzung ?? null)}</td>
+                    <td>{money(costs.get(p.id)?.prognose ?? null)}</td>
+                  </tr>
+                );
+              })}
+            />
+          )}
+        </section>
+      )}
+
+      {has("terminplan") && (
+        <section>
+          <h2 id="terminplan">Terminplan</h2>
+          {data.terminplan.zeilen.some((r) => r.start) ? (
+            <>
+              <p className="meta">
+                {date(data.terminplan.projektstart)} bis {date(data.terminplan.ende)}. Ausgefüllt: erledigter
+                Anteil. Rot: überfällig.
+              </p>
+              <Gantt rows={data.terminplan.zeilen} />
+            </>
+          ) : (
+            <Empty text="Ohne Projektstart und Positionen gibt es keinen Terminplan." />
+          )}
+        </section>
+      )}
+
+      {has("kosten") && (
+        <section>
+          <h2 id="kosten">Kostenübersicht</h2>
+          <table className="summary">
+            <tbody>
+              {summary("Ursprüngliche Schätzung", kosten.gesamt.urspruenglich)}
+              {summary("Aktuelle Schätzung", kosten.gesamt.schaetzung)}
+              {summary("Bezahlt", kosten.gesamt.bezahlt)}
+              {summary("Offen", kosten.gesamt.offen)}
+              {summary("Erwartet", kosten.gesamt.erwartet)}
+              {summary("Prognose gesamt", kosten.gesamt.prognose)}
+              {kosten.ohnePosition > 0 && summary("davon Rechnungen ohne Position", kosten.ohnePosition)}
+              {kosten.ueberfaellig.anzahl > 0 &&
+                summary(`Überfällig (${kosten.ueberfaellig.anzahl} Rechnungen)`, kosten.ueberfaellig.betrag)}
+            </tbody>
+          </table>
+          {kosten.positionen.length > 0 && (
+            <>
+              <h3>Je Position</h3>
+              <Table
+                right={3}
+                head={["Position", "Schätzung", "Rechnungen", "Prognose"]}
+                rows={kosten.positionen.map((row) => (
+                  <tr key={row.id} className={row.hatKinder ? "group" : undefined}>
+                    <td style={{ paddingLeft: 3 + row.tiefe * 10 }}>{row.name}</td>
+                    <td>{money(row.schaetzung)}</td>
+                    <td>{money(row.rechnungen)}</td>
+                    <td>{money(row.prognose)}</td>
+                  </tr>
+                ))}
+              />
+            </>
+          )}
+        </section>
+      )}
+
+      {has("tagebuch") && (
+        <section>
+          <h2 id="tagebuch">Bautagebuch</h2>
+          {(options.von || options.bis) && (
+            <p className="meta">
+              Zeitraum: {options.von ? date(options.von) : "Beginn"} bis{" "}
+              {options.bis ? date(options.bis) : "heute"}
+            </p>
+          )}
+          {data.tage.length === 0 && <Empty text="Keine Einträge." />}
+          {months.map((month) => (
+            <div key={month}>
+              <h3 id={`monat-${month}`}>{monthName(month)}</h3>
+              {data.tage
+                .filter((d) => d.datum.startsWith(month))
+                .map((day) => {
+                  const entry = day.eintrag?.archiviert ? null : day.eintrag;
+                  return (
+                    <article key={day.datum}>
+                      <h4 className="day">{longDate(day.datum)}</h4>
+                      <Weather day={day} />
+                      {entry && entry.felder.length > 0 && (
+                        <p className="meta">
+                          {entry.felder.map((f) => `${f.bezeichnung}: ${f.anzeige}`).join(" · ")}
+                        </p>
+                      )}
+                      {entry && <Text text={entry.text} names={names} />}
+                      {day.notizen.map((note) => (
+                        <Note key={note.id} note={note} names={names} />
+                      ))}
+                    </article>
+                  );
+                })}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {has("rechnungen") && (
+        <section>
+          <h2 id="rechnungen">Rechnungen</h2>
+          {data.rechnungen.length === 0 ? (
+            <Empty text="Keine Rechnungen." />
+          ) : (
+            <Table
+              head={["Rechnungssteller", "Nummer", "Datum", "Fällig", "Status", "Positionen", "Betrag"]}
+              rows={data.rechnungen.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    {r.kontakt.name}
+                    {annex.has(r.id) && <div className="meta">{annex.get(r.id)}</div>}
+                  </td>
+                  <td>{r.nummer}</td>
+                  <td>{date(r.datum)}</td>
+                  <td>{date(r.faellig)}</td>
+                  <td>
+                    {r.status}
+                    {r.ueberfaellig && " (überfällig)"}
+                  </td>
+                  <td>{r.aufteilung.map((a) => `${a.pfad}: ${money(a.betrag)}`).join("; ")}</td>
+                  <td className="amount">{money(r.betrag)}</td>
+                </tr>
+              ))}
+            />
+          )}
+        </section>
+      )}
+
+      {has("kontakte") && (
+        <section>
+          <h2 id="kontakte">Kontakte</h2>
+          {data.kontakte.length === 0 ? (
+            <Empty text="Keine Kontakte." />
+          ) : (
+            <Table
+              head={["Name", "Ansprechpartner", "Telefon", "E-Mail", "Notiz"]}
+              rows={data.kontakte.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.name}</td>
+                  <td>{c.ansprechpartner}</td>
+                  <td>{c.telefon}</td>
+                  <td>{c.email}</td>
+                  <td>{c.notiz}</td>
+                </tr>
+              ))}
+            />
+          )}
+        </section>
+      )}
+
+      {attachments.length > 0 && (
+        <section>
+          <h2 id="anlagen">Anlagen</h2>
+          <p className="meta">Die Originaldokumente folgen auf den nächsten Seiten.</p>
+          <ul>
+            {attachments.map((a) => (
+              <li key={a.id}>
+                Anlage {a.nummer}: {a.titel}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}

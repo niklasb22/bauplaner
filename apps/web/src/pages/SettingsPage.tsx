@@ -17,6 +17,7 @@ import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 import { restore, useCommand, useProject, useStand } from "../api.ts";
 import { FieldSettings, LocationSettings } from "../components/DiarySettings.tsx";
+import { ExportCard } from "../components/ExportCard.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
 import { moneyInput } from "../format.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
@@ -167,6 +168,7 @@ export function SettingsPage() {
       {project.data && <Settings project={project.data} />}
       {project.data && <LocationSettings project={project.data} />}
       <FieldSettings />
+      {!readOnly && <ExportCard />}
       {!readOnly && <Backup />}
     </Stack>
   );

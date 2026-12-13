@@ -11,6 +11,7 @@
     "dev": "pnpm --parallel --filter @bauplaner/server --filter @bauplaner/web dev",
     "build": "pnpm --filter @bauplaner/web build && pnpm --filter @bauplaner/server build",
     "start": "node apps/server/dist/main.js",
+    "demo": "pnpm build && tsx apps/server/src/demo/main.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",

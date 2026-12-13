@@ -1,6 +1,7 @@
 **/node_modules
 **/dist
 data
+demo-data
 test-results
 playwright-report
 .git
