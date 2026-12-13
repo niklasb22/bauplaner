@@ -10,6 +10,7 @@ export const exportSections = {
   tagebuch: "Bautagebuch",
   rechnungen: "Rechnungsliste",
   emails: "E-Mail-Verläufe",
+  wissen: "Wissensdatenbank",
   kontakte: "Kontaktliste",
 } as const;
 

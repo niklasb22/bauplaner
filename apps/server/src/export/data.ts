@@ -11,6 +11,8 @@ import type {
   PositionNode,
   ProjectOverview,
   Schedule,
+  WikiDetail,
+  WikiNode,
 } from "@bauplaner/core";
 import type { Bauplaner } from "../service.ts";
 
@@ -37,11 +39,31 @@ export function collect(app: Bauplaner, options: ExportOptions) {
           ),
         )
       : [],
+    // In der Reihenfolge des Baums, jede Seite mit ihrem Pfad.
+    wissen: options.abschnitte.includes("wissen") ? wikiPages(app, query<WikiNode[]>("wissen_baum")) : [],
     // Das Tagebuch liest man vom Anfang her.
     tage: options.abschnitte.includes("tagebuch")
       ? days.reverse().map((day) => query<DiaryDay>("tagebuch_lesen", { datum: day.datum }))
       : [],
   };
+}
+
+export interface ExportPage {
+  id: string;
+  titel: string;
+  text: string;
+  /** Titel der übergeordneten Seiten. */
+  pfad: string[];
+}
+
+function wikiPages(app: Bauplaner, nodes: WikiNode[], pfad: string[] = []): ExportPage[] {
+  return nodes.flatMap((node) => {
+    const page = app.query("wissen_lesen", { eintrag: node.id }) as WikiDetail;
+    return [
+      { id: node.id, titel: node.titel, text: page.text, pfad },
+      ...wikiPages(app, node.kinder, [...pfad, node.titel]),
+    ];
+  });
 }
 
 export type ExportData = ReturnType<typeof collect>;

@@ -29,7 +29,12 @@ const STORAGE = "bauplaner.export";
 /** Die zuletzt gewählten Optionen sind vorausgewählt (EX-02). */
 function lastOptions(): ExportOptions {
   try {
-    return { ...defaultExportOptions, ...JSON.parse(localStorage.getItem(STORAGE) ?? "{}") };
+    const { bekannt, ...stored } = JSON.parse(localStorage.getItem(STORAGE) ?? "{}");
+    const options: ExportOptions = { ...defaultExportOptions, ...stored };
+    // Neu hinzugekommene Abschnitte sind angehakt, bis man sie abwählt.
+    const known: string[] = bekannt ?? defaultExportOptions.abschnitte.filter((a) => a !== "wissen");
+    const added = defaultExportOptions.abschnitte.filter((a) => !known.includes(a));
+    return { ...options, abschnitte: [...options.abschnitte, ...added] };
   } catch {
     return defaultExportOptions;
   }
@@ -53,7 +58,7 @@ export function ExportCard() {
   const running = start.isPending || job.data?.status === "laeuft";
 
   const submit = () => {
-    localStorage.setItem(STORAGE, JSON.stringify(options));
+    localStorage.setItem(STORAGE, JSON.stringify({ ...options, bekannt: defaultExportOptions.abschnitte }));
     setJobId(null);
     start.mutate(options);
     setOpened(false);

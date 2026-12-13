@@ -176,6 +176,13 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
     },
     has("rechnungen") && { id: "rechnungen", titel: "Rechnungen" },
     has("emails") && { id: "emails", titel: "E-Mail-Verläufe" },
+    has("wissen") && {
+      id: "wissen",
+      titel: "Wissensdatenbank",
+      unter: data.wissen
+        .filter((p) => p.pfad.length === 0)
+        .map((p) => ({ id: `seite-${p.id}`, titel: p.titel })),
+    },
     has("kontakte") && { id: "kontakte", titel: "Kontakte" },
     attachments.length > 0 && { id: "anlagen", titel: "Anlagen" },
   ].filter((s) => s !== false);
@@ -413,6 +420,23 @@ export function ExportDocument({ data, options, attachments, today, mailBodies }
               ))}
             </div>
           ))}
+        </section>
+      )}
+
+      {has("wissen") && (
+        <section>
+          <h2 id="wissen">Wissensdatenbank</h2>
+          {data.wissen.length === 0 && <Empty text="Keine Einträge." />}
+          {data.wissen.map((page) => {
+            const Heading = page.pfad.length === 0 ? "h3" : "h4";
+            return (
+              <article key={page.id}>
+                <Heading id={`seite-${page.id}`}>{page.titel}</Heading>
+                {page.pfad.length > 0 && <p className="meta">{page.pfad.join(" › ")}</p>}
+                <Text text={page.text} names={names} />
+              </article>
+            );
+          })}
         </section>
       )}
 
