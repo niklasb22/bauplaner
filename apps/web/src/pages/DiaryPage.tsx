@@ -7,6 +7,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useData, useStand } from "../api.ts";
 import { fileUrl } from "../components/Markdown.tsx";
+import { WeatherIcon } from "../components/WeatherIcon.tsx";
 import { longDate } from "./DayPage.tsx";
 
 const PAGE = 30;
@@ -102,10 +103,13 @@ export function DiaryPage() {
               <Group justify="space-between">
                 <Text fw={500}>{longDate(day.datum)}</Text>
                 {day.wetter && (
-                  <Text size="sm" c="dimmed">
-                    {day.wetter.condition}
-                    {day.wetter.tMax !== null && `, ${day.wetter.tMax.toLocaleString("de-DE")} °C`}
-                  </Text>
+                  <Group gap={4} wrap="nowrap">
+                    <WeatherIcon condition={day.wetter.condition} />
+                    <Text size="sm" c="dimmed">
+                      {day.wetter.condition}
+                      {day.wetter.tMax !== null && `, ${day.wetter.tMax.toLocaleString("de-DE")} °C`}
+                    </Text>
+                  </Group>
                 )}
               </Group>
               {day.auszug && <Text size="sm">{day.auszug}</Text>}

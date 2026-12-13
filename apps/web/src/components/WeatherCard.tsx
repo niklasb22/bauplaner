@@ -17,6 +17,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { fetchWeather, useCommand, useProject, useStand } from "../api.ts";
+import { WeatherIcon } from "./WeatherIcon.tsx";
 
 const number = (value: number | null, unit: string) =>
   value === null ? null : `${value.toLocaleString("de-DE")} ${unit}`;
@@ -40,6 +41,7 @@ export function WeatherCard({ day }: { day: DiaryDay }) {
     <Card withBorder p="sm" aria-label="Wetter" component="section">
       <Stack gap={4}>
         <Group gap="xs">
+          {weather && <WeatherIcon condition={weather.condition} size={28} />}
           <Text fw={500}>{weather ? weather.condition : "Noch kein Wetter"}</Text>
           {weather?.provisional && (
             <Badge size="sm" variant="light" color="yellow">

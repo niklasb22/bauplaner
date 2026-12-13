@@ -55,6 +55,7 @@ test("Tageseintrag mit Foto, Wetter, Verweis und Gesprächsnotiz", async ({ page
   await expect(page.getByRole("img", { name: "decke.png" })).toBeVisible();
   await expect(page.getByText(`${field}: 3`)).toBeVisible();
   await expect(page.getByRole("region", { name: "Wetter" })).toContainText("Regen");
+  await expect(page.getByRole("region", { name: "Wetter" }).locator("[data-wetter=regen]")).toBeVisible();
   await expect(page.getByText("Ungespeicherte Eingaben")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Neue Notiz" }).click();
