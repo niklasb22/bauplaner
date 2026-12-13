@@ -14,6 +14,7 @@ import {
 } from "@mantine/core";
 import {
   IconAddressBook,
+  IconAffiliate,
   IconBook,
   IconCalendarStats,
   IconCoinEuro,
@@ -44,6 +45,7 @@ import { CostsPage } from "./pages/CostsPage.tsx";
 import { DayPage } from "./pages/DayPage.tsx";
 import { DiaryPage } from "./pages/DiaryPage.tsx";
 import { DocumentsPage } from "./pages/DocumentsPage.tsx";
+import { GraphPage } from "./pages/GraphPage.tsx";
 import { PositionsPage } from "./pages/PositionsPage.tsx";
 import { SchedulePage } from "./pages/SchedulePage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
@@ -55,6 +57,7 @@ const NAV = [
   { to: "/terminplan", label: "Termine", icon: IconCalendarStats },
   { to: "/kosten", label: "Kosten", icon: IconCoinEuro },
   { to: "/dokumente", label: "Dokumente", icon: IconFiles },
+  { to: "/graph", label: "Graph", icon: IconAffiliate },
   { to: "/kontakte", label: "Kontakte", icon: IconAddressBook },
   { to: "/zeitachse", label: "Zeitachse", icon: IconHistory },
   { to: "/einstellungen", label: "Einstellungen", icon: IconSettings },
@@ -151,7 +154,7 @@ function Layout() {
         ))}
       </AppShell.Navbar>
       <AppShell.Main>
-        <Container size={path === "/terminplan" ? "xl" : "md"} p={0}>
+        <Container size={path === "/terminplan" || path === "/graph" ? "xl" : "md"} p={0}>
           {stand !== undefined && <StandBanner stand={stand} />}
           <Outlet />
         </Container>
@@ -246,7 +249,15 @@ const routeTree = rootRoute.addChildren([
       dokument: typeof search.dokument === "string" ? search.dokument : undefined,
     }),
   }),
-  page("/kontakte", ContactsPage),
+  page("/graph", GraphPage),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/kontakte",
+    component: ContactsPage,
+    validateSearch: (search: Record<string, unknown>): { kontakt?: string } => ({
+      kontakt: typeof search.kontakt === "string" ? search.kontakt : undefined,
+    }),
+  }),
   page("/zeitachse", TimelinePage),
   page("/einstellungen", SettingsPage),
 ]);

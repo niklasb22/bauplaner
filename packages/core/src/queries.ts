@@ -6,6 +6,7 @@ import { type DiaryHit, mentionsOf, type NoteInfo, noteInfo } from "./diary.ts";
 import { diaryQueries } from "./diaryQueries.ts";
 import { documentQueries } from "./documentQueries.ts";
 import { type Location, type PositionStatus, upcastEvent } from "./events.ts";
+import { graphQueries } from "./graph.ts";
 import { toEuro } from "./money.ts";
 import { defineQuery, type Query, type QueryContext } from "./registry.ts";
 import { type Plan, schedule } from "./schedule.ts";
@@ -176,6 +177,7 @@ export const queries: Query[] = [
   ...costQueries,
   ...scheduleQueries,
   ...documentQueries,
+  ...graphQueries,
   defineQuery({
     name: "projekt_uebersicht",
     title: "Projektübersicht",

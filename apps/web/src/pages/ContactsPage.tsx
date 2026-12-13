@@ -16,7 +16,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useCommand, useContacts, useData, useStand } from "../api.ts";
 import { ContactLinks } from "../components/ContactLinks.tsx";
@@ -48,7 +48,9 @@ export function ContactsPage() {
   const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState("");
   // "" = neuer Kontakt, null = geschlossen
-  const [selected, setSelected] = useState<string | null>(null);
+  // Über die Adresse lässt sich ein Kontakt direkt öffnen.
+  const linked = useSearch({ strict: false }).kontakt ?? null;
+  const [selected, setSelected] = useState<string | null>(linked);
   const contacts = useContacts(showArchived);
   const readOnly = useStand() !== undefined;
   const text = search.toLocaleLowerCase("de");
