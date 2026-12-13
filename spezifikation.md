@@ -1,6 +1,6 @@
 # Bauplaner – Anforderungsspezifikation
 
-Version 1.0 · Stand 13.12.2026
+Version 1.3 · Stand 13.12.2026 · umgesetzt in Bauplaner 1.0.0
 
 ---
 

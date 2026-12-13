@@ -8,9 +8,6 @@ Anforderungen: [spezifikation.md](spezifikation.md), Vorgehen: [umsetzungsplan.m
 > **Die App hat keinen Login.** Wer sie erreicht, kann alles lesen und ändern. Sie gehört nur in ein geschütztes
 > Netz (LAN, VPN) oder hinter einen Reverse Proxy mit Anmeldung, niemals offen ins Internet.
 
-> **Das Docker-Image ist noch ungetestet**, weil auf dem Entwicklungsrechner kein Docker installiert ist.
-> Nach der ersten Installation den [Rauchtest](#installation-prüfen) laufen lassen.
-
 ## Installation
 
 Voraussetzung auf dem Server: Docker mit Compose, x86/64.
@@ -23,7 +20,7 @@ docker compose up -d --build
 ```
 
 Danach läuft die App unter `http://<server>:3000`. Als Erstes unter **Einstellungen** Projektname,
-Projektstart und Baustellenort eintragen.
+Projektstart und Baustellenort eintragen und den [Rauchtest](#installation-prüfen) laufen lassen.
 
 ### Installation prüfen
 

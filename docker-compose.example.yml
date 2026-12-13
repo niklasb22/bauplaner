@@ -2,7 +2,7 @@ services:
   bauplaner:
     build: .
     # Immer mit Versionsnummer, nie nur "latest": So lässt sich zur vorigen Version zurückkehren.
-    image: bauplaner:0.1.0
+    image: bauplaner:1.0.0
     platform: linux/amd64
     restart: unless-stopped
     # Räumt beendete Hilfsprozesse des PDF-Exports auf und reicht Signale weiter.

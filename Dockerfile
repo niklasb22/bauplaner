@@ -1,5 +1,4 @@
 # syntax=docker/dockerfile:1
-# Hinweis: Noch nicht getestet, auf dem Entwicklungsrechner ist kein Docker installiert.
 FROM node:24-bookworm-slim AS base
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
