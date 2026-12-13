@@ -26,7 +26,7 @@ const sandboxed = (html: string) =>
 
 export function MailView({ document }: { document: DocumentDetail }) {
   const hash = document.datei.hash;
-  const [mode, setMode] = useState("text");
+  const [mode, setMode] = useState("html");
   const [quoted, setQuoted] = useState(false);
   const body = useQuery({ queryKey: ["mail", hash], queryFn: () => fetchMail(hash), staleTime: Infinity });
   const mail = document.mail!;
@@ -79,8 +79,8 @@ export function MailView({ document }: { document: DocumentDetail }) {
           value={mode}
           onChange={setMode}
           data={[
-            { value: "text", label: "Text" },
             { value: "html", label: "Formatiert" },
+            { value: "text", label: "Text" },
           ]}
         />
       )}

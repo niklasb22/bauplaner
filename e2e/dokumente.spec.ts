@@ -108,15 +108,17 @@ test("E-Mail ablegen, lesen und im Tagebuch wiederfinden", async ({ page }, info
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByLabel("Titel")).toHaveValue(`Aufmass ${suffix}`);
   await expect(drawer).toContainText("planung@example.de");
-  await expect(drawer).toContainText("das Aufmass folgt.");
+  // Die formatierte Fassung ist die erste Ansicht.
+  const formatted = page.frameLocator('iframe[title="E-Mail"]').locator("b");
+  await expect(formatted).toHaveText("Aufmass");
   await expect(drawer.getByRole("link", { name: /masse\.txt/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath("mail.png"), animations: "disabled" });
-  await drawer.getByText("Formatiert", { exact: true }).click();
-  await expect(page.frameLocator('iframe[title="E-Mail"]').locator("b")).toHaveText("Aufmass");
+  await drawer.getByText("Text", { exact: true }).click();
+  await expect(drawer).toContainText("das Aufmass folgt.");
 
   await page.goto(`/tagebuch/2027-06-0${day}`);
   await page.getByRole("link", { name: new RegExp(`Aufmass ${suffix}`) }).click();
-  await expect(page.getByRole("dialog")).toContainText("das Aufmass folgt.");
+  await expect(formatted).toHaveText("Aufmass");
   // Nur die Seitenleiste geht auf, das Tagebuch bleibt.
   await expect(page).toHaveURL(new RegExp(`/tagebuch/2027-06-0${day}\\?dokument=`));
 
