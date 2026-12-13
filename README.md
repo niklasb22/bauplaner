@@ -10,13 +10,15 @@ Anforderungen: [spezifikation.md](spezifikation.md), Vorgehen: [umsetzungsplan.m
 
 ## Installation
 
-Voraussetzung auf dem Server: Docker mit Compose, x86/64.
+Voraussetzung auf dem Server: Docker mit Compose, x86/64. Das fertige Image liegt auf Docker Hub als
+[`niklasbautz/bauplaner`](https://hub.docker.com/r/niklasbautz/bauplaner).
+
+Einen Ordner anlegen, [docker-compose.example.yml](docker-compose.example.yml) als `docker-compose.yml`
+hineinlegen und dort starten:
 
 ```sh
-git clone <Repository> bauplaner && cd bauplaner
-cp docker-compose.example.yml docker-compose.yml
 mkdir data && sudo chown 1000:1000 data     # der Container läuft als Benutzer 1000
-docker compose up -d --build
+docker compose up -d
 ```
 
 Danach läuft die App unter `http://<server>:3000`. Als Erstes unter **Einstellungen** Projektname,
@@ -38,17 +40,15 @@ node scripts/smoke.mjs http://<server>:3000 http://<server>:3100
 ```
 
 Unter „Einstellungen → Version“ stehen Versionsnummer, letzter Git-Tag und Commit des laufenden Stands.
-Beides wird beim Bauen des Images übernommen. Dafür muss in einem Git-Klon gebaut werden (mit dem
-Ordner `.git`), sonst steht beim Commit „unbekannt“.
 
 ### Aktualisieren
 
 1. Unter Einstellungen ein Backup herunterladen.
-2. Neuen Stand holen (`git pull`) und die Versionsnummer bei `image:` in `docker-compose.yml` anpassen.
-3. `docker compose up -d --build`
+2. Die Versionsnummer bei `image:` in `docker-compose.yml` anpassen.
+3. `docker compose up -d` (lädt die neue Version und startet sie)
 
-Jede Version bekommt einen eigenen Image-Tag. Zurück geht es mit der alten Nummer bei `image:` und
-`docker compose up -d --no-build`. Gespeicherte Daten werden bei Updates nie umgeschrieben. Eine **ältere**
+Jede Version hat einen eigenen Image-Tag. Zurück geht es mit der alten Nummer bei `image:` und
+`docker compose up -d`. Gespeicherte Daten werden bei Updates nie umgeschrieben. Eine **ältere**
 Version kann aber Änderungen nicht lesen, die eine neuere geschrieben hat; dann das Backup aus Schritt 1
 einspielen.
 
@@ -239,3 +239,17 @@ Die Daten liegen beim Entwickeln in `data/`.
 
 Die Version steht in `package.json`, `apps/server/src/config.ts` und `docker-compose.example.yml`; ein Test
 prüft, dass sie übereinstimmen.
+
+### Image selbst bauen und veröffentlichen
+
+Selbst bauen geht im Git-Klon: in `docker-compose.yml` die Zeile `build: .` einkommentieren und
+`docker compose up -d --build`. Git-Tag und Commit werden beim Bauen übernommen; ohne den Ordner `.git`
+steht beim Commit „unbekannt“.
+
+Neue Version veröffentlichen, nachdem sie getaggt ist (`git tag -a v<version>`):
+
+```sh
+docker build -t niklasbautz/bauplaner:<version> -t niklasbautz/bauplaner:latest .
+docker push niklasbautz/bauplaner:<version>
+docker push niklasbautz/bauplaner:latest
+```

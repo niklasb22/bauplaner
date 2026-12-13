@@ -10,7 +10,7 @@ describe("Version", () => {
   it("ist in package.json, App und Docker-Compose dieselbe", () => {
     const { version } = JSON.parse(read("package.json")) as { version: string };
     expect(APP_VERSION).toBe(version);
-    expect(read("docker-compose.example.yml")).toContain(`image: bauplaner:${version}`);
+    expect(read("docker-compose.example.yml")).toContain(`image: niklasbautz/bauplaner:${version}`);
     expect(read("docker-compose.example.yml")).not.toContain(":latest");
   });
 });
