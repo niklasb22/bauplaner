@@ -1,6 +1,6 @@
 // Alles, worauf man verweisen kann, als Knoten, und die Beziehungen dazwischen als Kanten.
 import { z } from "zod";
-import { chatDays, contactsOfChat } from "./chat.ts";
+import { chatContacts, chatDays } from "./chat.ts";
 import { referenceTargets } from "./documentQueries.ts";
 import { contactsOfMail, mailThreads } from "./mail.ts";
 import { references } from "./references.ts";
@@ -91,7 +91,7 @@ export function graph(state: State): Graph {
     const chat = state.chats.get(d.fileHash);
     if (chat) {
       for (const day of chatDays(chat).keys()) link(key, dayNode(day));
-      for (const c of contactsOfChat(state, chat)) link(key, `kontakt:${c.id}`);
+      for (const c of chatContacts(state, d, chat)) link(key, `kontakt:${c.id}`);
     }
   }
   const filed = documents.flatMap((d) => {

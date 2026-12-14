@@ -142,6 +142,8 @@ export interface Document {
   date: string;
   description: string;
   positionIds: string[];
+  /** Von Hand zugeordnete Kontakte (bei Chats). Leer: automatisch nach Name oder Nummer. */
+  contactIds: string[];
   /** Datei der jüngsten Fassung. */
   fileHash: string;
   plan: boolean;
@@ -246,6 +248,9 @@ function mergeContact(state: State, from: string, to: string): void {
     if (item.contactId === from) item.contactId = to;
   }
   for (const note of state.notes.values()) note.participantIds = replaceId(note.participantIds, from, to);
+  for (const document of state.documents.values()) {
+    document.contactIds = replaceId(document.contactIds, from, to);
+  }
   for (const entry of state.diary.values()) {
     for (const [fieldId, value] of Object.entries(entry.fields)) {
       if (Array.isArray(value) && state.fields.get(fieldId)?.fieldType === "kontakte") {
@@ -412,6 +417,7 @@ export function applyEvent(state: State, event: DomainEvent): void {
         archived: false,
         ...data,
         plan: data.plan ?? false,
+        contactIds: data.contactIds ?? [],
         versions: [first],
       });
       break;

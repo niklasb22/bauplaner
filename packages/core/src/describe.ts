@@ -253,6 +253,7 @@ export function describeEvent(before: State, event: DomainEvent): string {
         description: "Beschreibung",
         positionIds: "Zuordnung",
         plan: "Art",
+        contactIds: "Kontakte",
       };
       const fields = Object.entries(labels)
         .filter(([key]) => event.data[key as keyof typeof labels] !== undefined)

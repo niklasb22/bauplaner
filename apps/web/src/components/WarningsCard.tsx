@@ -1,4 +1,4 @@
-import type { Warning } from "@bauplaner/core";
+import type { AddressWarning, ChatWarning, Warning } from "@bauplaner/core";
 import { Alert, Anchor, Button, Card, Stack, Text, Title } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useCommand, useData, useStand } from "../api.ts";
@@ -14,15 +14,53 @@ export function WarningsCard() {
         <Title order={3}>Warnungen</Title>
         {warnings.error && !warnings.data && <Alert color="red">{warnings.error.message}</Alert>}
         {warnings.data?.length === 0 && <Text c="dimmed">Alles in Ordnung.</Text>}
-        {warnings.data?.map((warning) => (
-          <Entry key={warning.adresse} warning={warning} />
-        ))}
+        {warnings.data?.map((warning) =>
+          warning.regel === "adresse_ohne_kontakt" ? (
+            <Entry key={warning.adresse} warning={warning} />
+          ) : (
+            <ChatEntry key={warning.dokumentId} warning={warning} />
+          ),
+        )}
       </Stack>
     </Card>
   );
 }
 
-function Entry({ warning }: { warning: Warning }) {
+/** Ein Chat ohne Kontakt: Kontakt unter dem Chatnamen anlegen oder im Chat einen wählen. */
+function ChatEntry({ warning }: { warning: ChatWarning }) {
+  const readOnly = useStand() !== undefined;
+  const documentLink = useDocumentLink();
+  const create = useCommand();
+  return (
+    <Alert color="yellow" title="WhatsApp-Chat ohne Kontakt">
+      <Stack gap={4} align="flex-start">
+        <Anchor
+          size="sm"
+          style={{ overflowWrap: "anywhere" }}
+          renderRoot={(props) => <Link {...props} {...documentLink(warning.dokumentId)} />}
+        >
+          {warning.titel}
+        </Anchor>
+        <Text size="sm" c="dimmed">
+          Im Chat einen vorhandenen Kontakt wählen oder einen neuen unter dem Namen „{warning.name}“ anlegen.
+        </Text>
+        {!readOnly && (
+          <Button
+            size="compact-sm"
+            variant="default"
+            loading={create.isPending}
+            onClick={() => create.mutate({ name: "kontakt_anlegen", input: { name: warning.name } })}
+          >
+            Als Kontakt anlegen
+          </Button>
+        )}
+        {create.error && <Text size="sm">{create.error.message}</Text>}
+      </Stack>
+    </Alert>
+  );
+}
+
+function Entry({ warning }: { warning: AddressWarning }) {
   const readOnly = useStand() !== undefined;
   const documentLink = useDocumentLink();
   const create = useCommand();

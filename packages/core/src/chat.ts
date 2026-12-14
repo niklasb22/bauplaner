@@ -179,6 +179,15 @@ export function isChatOf(contact: Contact, chat: Pick<ParsedChat, "title" | "mes
 export const contactsOfChat = (state: State, chat: Pick<ParsedChat, "title" | "messages">): Contact[] =>
   [...state.contacts.values()].filter((c) => !c.archived && isChatOf(c, chat));
 
+/** Die Kontakte eines abgelegten Chats: von Hand zugeordnet, sonst nach Name oder Nummer erkannt. */
+export function chatContacts(state: State, document: Document, chat: ParsedChat): Contact[] {
+  if (document.contactIds.length === 0) return contactsOfChat(state, chat);
+  return document.contactIds.flatMap((id) => {
+    const contact = state.contacts.get(id);
+    return contact ? [contact] : [];
+  });
+}
+
 /** Abgelegte, nicht archivierte Chats mit ihrer aktuellen Fassung. */
 export const chatDocuments = (state: State) =>
   [...state.documents.values()].flatMap((document) => {
@@ -234,18 +243,21 @@ export interface ChatInfo {
   von: string | null;
   bis: string | null;
   exportiert: string | null;
-  /** Kontakte, zu denen ein Teilnehmer passt. */
+  /** Von Hand zugeordnet, sonst die, zu denen ein Teilnehmer passt. */
   kontakte: { id: string; name: string }[];
+  /** Ob die Kontakte von Hand zugeordnet sind. */
+  vonHand: boolean;
 }
 
-export const chatInfo = (state: State, chat: ParsedChat): ChatInfo => ({
+export const chatInfo = (state: State, document: Document, chat: ParsedChat): ChatInfo => ({
   name: chat.title,
   teilnehmer: chatParticipants(chat),
   nachrichten: chat.messages.filter((m) => m.from).length,
   von: chat.messages[0]?.date ?? null,
   bis: chat.messages.at(-1)?.date ?? null,
   exportiert: chat.exportedAt,
-  kontakte: contactsOfChat(state, chat).map((c) => ({ id: c.id, name: c.name })),
+  kontakte: chatContacts(state, document, chat).map((c) => ({ id: c.id, name: c.name })),
+  vonHand: document.contactIds.length > 0,
 });
 
 /** Die Nachrichten eines Chats nach Tagen. */

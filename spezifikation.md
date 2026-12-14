@@ -351,6 +351,7 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 - **WA-01** Die Einstellungen zeigen Warnungen zum Datenbestand.
 - **WA-02** Erste Regel: Eine E-Mail enthält eine Adresse, zu der es keinen Kontakt gibt. Der Kontakt lässt sich direkt anlegen.
 - Festlegung: Geprüft werden Absender, Empfänger und Kopie der abgelegten E-Mails. Adressen archivierter Kontakte gelten als bekannt. Jede Adresse wird einmal gemeldet.
+- **WA-03** Zweite Regel: Ein WhatsApp-Chat gehört zu keinem Kontakt. Die Warnung öffnet den Chat zum Zuordnen; der Chatpartner lässt sich auch direkt als Kontakt anlegen.
 
 ### 8.2 Sprünge im PDF
 
@@ -410,5 +411,6 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 - **DO-08** Ein WhatsApp-Export im Markdown-Format („# WhatsApp-Chat-Export: Name“, Tage als „## 5. Dezember 2026“, Nachrichten als „[14:45] **Name:** Text“) wird beim Hochladen als Chat erkannt und als Dokument „WhatsApp: Name“ abgelegt. Er wird als Verlauf mit Sprechblasen angezeigt: eigene Nachrichten („Du“) rechts, andere links, Hinweise von WhatsApp mittig, Tage als Trenner, Zitate und Anhänge (nur deren Art und Name, die Dateien sind nicht im Export) erkennbar.
 - **DO-09** Die Nachrichten eines Chats erscheinen an ihrem Tag im Tagebuch, ebenfalls als Sprechblasen, und der Tag erscheint in der Tagesliste.
 - **KT-14** Ein Chat gehört zu einem Kontakt, wenn ein Teilnehmer so heißt wie der Kontakt oder sein Ansprechpartner oder eine seiner Telefonnummern hat. Im Verlauf des Kontakts steht dann je Tag mit Nachrichten ein Eintrag, der den Chat an diesem Tag öffnet.
+- **KT-15** Passt kein Name und keine Nummer, lässt sich ein Chat im Dokument von Hand einem oder mehreren Kontakten zuordnen (auch archivierten). Die Zuordnung von Hand ersetzt die automatische; ohne Auswahl gilt wieder die automatische. Beim Zusammenführen von Kontakten geht die Zuordnung auf den verbleibenden über.
 - **DO-10** Chats haben Fassungen wie Pläne: Ein neuerer Export ersetzt den Chat ganz, frühere bleiben abrufbar. Wird ein Export eines schon abgelegten Chats (gleicher Name) hochgeladen, wird er automatisch dessen neue Fassung; im Dokument lässt sich die Datei auch von Hand tauschen. Angezeigt und zugeordnet wird immer die aktuelle Fassung.
 - **EX-08** Der PDF-Export hat den abwählbaren Abschnitt „WhatsApp-Chats“: jeder Chat mit seinen Nachrichten im gewählten Zeitraum als Sprechblasen, nach Tagen getrennt. Im Bautagebuch steht je Tag und Chat ein Verweis, der zum Tag im Chat springt; ist der Abschnitt abgewählt, stehen die Nachrichten des Tages direkt im Tagebuch.

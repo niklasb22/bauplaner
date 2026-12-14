@@ -75,3 +75,44 @@ test("WhatsApp-Export als Chat, im Tagebuch und beim Kontakt", async ({ page, re
   await expect(page.getByRole("dialog").getByRole("log", { name: "Chatverlauf" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("Chat ohne passenden Namen von Hand einem Kontakt zuordnen", async ({ page, request }, info) => {
+  const suffix = `${info.project.name}${info.repeatEachIndex || ""}`;
+  const partner = `Unbekannt ${suffix}`;
+  const firm = `Dachdecker ${suffix}`;
+  const response = await request.post("/api/befehle/kontakt_anlegen", { data: { name: firm } });
+  const contact = ((await response.json()) as { id: string }).id;
+  const chat = [
+    `# WhatsApp-Chat-Export: ${partner}`,
+    "",
+    "## 8. Dezember 2026",
+    "",
+    `[07:10] **${partner}:** Ziegel kommen morgen, ${suffix}.`,
+  ].join("\n");
+
+  // Ohne Kontakt steht der Chat bei den Warnungen.
+  await page.goto("/dokumente");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Hochladen" }).click();
+  await (await chooser).setFiles({ name: "chat.md", mimeType: "text/markdown", buffer: Buffer.from(chat) });
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toContainText("Kein Kontakt zugeordnet");
+  await page.keyboard.press("Escape");
+  await page.goto("/einstellungen");
+  const warning = page.getByRole("alert").filter({ hasText: `WhatsApp: ${partner}` });
+  await expect(warning).toContainText("WhatsApp-Chat ohne Kontakt");
+  await warning.getByRole("link", { name: `WhatsApp: ${partner}` }).click();
+
+  await drawer.getByRole("combobox", { name: "Kontakte" }).fill(firm);
+  await page.getByRole("option", { name: firm }).click();
+  await page.keyboard.press("Escape");
+  await drawer.getByRole("button", { name: "Speichern" }).click();
+  await expect(drawer.getByRole("link", { name: firm })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alert").filter({ hasText: `WhatsApp: ${partner}` })).toHaveCount(0);
+
+  await page.goto(`/kontakte?kontakt=${contact}`);
+  await expect(page.getByRole("link", { name: /08\.12\.2026 · WhatsApp/ })).toContainText(
+    `Ziegel kommen morgen, ${suffix}.`,
+  );
+});

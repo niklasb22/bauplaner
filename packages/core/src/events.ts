@@ -118,6 +118,8 @@ const documentFields = {
   positionIds: z.array(id),
   /** Pläne werden in Fassungen geführt und erscheinen damit im Tagebuch. */
   plan: z.boolean().optional(),
+  /** Von Hand zugeordnete Kontakte eines Chats. Leer: nach Name oder Nummer. */
+  contactIds: z.array(id).optional(),
 };
 const noteFields = {
   date,

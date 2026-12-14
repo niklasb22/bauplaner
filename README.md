@@ -176,7 +176,8 @@ bleiben abrufbar, jede erscheint mit ihrem Datum im Tagebuch.
 
 **WhatsApp:** Einen Chat-Export im Markdown-Format (Überschrift „# WhatsApp-Chat-Export: Name“) unter
 „Dokumente“ hochladen. Er erscheint als Verlauf mit Sprechblasen, an jedem Tag mit Nachrichten im Tagebuch
-und beim Kontakt, dessen Name oder Ansprechpartner zum Chatpartner passt (oder dessen Telefonnummer). Ein
+und beim Kontakt, dessen Name oder Ansprechpartner zum Chatpartner passt (oder dessen Telefonnummer). Passt nichts, ordnet man den Chat im Dokument unter „Kontakte“ von Hand
+zu; bis dahin warnen die Einstellungen „WhatsApp-Chat ohne Kontakt“. Ein
 späterer Export desselben Chats wird beim Hochladen dessen neue Fassung und ersetzt ihn ganz; frühere
 Fassungen bleiben abrufbar. Im PDF-Export stehen die Chats im Abschnitt „WhatsApp-Chats“, das Bautagebuch
 verweist je Tag darauf.

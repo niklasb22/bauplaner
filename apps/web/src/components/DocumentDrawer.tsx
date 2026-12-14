@@ -18,7 +18,7 @@ import { DateInput } from "@mantine/dates";
 import { IconDownload } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import type { FormEvent } from "react";
-import { flatten, useCommand, useData, usePositions, useStand } from "../api.ts";
+import { flatten, useCommand, useContacts, useData, usePositions, useStand } from "../api.ts";
 import { formatDate, formatSize } from "../format.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
 import { ChatView } from "./ChatView.tsx";
@@ -71,6 +71,8 @@ const toDraft = (d: DocumentDetail) => ({
   beschreibung: d.beschreibung,
   positionen: d.positionen.map((p) => p.id),
   plan: d.plan,
+  // Nur von Hand zugeordnete; leer heißt automatisch nach Name oder Nummer.
+  kontakte: d.chat?.vonHand ? d.chat.kontakte.map((c) => c.id) : [],
 });
 
 function FileView({ file }: { file: DocumentDetail["datei"] }) {
@@ -96,6 +98,41 @@ function FileView({ file }: { file: DocumentDetail["datei"] }) {
         Herunterladen
       </Button>
     </Stack>
+  );
+}
+
+/** Kontakte eines Chats. Ohne Auswahl gelten die nach Name oder Nummer erkannten. */
+function ChatContacts({
+  chat,
+  value,
+  disabled,
+  onChange,
+}: {
+  chat: NonNullable<DocumentDetail["chat"]>;
+  value: string[];
+  disabled: boolean;
+  onChange(value: string[]): void;
+}) {
+  const contacts = useContacts(true);
+  const automatic = chat.vonHand ? "" : chat.kontakte.map((c) => c.name).join(", ");
+  return (
+    <MultiSelect
+      label="Kontakte"
+      description={
+        automatic
+          ? `Ohne Auswahl automatisch: ${automatic}`
+          : "Ohne Auswahl werden Kontakte nach Name oder Nummer im Chat erkannt."
+      }
+      placeholder={value.length ? undefined : automatic || "Kontakt wählen"}
+      searchable
+      hidePickedOptions
+      disabled={disabled}
+      data={(contacts.data ?? [])
+        .filter((c) => !c.archiviert || value.includes(c.id))
+        .map((c) => ({ value: c.id, label: c.name }))}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 
@@ -129,8 +166,8 @@ function ChatFile({ document }: { document: DocumentDetail }) {
         </Group>
       ) : (
         <Text size="sm" c="dimmed">
-          Kein Kontakt heißt „{chat.name}“. Mit diesem Namen als Name oder Ansprechpartner eines Kontakts
-          erscheint der Chat dort im Verlauf.
+          Kein Kontakt zugeordnet. Unten unter „Kontakte“ einen wählen; sonst gehört der Chat zu einem
+          Kontakt, der „{chat.name}“ heißt oder ihn als Ansprechpartner hat.
         </Text>
       )}
       <Button
@@ -200,6 +237,14 @@ function Form({ document }: { document: DocumentDetail }) {
           value={draft.positionen}
           onChange={(value) => set("positionen", value)}
         />
+        {document.chat && (
+          <ChatContacts
+            chat={document.chat}
+            value={draft.kontakte}
+            disabled={readOnly}
+            onChange={(value) => set("kontakte", value)}
+          />
+        )}
         <Switch
           display={document.chat ? "none" : undefined}
           label="Plan mit Fassungen"

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { chatDays, chatDocuments, chatPreview, isChatOf } from "./chat.ts";
+import { chatContacts, chatDays, chatDocuments, chatPreview } from "./chat.ts";
 import { contactRef, positionRef } from "./commands/shared.ts";
 import { costQueries, type InvoiceInfo, invoiceInfo, type OfferInfo, offerInfo } from "./costQueries.ts";
 import { type Area, describeEvent, eventAreas } from "./describe.ts";
@@ -133,7 +133,7 @@ function contactEvents(state: State, contact: Contact): ContactEvent[] {
   });
   // Ein Eintrag je Tag, an dem im Chat geschrieben wurde.
   const chats = chatDocuments(state)
-    .filter(({ chat }) => isChatOf(contact, chat))
+    .filter(({ document, chat }) => chatContacts(state, document, chat).some((c) => c.id === contact.id))
     .flatMap(({ document, chat }) =>
       [...chatDays(chat)].flatMap(([datum, messages]) => {
         if (!messages.some((m) => m.from)) return [];

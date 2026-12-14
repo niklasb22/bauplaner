@@ -26,6 +26,14 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v1.4 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v1.4.jsonl"));
+    const [chat] = [...state.documents.values()];
+    const [contact] = [...state.contacts.values()];
+    // Der Chat wurde von Hand einem Kontakt zugeordnet.
+    expect(chat).toMatchObject({ title: "WhatsApp: Max", contactIds: [contact!.id] });
+  });
+
   it("v1.3 ergibt den erwarteten Zustand", () => {
     const state = replay(read("v1.3.jsonl"));
     const [chat] = [...state.documents.values()];

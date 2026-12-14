@@ -4,9 +4,10 @@ import { berlinDate } from "../diary.ts";
 import { DomainError } from "../errors.ts";
 import { type Command, defineCommand } from "../registry.ts";
 import type { State } from "../state.ts";
-import { resolvePosition } from "../tree.ts";
+import { resolveContact, resolvePosition } from "../tree.ts";
 import {
   assertNewVersion,
+  contactRef,
   expectedVersion,
   positionRef,
   versionIndex,
@@ -133,16 +134,27 @@ export const documentCommands: Command[] = [
       beschreibung: description.optional(),
       positionen: positions.optional().describe("Ersetzt die bisherige Zuordnung"),
       plan: planFlag.optional(),
+      kontakte: z
+        .array(contactRef)
+        .max(20)
+        .optional()
+        .describe("Nur bei WhatsApp-Chats: zugehörige Kontakte. Leer: automatisch nach Name oder Nummer"),
       erwarteteVersion: expectedVersion,
     }),
     handle(state, input) {
       const document = resolveDocument(state, input.dokument);
+      if (input.kontakte?.length && !state.chats.has(document.fileHash)) {
+        throw new DomainError("ungueltig", "Kontakte lassen sich nur einem WhatsApp-Chat zuordnen.");
+      }
       const wanted = {
         title: input.titel,
         date: input.datum,
         description: input.beschreibung,
         positionIds: input.positionen && positionIds(state, input.positionen),
         plan: input.plan,
+        contactIds: input.kontakte && [
+          ...new Set(input.kontakte.map((ref) => resolveContact(state, ref, { includeArchived: true }).id)),
+        ],
       };
       if (input.plan) assertPlanFile(assertFile(state, document.fileHash));
       const changes = Object.fromEntries(
@@ -151,7 +163,14 @@ export const documentCommands: Command[] = [
             value !== undefined &&
             JSON.stringify(value) !== JSON.stringify(document[key as keyof typeof wanted]),
         ),
-      ) as { title?: string; date?: string; description?: string; positionIds?: string[]; plan?: boolean };
+      ) as {
+        title?: string;
+        date?: string;
+        description?: string;
+        positionIds?: string[];
+        plan?: boolean;
+        contactIds?: string[];
+      };
       if (Object.keys(changes).length === 0) return [];
       return [
         {

@@ -196,7 +196,9 @@ const documentInfo = (state: State, document: Document): DocumentInfo => ({
     datei: fileInfo(state, v.fileHash),
   })),
   mail: state.mails.has(document.fileHash) ? mailInfo(state, state.mails.get(document.fileHash)!) : null,
-  chat: state.chats.has(document.fileHash) ? chatInfo(state, state.chats.get(document.fileHash)!) : null,
+  chat: state.chats.has(document.fileHash)
+    ? chatInfo(state, document, state.chats.get(document.fileHash)!)
+    : null,
   archiviert: document.archived,
   version: state.streamVersions.get(`document-${document.id}`) ?? 0,
 });
