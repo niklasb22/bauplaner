@@ -16,6 +16,8 @@ import {
   Addresses,
   AnnexLink,
   anchorId,
+  ChatMessages,
+  chatDayId,
   Empty,
   Linked,
   type MailBody,
@@ -97,6 +99,16 @@ export const SECTIONS: Section[] = [
     titel: "E-Mail-Verläufe",
     Body: Mails,
     anker: (data) => data.verlaeufe.flatMap((t) => t.mails.map((m) => anchorId("doc", m.dokumentId))),
+  },
+  {
+    id: "chats",
+    titel: "WhatsApp-Chats",
+    Body: Chats,
+    anker: (data) =>
+      data.chats.flatMap((c) => [
+        anchorId("doc", c.id),
+        ...new Set(c.nachrichten.map((m) => anchorId("doc", chatDayId(c.id, m.datum)))),
+      ]),
   },
   {
     id: "wissen",
@@ -268,6 +280,7 @@ function Costs({ data }: Props) {
 const taskLabel = { erledigt: "Erledigt", offen: "Offene Aufgabe", geplant: "Geplante Aufgabe" };
 
 function Diary({ data, options, today }: Props) {
+  const printedChats = new Set(data.chats.map((c) => c.id));
   return (
     <>
       {(options.von || options.bis) && (
@@ -320,6 +333,22 @@ function Diary({ data, options, today }: Props) {
                       </Ref>
                     </p>
                   ))}
+                  {day.chats.map((chat) =>
+                    // Steht der Chat in seinem Abschnitt, genügt der Sprung dorthin.
+                    printedChats.has(chat.dokumentId) ? (
+                      <p key={chat.dokumentId} className="meta">
+                        <Ref art="doc" id={chatDayId(chat.dokumentId, day.datum)}>
+                          {chat.titel}
+                        </Ref>
+                        : {count(chat.nachrichten.filter((m) => m.von).length, "Nachricht", "Nachrichten")}
+                      </p>
+                    ) : (
+                      <div key={chat.dokumentId}>
+                        <p className="meta">{chat.titel}</p>
+                        <ChatMessages messages={chat.nachrichten} />
+                      </div>
+                    ),
+                  )}
                 </article>
               );
             })}
@@ -439,6 +468,35 @@ function Documents({ data }: Props) {
           <img src={`/img/${d.datei.hash}`} alt={d.titel} />
         </div>
       )}
+    </article>
+  ));
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function Chats({ data }: Props) {
+  if (data.chats.length === 0) return <Empty text="Keine WhatsApp-Nachrichten." />;
+  return data.chats.map((chat) => (
+    <article key={chat.id}>
+      <h3 id={anchorId("doc", chat.id)}>{chat.titel}</h3>
+      <p className="meta">
+        {[
+          count(chat.nachrichten.filter((m) => m.von).length, "Nachricht", "Nachrichten"),
+          `${date(chat.nachrichten[0]!.datum)} – ${date(chat.nachrichten.at(-1)!.datum)}`,
+          chat.chat?.exportiert && `exportiert am ${date(chat.chat.exportiert.slice(0, 10))}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        {chat.chat && chat.chat.kontakte.length > 0 && (
+          <>
+            {" · "}
+            <Refs art="kontakt" items={chat.chat.kontakte} />
+          </>
+        )}
+        <br />
+        Eigene Nachrichten stehen rechts.
+      </p>
+      <ChatMessages messages={chat.nachrichten} days={{ dokumentId: chat.id, label: longDate }} />
     </article>
   ));
 }

@@ -22,9 +22,9 @@ RUN pnpm install --frozen-lockfile --prod --filter "@bauplaner/server..."
 COPY packages/core/src packages/core/src
 
 FROM node:24-bookworm-slim
-# Chromium und Schriften für den PDF-Export.
+# Chromium und Schriften für den PDF-Export, die Emoji-Schrift für WhatsApp-Chats.
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends chromium fonts-dejavu fonts-liberation \
+  && apt-get install -y --no-install-recommends chromium fonts-dejavu fonts-liberation fonts-noto-color-emoji \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production \

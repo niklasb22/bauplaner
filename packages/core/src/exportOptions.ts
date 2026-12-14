@@ -13,6 +13,7 @@ export const exportSections = {
   angebote: "Angebotsliste",
   dokumente: "Dokumente und Pläne",
   emails: "E-Mail-Verläufe",
+  chats: "WhatsApp-Chats",
   wissen: "Wissensdatenbank",
   kontakte: "Kontaktliste",
 } as const;

@@ -178,7 +178,8 @@ bleiben abrufbar, jede erscheint mit ihrem Datum im Tagebuch.
 „Dokumente“ hochladen. Er erscheint als Verlauf mit Sprechblasen, an jedem Tag mit Nachrichten im Tagebuch
 und beim Kontakt, dessen Name oder Ansprechpartner zum Chatpartner passt (oder dessen Telefonnummer). Ein
 späterer Export desselben Chats wird beim Hochladen dessen neue Fassung und ersetzt ihn ganz; frühere
-Fassungen bleiben abrufbar.
+Fassungen bleiben abrufbar. Im PDF-Export stehen die Chats im Abschnitt „WhatsApp-Chats“, das Bautagebuch
+verweist je Tag darauf.
 
 **Angebote** stehen außer bei der Position auch unter „Dokumente“ (Filter „Angebote“). Ein überarbeitetes Angebot
 wird wie ein Plan als neue Fassung mit eigenem Betrag abgelegt; die aktuelle zählt. Bei Plänen und Angeboten

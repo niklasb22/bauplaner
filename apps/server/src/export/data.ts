@@ -4,6 +4,7 @@ import type {
   CostDashboard,
   DaySummary,
   DiaryDay,
+  DocumentDetail,
   DocumentInfo,
   ExportOptions,
   InvoiceInfo,
@@ -33,7 +34,23 @@ export function collect(app: Bauplaner, options: ExportOptions) {
         ),
       )
     : [];
-  const printed = new Set(verlaeufe.flatMap((t) => t.mails.map((m) => m.dokumentId)));
+  const inRange = (datum: string) =>
+    (!options.von || datum >= options.von) && (!options.bis || datum <= options.bis);
+  // Chats mit den Nachrichten im Zeitraum, älteste zuerst.
+  const chats = options.abschnitte.includes("chats")
+    ? query<DocumentInfo[]>("dokumente_lesen")
+        .filter((d) => d.chat)
+        .map((d) => {
+          const detail = query<DocumentDetail>("dokument_lesen", { dokument: d.id });
+          return { ...detail, nachrichten: detail.nachrichten.filter((m) => inRange(m.datum)) };
+        })
+        .filter((d) => d.nachrichten.length > 0)
+        .sort((a, b) => a.nachrichten[0]!.datum.localeCompare(b.nachrichten[0]!.datum))
+    : [];
+  const printed = new Set([
+    ...verlaeufe.flatMap((t) => t.mails.map((m) => m.dokumentId)),
+    ...chats.map((c) => c.id),
+  ]);
   return {
     projekt: query<ProjectOverview>("projekt_uebersicht"),
     positionen: query<PositionNode[]>("positionen_lesen"),
@@ -43,7 +60,8 @@ export function collect(app: Bauplaner, options: ExportOptions) {
     angebote: query<OfferInfo[]>("angebote_lesen"),
     kontakte: query<ContactInfo[]>("kontakte_lesen"),
     verlaeufe,
-    // Gedruckte Mails stehen schon bei den Verläufen.
+    chats,
+    // Gedruckte Mails und Chats stehen schon in ihren Abschnitten.
     dokumente: options.abschnitte.includes("dokumente")
       ? query<DocumentInfo[]>("dokumente_lesen").filter((d) => !printed.has(d.id))
       : [],

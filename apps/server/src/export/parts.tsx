@@ -1,5 +1,6 @@
 // Bausteine der Druckfassung: Texte, Verweise, die im PDF anklickbar sind, Tabellen.
 import {
+  type ChatMessageInfo,
   type DiaryDay,
   internalUrl,
   mailAddresses,
@@ -222,3 +223,59 @@ export const Linked = ({ text, href }: { text: string; href: string | null }) =>
   href ? <a href={href}>{text}</a> : text;
 
 export const Empty = ({ text }: { text: string }) => <p className="meta">{text}</p>;
+
+/** Sprungziel eines Tages in einem Chat. */
+export const chatDayId = (dokumentId: string, datum: string) => `${dokumentId}-${datum}`;
+
+/**
+ * WhatsApp-Nachrichten als Sprechblasen für den Druck: eigene rechts, andere links mit Namen, Hinweise
+ * mittig. Mit `days` steht vor jedem Tag dessen Datum als Sprungziel.
+ */
+export function ChatMessages({
+  messages,
+  days,
+}: {
+  messages: ChatMessageInfo[];
+  days?: { dokumentId: string; label(datum: string): string };
+}) {
+  return (
+    <div className="chat">
+      {messages.map((m, index) => {
+        const previous = messages[index - 1];
+        const newDay = days && m.datum !== previous?.datum;
+        const first = newDay || previous?.von !== m.von || previous?.datum !== m.datum;
+        const fileName = m.anhang && /^[^\n]{1,200}\.[a-z0-9]{2,5}$/i.test(m.text);
+        return (
+          <div key={index}>
+            {newDay && (
+              <p className="chatday" id={anchorId("doc", chatDayId(days.dokumentId, m.datum))}>
+                {days.label(m.datum)}
+              </p>
+            )}
+            {m.von === null ? (
+              <p className="chatsystem">{m.text}</p>
+            ) : (
+              <div className={m.ich ? "bubble me" : "bubble"}>
+                {first && !m.ich && <div className="from">{m.von}</div>}
+                {m.zitat && (
+                  <div className="quote">
+                    {m.zitat.von && <b>{m.zitat.von}: </b>}
+                    {m.zitat.text}
+                  </div>
+                )}
+                {m.anhang && (
+                  <div className="attachment">
+                    {m.anhang}
+                    {fileName && `: ${m.text}`}
+                  </div>
+                )}
+                {!fileName && m.text && <span className="text">{m.text}</span>}
+                <span className="time">{m.zeit}</span>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

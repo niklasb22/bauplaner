@@ -62,6 +62,19 @@ a.jump { color: #1b5fae; text-decoration: none; }
 .mailhtml blockquote { margin: 4px 0; padding-left: 8px; border-left: 2px solid #ddd; color: #555; }
 .mailheading { font-weight: 700; margin: 6px 0 3px; }
 
+.chat { margin: 4px 0 10px; padding: 6px 8px; background: #f3efe9; border-radius: 6px; font-size: 9.5pt; }
+.chat .bubble { width: fit-content; max-width: 78%; margin: 3px auto 3px 0; padding: 4px 7px 3px; background: #fff;
+  border: 1px solid #e2ddd5; border-radius: 6px; break-inside: avoid; }
+.chat .bubble.me { margin: 3px 0 3px auto; background: #dcf5d4; border-color: #c4e6b9; }
+.chat .from { color: #1f8a4f; font-weight: 700; font-size: 8.5pt; }
+.chat .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat .quote { margin: 1px 0 3px; padding: 2px 6px; border-left: 3px solid #1f8a4f; background: rgba(0,0,0,.04);
+  color: #555; font-size: 8.5pt; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat .attachment { color: #555; font-style: italic; overflow-wrap: anywhere; }
+.chat .time { float: right; margin: 3px 0 0 8px; color: #888; font-size: 7.5pt; }
+.chatday { text-align: center; color: #666; font-size: 8.5pt; margin: 8px 0 4px; break-after: avoid; }
+.chatsystem { text-align: center; color: #777; font-size: 8pt; margin: 3px 10%; }
+
 .gantt { display: block; margin-bottom: 14px; break-inside: avoid; }
 `;
 

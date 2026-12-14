@@ -69,6 +69,20 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
   const mail = await upload("/api/dateien", "holz.eml", "message/rfc822", Buffer.from(eml));
   const { id: mailId } = await run("dokument_erfassen", { datei: mail });
 
+  // Ein WhatsApp-Chat mit Nachrichten an diesem Tag.
+  const [year, month, date] = day.split("-");
+  const chatText = [
+    `# WhatsApp-Chat-Export: Export ${suffix}`,
+    "",
+    `## ${Number(date)}. ${month === "03" ? "März" : "?"} ${year}`,
+    "",
+    `[09:30] **Export ${suffix}:** Kran kommt um zehn, ${suffix}.`,
+    "",
+    "[09:31] **Du:** Passt, danke!",
+  ].join("\n");
+  const chatHash = await upload("/api/dateien", "chat.md", "text/markdown", Buffer.from(chatText));
+  const { id: chatId } = await run("dokument_erfassen", { datei: chatHash });
+
   await run("tagebuch_schreiben", {
     datum: day,
     text: `## Richtfest ${suffix}\n\nDer [Dachstuhl](pos:${id}) steht. Siehe [Holzmail](doc:${mailId}), [Statikplan](doc:${drawingId}) und [Abschlag](rechnung:${invoiceId}).\n\n![Foto](file:${photo})\n\n<script>alert(1)</script>`,
@@ -109,6 +123,9 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
     "Bautagebuch",
     "E-Mail-Verläufe",
     "Die Holzliste ist bestellt.",
+    "WhatsApp-Chats",
+    `Kran kommt um zehn, ${suffix}.`,
+    "Passt, danke!",
     `Richtfest ${suffix}`,
     "4.200,00",
     "0123 456",
@@ -137,6 +154,8 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
   };
   expect(await pageOf(`doc-${mailId}`)).toContain("Die Holzliste ist bestellt.");
   expect(await pageOf(`doc-${drawingId}`)).toContain(`Statik ${suffix}`);
+  // Der Chat-Verweis im Tagebuch springt zum Tag im Chat-Abschnitt.
+  expect(await pageOf(`doc-${chatId}-${day}`)).toContain(`Kran kommt um zehn, ${suffix}.`);
   expect(await pageOf(`rechnung-${invoiceId}`)).toContain(`Z-${suffix}`);
   expect(await pageOf(`pos-${id}`)).toContain(`Zimmerarbeiten ${suffix}`);
   expect(await pageOf(`kontakt-${contact.id}`)).toContain("Ansprechpartner");
