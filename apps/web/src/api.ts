@@ -1,8 +1,8 @@
 import type {
   ContactInfo,
-  DocumentInfo,
   ExportJob,
   ExportOptions,
+  FileDocument,
   PositionNode,
   ProjectOverview,
   ReferenceTarget,
@@ -10,6 +10,7 @@ import type {
 } from "@bauplaner/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
+import type { AskDuplicate } from "./components/DuplicateDialog.tsx";
 
 export interface CommandResult {
   geaendert: boolean;
@@ -45,32 +46,48 @@ export function uploadImage(file: File, mode: "original" | "verkleinert") {
 export function uploadFile(file: File) {
   const form = new FormData();
   form.append("datei", file);
-  return send<{ hash: string; name: string; mail?: { subject: string } }>("/api/dateien", {
-    method: "POST",
-    body: form,
-  });
+  return send<{ hash: string; name: string; mail?: { subject: string }; dokumente: FileDocument[] }>(
+    "/api/dateien",
+    {
+      method: "POST",
+      body: form,
+    },
+  );
 }
 
-/** Datei hochladen und als Dokument ablegen. */
-export async function addDocument(file: File, datum?: string, plan?: boolean) {
+/**
+ * Datei hochladen und als Dokument ablegen. Ist genau dieser Inhalt schon abgelegt, entscheidet `ask`:
+ * das vorhandene Dokument verwenden, trotzdem ein neues anlegen oder nichts tun (dann null).
+ */
+export async function addDocument(
+  file: File,
+  ask: AskDuplicate,
+  options: { datum?: string; plan?: boolean } = {},
+): Promise<{ id: string; titel: string } | null> {
   const info = await uploadFile(file);
+  if (info.dokumente.length > 0) {
+    const choice = await ask(file, info.dokumente, !info.mail);
+    if (choice.art === "vorhanden") return { id: choice.id, titel: choice.titel };
+    if (choice.art === "abbrechen") return null;
+  }
   if (info.mail) {
-    // Dieselbe E-Mail gibt es nur einmal. Titel und Datum folgen Betreff und Sendetag.
-    const filed = (await query<DocumentInfo[]>("dokumente_lesen")).find((d) => d.datei.hash === info.hash);
-    if (filed) return { id: filed.id, titel: filed.titel };
+    // Titel und Datum folgen Betreff und Sendetag.
     const result = await command("dokument_erfassen", { datei: info.hash });
     return { id: result.id!, titel: info.mail.subject || "E-Mail" };
   }
   // Der Titel folgt dem Namen dieser Datei, auch wenn derselbe Inhalt schon anders hochgeladen wurde.
   const titel = file.name.replace(/\.[^.]{1,8}$/, "").slice(0, 200) || undefined;
-  const result = await command("dokument_erfassen", { datei: info.hash, titel, datum, plan });
+  const result = await command("dokument_erfassen", { datei: info.hash, titel, ...options });
   return { id: result.id!, titel: titel ?? info.name };
 }
 
-/** Mehrere Dateien nacheinander als Dokumente oder Pläne ablegen. Liefert die IDs. */
-export async function addDocuments(files: File[], plan: boolean): Promise<string[]> {
+/** Mehrere Dateien nacheinander als Dokumente oder Pläne ablegen. Liefert die IDs, auch gewählte vorhandene. */
+export async function addDocuments(files: File[], plan: boolean, ask: AskDuplicate): Promise<string[]> {
   const ids: string[] = [];
-  for (const file of files) ids.push((await addDocument(file, undefined, plan)).id);
+  for (const file of files) {
+    const document = await addDocument(file, ask, { plan });
+    if (document) ids.push(document.id);
+  }
   return ids;
 }
 

@@ -13,13 +13,14 @@ import {
   Title,
 } from "@mantine/core";
 import { IconUpload } from "@tabler/icons-react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { addDocuments, useData, useStand } from "../api.ts";
 import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { DocumentList } from "../components/DocumentList.tsx";
 import { DropZone } from "../components/DropZone.tsx";
+import { useDuplicateDialog } from "../components/DuplicateDialog.tsx";
 
 export function DocumentsPage() {
   const [showArchived, setShowArchived] = useState(false);
@@ -33,12 +34,18 @@ export function DocumentsPage() {
     void navigate({ to: "/dokumente", search: { dokument: id ?? undefined } });
 
   const resetRef = useRef<() => void>(null);
+  const client = useQueryClient();
+  const duplicate = useDuplicateDialog("Öffnen");
   const upload = useMutation({
     // Wer im Reiter „Pläne“ hochlädt, legt Pläne an.
-    mutationFn: (files: File[]) => addDocuments(files, kind === "plaene"),
+    mutationFn: (files: File[]) => addDocuments(files, kind === "plaene", duplicate.ask),
     // Bei einer einzelnen Datei gleich Titel und Zuordnung anbieten.
     onSuccess: (ids) => ids.length === 1 && select(ids[0]!),
-    onSettled: () => resetRef.current?.(),
+    onSettled: () => {
+      resetRef.current?.();
+      // Die Liste nicht allein der Live-Meldung überlassen: Sie kann direkt nach dem Seitenaufruf fehlen.
+      void client.invalidateQueries({ queryKey: ["dokumente_lesen"] });
+    },
   });
 
   const text = search.toLocaleLowerCase("de");
@@ -99,6 +106,7 @@ export function DocumentsPage() {
         </Stack>
       </DropZone>
       <DocumentDrawer id={selected} onClose={() => select(null)} />
+      {duplicate.dialog}
     </>
   );
 }

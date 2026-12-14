@@ -61,7 +61,8 @@ function registerExtraTools(server: McpServer, app: Bauplaner, weather: WeatherS
       description:
         "Speichert ein Bild oder eine Datei und liefert den Hash. Bilder danach im Markdown mit " +
         "![Beschreibung](file:HASH) einbinden. Große Dateien besser per HTTP an /api/bilder " +
-        "(Feld 'datei') bzw. /api/dateien senden.",
+        "(Feld 'datei') bzw. /api/dateien senden. Nennt 'dokumente' Einträge, ist genau dieser Inhalt " +
+        "schon abgelegt: dann mit [Titel](doc:ID) darauf verweisen, statt ihn erneut zu erfassen.",
       inputSchema: {
         name: z.string().min(1).max(200),
         mimeType: z.string().min(1),

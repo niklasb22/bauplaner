@@ -14,12 +14,13 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { IconInfoCircle, IconUpload } from "@tabler/icons-react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { lazy, Suspense, useRef, useState } from "react";
 import { addDocuments, useData, useStand } from "../api.ts";
 import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { DropZone, pdfOrImage } from "../components/DropZone.tsx";
+import { useDuplicateDialog } from "../components/DuplicateDialog.tsx";
 import { fileUrl } from "../components/Markdown.tsx";
 import { formatDate } from "../format.ts";
 
@@ -36,11 +37,17 @@ export function PlansPage() {
   const [shown, setShown] = useState<DocumentInfo | null>(null);
 
   const resetRef = useRef<() => void>(null);
+  const client = useQueryClient();
+  const duplicate = useDuplicateDialog("Öffnen");
   const upload = useMutation({
-    mutationFn: (files: File[]) => addDocuments(files, true),
+    mutationFn: (files: File[]) => addDocuments(files, true, duplicate.ask),
     // Bei einem einzelnen Plan gleich Titel und Zuordnung anbieten.
     onSuccess: (ids) => ids.length === 1 && select(ids[0]!),
-    onSettled: () => resetRef.current?.(),
+    onSettled: () => {
+      resetRef.current?.();
+      // Die Liste nicht allein der Live-Meldung überlassen: Sie kann direkt nach dem Seitenaufruf fehlen.
+      void client.invalidateQueries({ queryKey: ["dokumente_lesen"] });
+    },
   });
 
   const plans = (documents.data ?? [])
@@ -110,6 +117,7 @@ export function PlansPage() {
         {shown && <Sheet file={shown.datei} title={shown.titel} />}
       </Modal>
       <DocumentDrawer id={selected} onClose={() => select(null)} />
+      {duplicate.dialog}
     </>
   );
 }

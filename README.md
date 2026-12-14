@@ -158,7 +158,10 @@ curl -F "datei=@rechnung.pdf" http://<server>:3000/api/dateien
 Unter „Dokumente“ liegen Dateien beliebiger Art, mit Datum und Zuordnung zu Positionen. Im Tagebuch und in
 Gesprächsnotizen fügt `@` einen Verweis auf eine Position, ein Dokument, eine Rechnung, ein Angebot, eine Wissensseite oder eine
 Aufgabe ein.
-„Datei anhängen“ legt die Datei als Dokument ab und verweist darauf; Ziehen und Einfügen geht auch.
+„Datei anhängen“ legt die Datei als Dokument ab und verweist darauf; Ziehen und Einfügen geht auch. Ist genau
+dieser Inhalt schon abgelegt (der Dateiname zählt nicht), fragt die App nach: auf das vorhandene Dokument
+verweisen, trotzdem neu ablegen oder nichts tun. In den Listen Dokumente und Pläne öffnet sie stattdessen das
+vorhandene.
 
 **E-Mails:** Eine Mail im Mailprogramm als `.eml` speichern und unter „Dokumente“ hochladen (oder mit
 „Datei anhängen“, oder über Claude). Ein Zugriff auf das Postfach findet nicht statt. Die Mail erscheint am

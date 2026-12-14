@@ -77,6 +77,29 @@ const mailInfo = (state: State, mail: Mail): MailInfo => ({
 });
 
 /** Alle abgelegten E-Mails, zu Verläufen geordnet, jüngster Verlauf zuerst. */
+/** Ein Dokument, das eine bestimmte Datei schon enthält. */
+export interface FileDocument {
+  id: string;
+  titel: string;
+  datum: string;
+  plan: boolean;
+  /** Nummer der Fassung, wenn die Datei nicht die aktuelle ist. */
+  fruehereFassung: number | null;
+}
+
+/** Nicht archivierte Dokumente mit genau diesem Inhalt, als aktuelle oder frühere Fassung. Der Name zählt nicht. */
+export function documentsWithFile(state: State, hash: string): FileDocument[] {
+  return [...state.documents.values()]
+    .filter((d) => !d.archived)
+    .flatMap((d) => {
+      const index = d.versions.findLastIndex((v) => v.fileHash === hash);
+      if (d.fileHash !== hash && index < 0) return [];
+      const earlier = d.fileHash === hash ? null : index + 1;
+      return [{ id: d.id, titel: d.title, datum: d.date, plan: d.plan, fruehereFassung: earlier }];
+    })
+    .sort((a, b) => b.datum.localeCompare(a.datum));
+}
+
 export function threads(state: State): MailThread[] {
   const filed = [...state.documents.values()].flatMap((d) => {
     const mail = state.mails.get(d.fileHash);

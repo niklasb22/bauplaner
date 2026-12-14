@@ -10,6 +10,7 @@ import {
   commands,
   countEntries,
   DomainError,
+  documentsWithFile,
   type EventSource,
   eventDefinitions,
   type Location,
@@ -186,7 +187,12 @@ export class Bauplaner {
         if (data) this.write([{ streamId: `file-${hash}`, type: "MailParsed", data }], origin);
       }
       const mail = this.state.mails.get(hash);
-      return { ...this.state.files.get(hash)!, ...(mail && { mail: { subject: mail.subject } }) };
+      return {
+        ...this.state.files.get(hash)!,
+        ...(mail && { mail: { subject: mail.subject } }),
+        // Derselbe Inhalt unter anderem Namen ist dieselbe Datei; die Oberfläche fragt dann nach.
+        dokumente: documentsWithFile(this.state, hash),
+      };
     });
   }
 

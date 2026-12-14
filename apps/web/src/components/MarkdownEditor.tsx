@@ -27,6 +27,7 @@ import CodeMirror, { type ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { useMemo, useRef, useState } from "react";
 import { addDocument, uploadImage, useReferences } from "../api.ts";
 import { DropZone } from "./DropZone.tsx";
+import { useDuplicateDialog } from "./DuplicateDialog.tsx";
 
 const MODE_KEY = "bauplaner.bildmodus";
 type Mode = "verkleinert" | "original";
@@ -89,6 +90,7 @@ export function MarkdownEditor({ label, value, onChange, date }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lastMode = (localStorage.getItem(MODE_KEY) as Mode | null) ?? "verkleinert";
+  const duplicate = useDuplicateDialog("Link einfügen");
 
   // Über eine Ref, damit die Erweiterungen nicht bei jeder Änderung neu aufgebaut werden.
   const candidates = useRef<ReferenceTarget[]>([]);
@@ -151,8 +153,9 @@ export function MarkdownEditor({ label, value, onChange, date }: Props) {
     setError(null);
     try {
       for (const file of files) {
-        const document = await addDocument(file, date);
-        insert(referenceLink("doc", document.id, document.titel));
+        // Ist der Inhalt schon abgelegt, lässt sich stattdessen auf das vorhandene Dokument verweisen.
+        const document = await addDocument(file, duplicate.ask, { datum: date });
+        if (document) insert(referenceLink("doc", document.id, document.titel));
       }
     } catch (cause) {
       setError((cause as Error).message);
@@ -262,6 +265,7 @@ export function MarkdownEditor({ label, value, onChange, date }: Props) {
           </Group>
         </Stack>
       </Modal>
+      {duplicate.dialog}
     </Input.Wrapper>
   );
 }

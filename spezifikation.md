@@ -392,3 +392,8 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 - **KT-12** Zwei Kontakte lassen sich zusammenführen, etwa wenn dieselbe Firma oder Person doppelt angelegt wurde. Der eine geht im anderen auf.
 - **KT-13** Der bleibende Kontakt übernimmt Telefonnummern, E-Mail-Adressen und Notiz des aufgelösten und wird Bauherr, wenn einer der beiden es war. Positionen, Angebote, Rechnungen, Gesprächsnotizen und Kontaktfelder im Tagebuch zeigen danach auf ihn.
 - Festlegung: Name und Ansprechpartner des bleibenden Kontakts gelten; ein abweichender Ansprechpartner des aufgelösten wird in die Notiz übernommen. Das Zusammenführen lässt sich nicht rückgängig machen und ist die einzige Ausnahme von KT-04. In der Zeitachse und in früheren Datenständen bleibt der aufgelöste Kontakt sichtbar. Ein archivierter Kontakt lässt sich in einen aktiven auflösen, nicht umgekehrt.
+
+### 9.3 Doppelte Dateien
+
+- **DO-05** Wird eine Datei als Dokument hochgeladen, deren Inhalt schon als Dokument abgelegt ist, wird der Nutzer gewarnt. Er kann das vorhandene Dokument verwenden (im Text: einen Link darauf einfügen; in den Listen Dokumente und Pläne: es öffnen), die Datei trotzdem neu ablegen oder nichts tun.
+- Festlegung: Verglichen wird nur der Inhalt über die Prüfsumme, nicht der Dateiname. Frühere Fassungen von Plänen zählen mit, archivierte Dokumente nicht. Eine E-Mail wird weiterhin nur einmal abgelegt; dann entfällt „trotzdem neu ablegen“. Über MCP nennt das Hochladen die vorhandenen Dokumente.
