@@ -14,7 +14,10 @@ import {
   type EventSource,
   eventDefinitions,
   type Location,
+  looksLikeChat,
+  MAX_CHAT,
   type NewEvent,
+  parseWhatsAppChat,
   queries,
   replay,
   type State,
@@ -186,10 +189,17 @@ export class Bauplaner {
         const data = headers && { hash, ...headers };
         if (data) this.write([{ streamId: `file-${hash}`, type: "MailParsed", data }], origin);
       }
+      if (!this.state.chats.has(hash) && size <= MAX_CHAT && looksLikeChat(upload.name, upload.mimeType)) {
+        const chat = parseWhatsAppChat(await fsp.readFile(this.blobs.path(hash), "utf8"));
+        if (chat)
+          this.write([{ streamId: `file-${hash}`, type: "ChatParsed", data: { hash, ...chat } }], origin);
+      }
       const mail = this.state.mails.get(hash);
+      const chat = this.state.chats.get(hash);
       return {
         ...this.state.files.get(hash)!,
         ...(mail && { mail: { subject: mail.subject } }),
+        ...(chat && { chat: { titel: chat.title } }),
         // Derselbe Inhalt unter anderem Namen ist dieselbe Datei; die Oberfläche fragt dann nach.
         dokumente: documentsWithFile(this.state, hash),
       };

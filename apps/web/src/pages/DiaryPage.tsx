@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useData, useStand } from "../api.ts";
 import { fileUrl } from "../components/Markdown.tsx";
 import { WeatherIcon } from "../components/WeatherIcon.tsx";
-import { longDate } from "./DayPage.tsx";
+import { longDate } from "../format.ts";
 
 const PAGE = 30;
 
@@ -132,6 +132,11 @@ export function DiaryPage() {
               {day.mails.length > 0 && (
                 <Text size="sm" c="dimmed">
                   E-Mails: {day.mails.join(", ")}
+                </Text>
+              )}
+              {day.chats.length > 0 && (
+                <Text size="sm" c="dimmed">
+                  {day.chats.join(", ")}
                 </Text>
               )}
               {day.bilder.length > 0 && (

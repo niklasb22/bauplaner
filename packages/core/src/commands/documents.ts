@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chatDocuments, lastChatDay } from "../chat.ts";
 import { berlinDate } from "../diary.ts";
 import { DomainError } from "../errors.ts";
 import { type Command, defineCommand } from "../registry.ts";
@@ -51,7 +52,9 @@ export const documentCommands: Command[] = [
     description:
       "Legt eine hochgeladene Datei als Dokument ab. Im Markdown verweist [Titel](doc:DOKUMENT-ID) darauf. " +
       "Bei E-Mails (.eml) Titel und Datum weglassen, dann gelten Betreff und Sendetag; sie erscheinen an " +
-      "diesem Tag im Tagebuch.",
+      "diesem Tag im Tagebuch. Ein WhatsApp-Export (Markdown) wird ein Chat, dessen Nachrichten an ihrem Tag " +
+      "im Tagebuch und beim Kontakt erscheinen. Gibt es schon einen Chat mit demselben Partner, wird der " +
+      "Export dessen neue Fassung.",
     input: z.object({
       datei: z.string().describe("Hash aus datei_hochladen"),
       titel: title.optional().describe("Ohne Angabe der Dateiname"),
@@ -69,7 +72,34 @@ export const documentCommands: Command[] = [
         if (filed)
           throw new DomainError("ungueltig", `Diese E-Mail ist schon als „${filed.title}“ abgelegt.`);
       }
-      const fallback = mail ? mail.subject : file.name.replace(/\.[^.]{1,8}$/, "");
+      const chat = state.chats.get(file.hash);
+      if (chat) {
+        // Ein neuerer Export desselben Chats ersetzt den bisherigen als neue Fassung.
+        const same = chatDocuments(state).find(
+          (c) => c.chat.title.toLocaleLowerCase("de") === chat.title.toLocaleLowerCase("de"),
+        );
+        if (same && !same.document.versions.some((v) => v.fileHash === file.hash)) {
+          const date = input.datum ?? lastChatDay(chat) ?? berlinDate();
+          return [
+            {
+              streamId: stream(same.document.id),
+              type: "DocumentVersionAdded",
+              data: {
+                documentId: same.document.id,
+                fileHash: file.hash,
+                date,
+                note: "Neuer Export",
+                index: versionIndex(same.document.versions, date),
+              },
+            },
+          ];
+        }
+      }
+      const fallback = mail
+        ? mail.subject
+        : chat
+          ? `WhatsApp: ${chat.title}`
+          : file.name.replace(/\.[^.]{1,8}$/, "");
       const documentId = newId();
       return [
         {
@@ -79,7 +109,10 @@ export const documentCommands: Command[] = [
             documentId,
             title: input.titel ?? (fallback.trim().slice(0, 200) || "Dokument"),
             // Eine E-Mail gehört zu dem Tag, an dem sie geschrieben wurde.
-            date: input.datum ?? berlinDate(mail?.sentAt ? new Date(mail.sentAt) : new Date()),
+            date:
+              input.datum ??
+              (chat && lastChatDay(chat)) ??
+              berlinDate(mail?.sentAt ? new Date(mail.sentAt) : new Date()),
             description: input.beschreibung ?? "",
             positionIds: positionIds(state, input.positionen ?? []),
             fileHash: file.hash,
@@ -134,23 +167,32 @@ export const documentCommands: Command[] = [
     name: "dokument_neue_fassung",
     title: "Neue Fassung ablegen",
     description:
-      "Legt eine neue Fassung eines Plans ab. Frühere bleiben abrufbar. Die Fassung wird nach Datum " +
+      "Legt eine neue Fassung eines Plans oder WhatsApp-Chats ab (beim Chat: ein neuerer Export, der den " +
+      "bisherigen ganz ersetzt). Frühere bleiben abrufbar. Die Fassung wird nach Datum " +
       "einsortiert: Mit heutigem Datum wird sie die aktuelle, ein nachgereichter alter Stand landet an " +
       "seinem Platz. Die Änderung erscheint am angegebenen Tag im Tagebuch.",
     input: z.object({
       dokument: documentRef,
       datei: z.string().describe("Hash aus datei_hochladen"),
-      aenderung: z.string().trim().min(1).max(500).describe("Was sich geändert hat"),
-      datum: date.optional().describe("Ohne Angabe heute"),
+      aenderung: z.string().trim().max(500).optional().describe("Was sich geändert hat, bei Plänen nötig"),
+      datum: date.optional().describe("Ohne Angabe heute, bei Chats der Tag der letzten Nachricht"),
       erwarteteVersion: expectedVersion,
     }),
     handle(state, input) {
       const document = resolveDocument(state, input.dokument);
-      if (!document.plan) throw new DomainError("ungueltig", "Fassungen gibt es nur bei Plänen.");
       const file = assertFile(state, input.datei);
-      assertPlanFile(file);
+      const chat = state.chats.get(file.hash);
+      if (state.chats.has(document.fileHash)) {
+        if (!chat)
+          throw new DomainError("ungueltig", "Die neue Fassung eines Chats muss ein WhatsApp-Export sein.");
+      } else if (document.plan) {
+        assertPlanFile(file);
+        if (!input.aenderung) throw new DomainError("ungueltig", "Bitte angeben, was sich geändert hat.");
+      } else {
+        throw new DomainError("ungueltig", "Fassungen gibt es nur bei Plänen und Chats.");
+      }
       assertNewVersion(document.versions, file.hash);
-      const date = input.datum ?? berlinDate();
+      const date = input.datum ?? (chat && lastChatDay(chat)) ?? berlinDate();
       return [
         {
           streamId: stream(document.id),
@@ -159,7 +201,7 @@ export const documentCommands: Command[] = [
             documentId: document.id,
             fileHash: file.hash,
             date,
-            note: input.aenderung,
+            note: input.aenderung || (chat ? "Neuer Export" : ""),
             index: versionIndex(document.versions, date),
           },
           expectedVersion: input.erwarteteVersion,
@@ -171,7 +213,7 @@ export const documentCommands: Command[] = [
     name: "dokument_fassung_verschieben",
     title: "Fassung verschieben",
     description:
-      "Ändert die Reihenfolge der Fassungen eines Plans. Die letzte ist die aktuelle. Beispiel: fassung 3, " +
+      "Ändert die Reihenfolge der Fassungen eines Plans oder Chats. Die letzte ist die aktuelle. Beispiel: fassung 3, " +
       "nach 1 macht die dritte Fassung zur ältesten.",
     input: z.object({
       dokument: documentRef,

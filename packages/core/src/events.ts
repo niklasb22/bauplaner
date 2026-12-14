@@ -163,6 +163,26 @@ export const eventDefinitions = {
       sentAt: z.iso.datetime().nullable(),
     }),
   ),
+  /** Ein WhatsApp-Export samt Nachrichten. Anhänge sind nicht mitexportiert. */
+  ChatParsed: define(
+    1,
+    z.object({
+      hash,
+      title: z.string(),
+      exportedAt: z.string().nullable(),
+      messages: z.array(
+        z.object({
+          date,
+          time: z.string(),
+          from: z.string().nullable(),
+          me: z.boolean(),
+          text: z.string(),
+          quote: z.object({ from: z.string(), text: z.string() }).nullable(),
+          attachment: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
   PositionCreated: define(
     1,
     z.object({

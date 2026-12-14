@@ -46,13 +46,16 @@ export function uploadImage(file: File, mode: "original" | "verkleinert") {
 export function uploadFile(file: File) {
   const form = new FormData();
   form.append("datei", file);
-  return send<{ hash: string; name: string; mail?: { subject: string }; dokumente: FileDocument[] }>(
-    "/api/dateien",
-    {
-      method: "POST",
-      body: form,
-    },
-  );
+  return send<{
+    hash: string;
+    name: string;
+    mail?: { subject: string };
+    chat?: { titel: string };
+    dokumente: FileDocument[];
+  }>("/api/dateien", {
+    method: "POST",
+    body: form,
+  });
 }
 
 /**
@@ -69,6 +72,11 @@ export async function addDocument(
     const choice = await ask(file, info.dokumente, !info.mail);
     if (choice.art === "vorhanden") return choice.ziel;
     if (choice.art === "abbrechen") return null;
+  }
+  if (info.chat) {
+    // Titel und Datum folgen dem Chat; ein neuerer Export desselben Chats wird dessen neue Fassung.
+    const result = await command("dokument_erfassen", { datei: info.hash });
+    return { art: "doc", id: result.id!, titel: `WhatsApp: ${info.chat.titel}` };
   }
   if (info.mail) {
     // Titel und Datum folgen Betreff und Sendetag.

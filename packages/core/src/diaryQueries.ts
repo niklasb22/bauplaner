@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type ChatMessageInfo, chatDays, chatDocuments, chatMessageInfo } from "./chat.ts";
 import {
   berlinDate,
   type DiaryHit,
@@ -39,6 +40,8 @@ export interface DiaryDay {
   mails: DayMail[];
   /** An diesem Tag abgelegte Planfassungen. */
   plaene: DayPlan[];
+  /** WhatsApp-Nachrichten dieses Tages, je Chat. */
+  chats: DayChat[];
   /** Offene Aufgaben dieses Tages zuerst, dann die erledigten. */
   aufgaben: DayTask[];
 }
@@ -48,6 +51,12 @@ export interface DayPlan {
   titel: string;
   nummer: number;
   aenderung: string;
+}
+
+export interface DayChat {
+  dokumentId: string;
+  titel: string;
+  nachrichten: ChatMessageInfo[];
 }
 
 export interface DayMail {
@@ -63,6 +72,8 @@ export interface DaySummary {
   notizen: string[];
   mails: string[];
   plaene: string[];
+  /** Titel der Chats mit Nachrichten an diesem Tag. */
+  chats: string[];
   aufgaben: { titel: string; status: DayTask["status"] }[];
   bilder: string[];
   wetter: { condition: string; tMax: number | null } | null;
@@ -88,6 +99,17 @@ const mailDocuments = (state: State) =>
       return mail && !d.archived ? [{ document: d, mail }] : [];
     })
     .sort((a, b) => (a.mail.sentAt ?? "").localeCompare(b.mail.sentAt ?? ""));
+
+/** Je Chat und Tag die Nachrichten. */
+const chatDayList = (state: State) =>
+  chatDocuments(state).flatMap(({ document, chat }) =>
+    [...chatDays(chat)].map(([datum, messages]) => ({
+      datum,
+      dokumentId: document.id,
+      titel: document.title,
+      messages,
+    })),
+  );
 
 const planVersions = (state: State) =>
   [...state.documents.values()]
@@ -131,6 +153,13 @@ function diaryDay(state: State, datum: string): DiaryDay {
     plaene: planVersions(state)
       .filter((v) => v.datum === datum)
       .map(({ datum: _day, ...plan }) => plan),
+    chats: chatDayList(state)
+      .filter((c) => c.datum === datum)
+      .map((c) => ({
+        dokumentId: c.dokumentId,
+        titel: c.titel,
+        nachrichten: c.messages.map(chatMessageInfo),
+      })),
     aufgaben: diaryTasks(state, berlinDate())
       .filter((t) => t.datum === datum)
       .map(({ datum: _day, ...task }) => task),
@@ -152,7 +181,8 @@ export const diaryQueries: Query[] = [
     name: "tagebuch_liste",
     title: "Tagebuch auflisten",
     description:
-      "Liefert die Tage mit Eintrag, Gesprächsnotiz, E-Mail, Planfassung oder Aufgabe, neueste zuerst.",
+      "Liefert die Tage mit Eintrag, Gesprächsnotiz, E-Mail, WhatsApp-Nachricht, Planfassung oder Aufgabe, " +
+      "neueste zuerst.",
     historic: true,
     input: z.object({
       von: z.iso.date().optional(),
@@ -164,6 +194,7 @@ export const diaryQueries: Query[] = [
       const items = diaryTexts(state);
       const mails = mailDocuments(state);
       const plans = planVersions(state);
+      const chats = chatDayList(state);
       // Erst künftige Aufgaben stehen noch nicht in der Liste.
       const tasks = diaryTasks(state, berlinDate()).filter((t) => t.status !== "geplant");
       const dates = [
@@ -171,6 +202,7 @@ export const diaryQueries: Query[] = [
           ...items.map((item) => item.datum),
           ...mails.map((m) => m.document.date),
           ...plans.map((p) => p.datum),
+          ...chats.map((c) => c.datum),
           ...tasks.map((t) => t.datum),
         ]),
       ]
@@ -188,6 +220,7 @@ export const diaryQueries: Query[] = [
           notizen: day.filter((item) => item.art === "notiz").map((item) => item.titel),
           mails: mails.filter((m) => m.document.date === datum).map((m) => m.document.title),
           plaene: plans.filter((p) => p.datum === datum).map((p) => `${p.titel} (Fassung ${p.nummer})`),
+          chats: chats.filter((c) => c.datum === datum).map((c) => c.titel),
           aufgaben: tasks.filter((t) => t.datum === datum).map(({ titel, status }) => ({ titel, status })),
           bilder: day.flatMap((item) => imageReferences(item.text)),
           wetter: weather ? { condition: weather.condition, tMax: weather.tMax } : null,

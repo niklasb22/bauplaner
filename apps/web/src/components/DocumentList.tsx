@@ -1,6 +1,13 @@
 import type { DocumentInfo, OfferInfo } from "@bauplaner/core";
 import { Card, Group, Stack, Text, UnstyledButton } from "@mantine/core";
-import { IconFile, IconFileEuro, IconFileTypePdf, IconMail, IconPhoto } from "@tabler/icons-react";
+import {
+  IconBrandWhatsapp,
+  IconFile,
+  IconFileEuro,
+  IconFileTypePdf,
+  IconMail,
+  IconPhoto,
+} from "@tabler/icons-react";
 import { formatDate, formatMoney } from "../format.ts";
 
 /** Ein Eintrag der Dokumentliste: ein Dokument oder ein Angebot. */
@@ -30,6 +37,21 @@ function view(entry: ListEntry) {
     };
   }
   const d = entry.document;
+  if (d.chat) {
+    const range = d.chat.von && d.chat.bis && d.chat.von !== d.chat.bis ? `${formatDate(d.chat.von)} – ` : "";
+    return {
+      key: d.id,
+      Icon: IconBrandWhatsapp,
+      title: d.titel,
+      archived: d.archiviert,
+      details: [
+        `${d.chat.nachrichten} Nachrichten`,
+        d.chat.bis && range + formatDate(d.chat.bis),
+        ...d.chat.kontakte.map((c) => c.name),
+        ...d.positionen.map((p) => p.pfad),
+      ],
+    };
+  }
   return {
     key: d.id,
     Icon: icon(d.datei),

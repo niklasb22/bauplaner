@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type ChatInfo, type ChatMessageInfo, chatInfo, chatMessageInfo } from "./chat.ts";
 import { resolveDocument } from "./commands/documents.ts";
 import { positionRef } from "./commands/shared.ts";
 import { type DiaryHit, mentionsOf } from "./diary.ts";
@@ -23,6 +24,8 @@ export interface DocumentInfo {
   fassungen: Fassung[];
   /** Nur bei E-Mails. */
   mail: MailInfo | null;
+  /** Nur bei WhatsApp-Chats, aus der aktuellen Fassung. */
+  chat: ChatInfo | null;
   archiviert: boolean;
   version: number;
 }
@@ -61,6 +64,8 @@ export interface MailThread {
 }
 
 export interface DocumentDetail extends DocumentInfo {
+  /** Bei Chats alle Nachrichten der aktuellen Fassung, älteste zuerst. */
+  nachrichten: ChatMessageInfo[];
   erwaehnungen: DiaryHit[];
   wissen: WikiLink[];
   /** Die übrigen Mails desselben Verlaufs samt dieser, älteste zuerst. */
@@ -191,6 +196,7 @@ const documentInfo = (state: State, document: Document): DocumentInfo => ({
     datei: fileInfo(state, v.fileHash),
   })),
   mail: state.mails.has(document.fileHash) ? mailInfo(state, state.mails.get(document.fileHash)!) : null,
+  chat: state.chats.has(document.fileHash) ? chatInfo(state, state.chats.get(document.fileHash)!) : null,
   archiviert: document.archived,
   version: state.streamVersions.get(`document-${document.id}`) ?? 0,
 });
@@ -273,7 +279,9 @@ export const documentQueries: Query[] = [
   defineQuery({
     name: "dokument_lesen",
     title: "Dokument lesen",
-    description: "Liefert ein Dokument mit den Stellen im Tagebuch, die darauf verweisen.",
+    description:
+      "Liefert ein Dokument mit den Stellen im Tagebuch, die darauf verweisen. Bei WhatsApp-Chats mit allen " +
+      "Nachrichten.",
     historic: true,
     input: z.object({ dokument: z.string().describe("ID des Dokuments"), ...standFields }),
     run({ state }, input): DocumentDetail {
@@ -281,6 +289,7 @@ export const documentQueries: Query[] = [
       const thread = threads(state).find((t) => t.mails.some((m) => m.dokumentId === document.id));
       return {
         ...documentInfo(state, document),
+        nachrichten: state.chats.get(document.fileHash)?.messages.map(chatMessageInfo) ?? [],
         erwaehnungen: mentionsOf(state, "doc", document.id),
         wissen: pagesMentioning(state, "doc", document.id),
         verlauf: thread?.mails ?? [],

@@ -17,6 +17,7 @@ export const eventAreas: Record<EventType, Area> = {
   ProjectSettingsChanged: "projekt",
   FileStored: "dateien",
   MailParsed: "dateien",
+  ChatParsed: "dateien",
   PositionCreated: "positionen",
   PositionChanged: "positionen",
   PositionMoved: "positionen",
@@ -239,6 +240,8 @@ export function describeEvent(before: State, event: DomainEvent): string {
       const action = event.type === "InvoiceArchived" ? "archiviert" : "wiederhergestellt";
       return `Rechnung von ${contactName(before, invoice?.contactId ?? null)} über ${formatCents(invoice?.amountCents ?? 0)} ${action}`;
     }
+    case "ChatParsed":
+      return `WhatsApp-Chat „${event.data.title}“ eingelesen (${event.data.messages.length} Nachrichten)`;
     case "MailParsed":
       return `E-Mail „${event.data.subject || "ohne Betreff"}“ von ${event.data.from} eingelesen`;
     case "DocumentCreated":

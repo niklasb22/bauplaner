@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chatDays, chatDocuments, chatPreview, isChatOf } from "./chat.ts";
 import { contactRef, positionRef } from "./commands/shared.ts";
 import { costQueries, type InvoiceInfo, invoiceInfo, type OfferInfo, offerInfo } from "./costQueries.ts";
 import { type Area, describeEvent, eventAreas } from "./describe.ts";
@@ -103,13 +104,13 @@ export interface ContactDetail extends ContactInfo {
   rechnungen: InvoiceInfo[];
   /** Summe der Rechnungen in Euro. */
   rechnungssumme: number;
-  /** E-Mails und Gesprächsnotizen, neueste zuerst. */
+  /** E-Mails, WhatsApp-Nachrichten je Tag und Gesprächsnotizen, neueste zuerst. */
   verlauf: ContactEvent[];
 }
 
 export interface ContactEvent {
-  art: "mail" | "notiz";
-  /** Bei E-Mails die ID des Dokuments. */
+  art: "mail" | "chat" | "notiz";
+  /** Bei E-Mails und Chats die ID des Dokuments. */
   id: string;
   datum: string;
   titel: string;
@@ -130,6 +131,22 @@ function contactEvents(state: State, contact: Contact): ContactEvent[] {
     };
     return [{ event, time: mail.sentAt ?? document.date }];
   });
+  // Ein Eintrag je Tag, an dem im Chat geschrieben wurde.
+  const chats = chatDocuments(state)
+    .filter(({ chat }) => isChatOf(contact, chat))
+    .flatMap(({ document, chat }) =>
+      [...chatDays(chat)].flatMap(([datum, messages]) => {
+        if (!messages.some((m) => m.from)) return [];
+        const event: ContactEvent = {
+          art: "chat",
+          id: document.id,
+          datum,
+          titel: document.title,
+          detail: chatPreview(messages),
+        };
+        return [{ event, time: `${datum}T${messages.at(-1)!.time}` }];
+      }),
+    );
   const notes = [...state.notes.values()]
     .filter((n) => !n.archived && n.participantIds.includes(contact.id))
     .map((n) => {
@@ -142,7 +159,7 @@ function contactEvents(state: State, contact: Contact): ContactEvent[] {
       };
       return { event, time: n.date };
     });
-  return [...mails, ...notes]
+  return [...mails, ...chats, ...notes]
     .sort((a, b) => b.event.datum.localeCompare(a.event.datum) || b.time.localeCompare(a.time))
     .map((entry) => entry.event);
 }
@@ -306,6 +323,7 @@ export const queries: Query[] = [
     title: "Kontakt lesen",
     description:
       "Liefert einen Kontakt mit seinen Positionen, Angeboten und Rechnungen sowie dem Verlauf aus " +
+      "WhatsApp-Nachrichten (je Tag), " +
       "E-Mails und Gesprächsnotizen.",
     historic: true,
     input: z.object({ kontakt: contactRef, ...standFields }),

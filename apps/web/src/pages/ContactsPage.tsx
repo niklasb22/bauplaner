@@ -24,6 +24,7 @@ import { IconArrowMerge, IconPlus, IconX } from "@tabler/icons-react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useCommand, useContacts, useData, useStand } from "../api.ts";
+import { chatDayAnchor } from "../components/ChatView.tsx";
 import { ContactLinks } from "../components/ContactLinks.tsx";
 import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { PdfButton } from "../components/PdfFile.tsx";
@@ -305,16 +306,18 @@ function Timeline({ events }: { events: ContactDetail["verlauf"] }) {
   return (
     <>
       <Title order={4}>Verlauf</Title>
-      {events.length === 0 && <Text c="dimmed">Noch keine E-Mails oder Gesprächsnotizen.</Text>}
+      {events.length === 0 && <Text c="dimmed">Noch keine E-Mails, Chats oder Gesprächsnotizen.</Text>}
       {events.map((event) => (
         <Card
-          key={event.id}
+          key={`${event.art}-${event.id}-${event.datum}`}
           withBorder
           padding="xs"
           style={{ flexShrink: 0 }}
           renderRoot={(props) =>
             event.art === "mail" ? (
               <Link {...props} {...documentLink(event.id)} />
+            ) : event.art === "chat" ? (
+              <Link {...props} {...documentLink(event.id)} hash={chatDayAnchor(event.datum)} />
             ) : (
               <Link
                 {...props}
@@ -326,7 +329,8 @@ function Timeline({ events }: { events: ContactDetail["verlauf"] }) {
           }
         >
           <Text size="xs" c="dimmed">
-            {formatDate(event.datum)} · {event.art === "mail" ? "E-Mail" : "Gesprächsnotiz"}
+            {formatDate(event.datum)} ·{" "}
+            {{ mail: "E-Mail", chat: "WhatsApp", notiz: "Gesprächsnotiz" }[event.art]}
           </Text>
           <Text size="sm" fw={500} style={{ overflowWrap: "anywhere" }}>
             {event.titel}

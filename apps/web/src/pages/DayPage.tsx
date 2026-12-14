@@ -17,6 +17,7 @@ import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import dayjs from "dayjs";
 import { type FormEvent, useState } from "react";
 import { useCommand, useData, useStand } from "../api.ts";
+import { DayChats } from "../components/DayChats.tsx";
 import { DayMails } from "../components/DayMails.tsx";
 import { DayPlans } from "../components/DayPlans.tsx";
 import { DayTasks } from "../components/DayTasks.tsx";
@@ -29,9 +30,8 @@ import { SaveBar } from "../components/SaveBar.tsx";
 import { TaskDrawer } from "../components/TaskDrawer.tsx";
 import { WeatherCard } from "../components/WeatherCard.tsx";
 import { InPlace } from "../documentLink.ts";
+import { longDate } from "../format.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
-
-export const longDate = (date: string) => dayjs(date).locale("de").format("dddd, D. MMMM YYYY");
 
 const toDraft = (day: DiaryDay) => ({
   text: day.eintrag?.text ?? "",
@@ -86,6 +86,7 @@ export function DayPage() {
             <Entry key={`${datum}-${stand ?? ""}`} day={day.data} fields={fields.data} />
             <DayPlans plans={day.data.plaene} />
             <DayMails mails={day.data.mails} />
+            <DayChats chats={day.data.chats} datum={datum} />
             <Group justify="space-between">
               <Title order={4}>Gesprächsnotizen</Title>
               {stand === undefined && (

@@ -174,6 +174,12 @@ steht der Verlauf aus E-Mails und Gesprächsnotizen.
 Plan, im Dokument „Neue Fassung hochladen“ wählen und kurz beschreiben, was sich geändert hat. Frühere Fassungen
 bleiben abrufbar, jede erscheint mit ihrem Datum im Tagebuch.
 
+**WhatsApp:** Einen Chat-Export im Markdown-Format (Überschrift „# WhatsApp-Chat-Export: Name“) unter
+„Dokumente“ hochladen. Er erscheint als Verlauf mit Sprechblasen, an jedem Tag mit Nachrichten im Tagebuch
+und beim Kontakt, dessen Name oder Ansprechpartner zum Chatpartner passt (oder dessen Telefonnummer). Ein
+späterer Export desselben Chats wird beim Hochladen dessen neue Fassung und ersetzt ihn ganz; frühere
+Fassungen bleiben abrufbar.
+
 **Angebote** stehen außer bei der Position auch unter „Dokumente“ (Filter „Angebote“). Ein überarbeitetes Angebot
 wird wie ein Plan als neue Fassung mit eigenem Betrag abgelegt; die aktuelle zählt. Bei Plänen und Angeboten
 wird eine neue Fassung nach ihrem Datum einsortiert, ein alter Stand lässt sich also nachreichen. Die Pfeile

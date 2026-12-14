@@ -134,6 +134,7 @@ export interface Task {
 }
 
 export type Mail = EventData<"MailParsed">;
+export type Chat = EventData<"ChatParsed">;
 
 export interface Document {
   id: string;
@@ -167,6 +168,8 @@ export interface State {
   files: Map<string, FileInfo>;
   /** Kopfdaten der E-Mails nach Prüfsumme der Datei. */
   mails: Map<string, Mail>;
+  /** WhatsApp-Exporte nach Prüfsumme der Datei. */
+  chats: Map<string, Chat>;
   positions: Map<string, Position>;
   /** Reihenfolge der Unterpositionen je Elternposition. */
   children: Map<string, string[]>;
@@ -200,6 +203,7 @@ export function initialState(): State {
     project: { name: "Mein Hausbau", startDate: null, location: null },
     files: new Map(),
     mails: new Map(),
+    chats: new Map(),
     positions: new Map(),
     children: new Map(),
     contacts: new Map(),
@@ -283,6 +287,9 @@ export function applyEvent(state: State, event: DomainEvent): void {
       break;
     case "MailParsed":
       state.mails.set(event.data.hash, { ...event.data });
+      break;
+    case "ChatParsed":
+      state.chats.set(event.data.hash, { ...event.data });
       break;
     case "PositionCreated": {
       const { positionId, ...data } = event.data;

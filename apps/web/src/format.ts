@@ -1,3 +1,5 @@
+import dayjs from "dayjs";
+
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
 
 /** Beträge kommen in Euro vom Server. */
@@ -29,3 +31,6 @@ export const formatSize = (bytes: number) =>
   bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / 1024 / 1024).toLocaleString("de-DE", { maximumFractionDigits: 1 })} MB`;
+
+/** „Freitag, 5. Dezember 2026“ */
+export const longDate = (date: string) => dayjs(date).locale("de").format("dddd, D. MMMM YYYY");

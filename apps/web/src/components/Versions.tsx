@@ -30,12 +30,25 @@ export interface VersionItem {
   betrag?: number;
 }
 
-/** Wessen Fassungen: ein Plan oder ein Angebot, jeweils mit ID und gelesener Version. */
-export type VersionOwner = { art: "plan" | "angebot"; id: string; version: number };
+/** Wessen Fassungen: ein Plan, ein Chat oder ein Angebot, jeweils mit ID und gelesener Version. */
+export type VersionOwner = { art: "plan" | "chat" | "angebot"; id: string; version: number };
 
+const documentCommands = {
+  add: "dokument_neue_fassung",
+  move: "dokument_fassung_verschieben",
+  key: "dokument",
+};
 const commands = {
-  plan: { add: "dokument_neue_fassung", move: "dokument_fassung_verschieben", key: "dokument" },
-  angebot: { add: "angebot_neue_fassung", move: "angebot_fassung_verschieben", key: "angebot" },
+  plan: { ...documentCommands, accept: pdfOrImage, files: "application/pdf,image/*" },
+  // Ein neuerer WhatsApp-Export ersetzt den Chat ganz.
+  chat: { ...documentCommands, accept: undefined, files: ".md,.markdown,.txt,text/markdown,text/plain" },
+  angebot: {
+    add: "angebot_neue_fassung",
+    move: "angebot_fassung_verschieben",
+    key: "angebot",
+    accept: onlyPdf,
+    files: "application/pdf",
+  },
 } as const;
 
 /**
@@ -84,11 +97,7 @@ export function Versions({
   const count = versions.length;
 
   return (
-    <DropZone
-      accept={offer ? onlyPdf : pdfOrImage}
-      disabled={readOnly}
-      onFiles={(files) => setFile(files[0]!)}
-    >
+    <DropZone accept={names.accept} disabled={readOnly} onFiles={(files) => setFile(files[0]!)}>
       <Stack gap="xs">
         <Title order={4}>Fassungen</Title>
         {[...versions].reverse().map((version) => (
@@ -143,7 +152,7 @@ export function Versions({
         {move.error && <Alert color="red">{move.error.message}</Alert>}
         {!readOnly && (
           <>
-            <FileButton accept={offer ? "application/pdf" : "application/pdf,image/*"} onChange={setFile}>
+            <FileButton accept={names.files} onChange={setFile}>
               {(props) => (
                 <Button {...props} variant="light" leftSection={<IconUpload size={16} />}>
                   Neue Fassung hochladen…
@@ -173,14 +182,14 @@ export function Versions({
                 )}
                 <TextInput
                   label="Was hat sich geändert?"
-                  required={!offer}
+                  required={owner.art === "plan"}
                   maxLength={500}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                 />
                 <DateInput
                   label={offer ? "Datum dieser Fassung" : "Datum der Änderung"}
-                  placeholder="heute"
+                  placeholder={owner.art === "chat" ? "Tag der letzten Nachricht" : "heute"}
                   valueFormat="DD.MM.YYYY"
                   clearable
                   value={date}

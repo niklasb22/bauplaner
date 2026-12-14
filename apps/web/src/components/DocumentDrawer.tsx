@@ -4,6 +4,7 @@ import {
   Anchor,
   Button,
   Drawer,
+  Group,
   Loader,
   MultiSelect,
   Stack,
@@ -20,6 +21,7 @@ import type { FormEvent } from "react";
 import { flatten, useCommand, useData, usePositions, useStand } from "../api.ts";
 import { formatDate, formatSize } from "../format.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
+import { ChatView } from "./ChatView.tsx";
 import { MailView } from "./MailView.tsx";
 import { fileUrl } from "./Markdown.tsx";
 import { PdfButton } from "./PdfFile.tsx";
@@ -97,6 +99,55 @@ function FileView({ file }: { file: DocumentDetail["datei"] }) {
   );
 }
 
+/** Ein WhatsApp-Chat als Verlauf, darunter Teilnehmer, Zeitraum und die Datei. */
+function ChatFile({ document }: { document: DocumentDetail }) {
+  const chat = document.chat!;
+  return (
+    <Stack gap="xs">
+      <ChatView messages={document.nachrichten} scroll />
+      <Text size="sm" c="dimmed">
+        {[
+          `${chat.nachrichten} Nachrichten`,
+          chat.von && chat.bis && `${formatDate(chat.von)} – ${formatDate(chat.bis)}`,
+          chat.exportiert && `exportiert am ${formatDate(chat.exportiert.slice(0, 10))}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </Text>
+      {chat.kontakte.length > 0 ? (
+        <Group gap="xs">
+          <Text size="sm">Kontakt:</Text>
+          {chat.kontakte.map((c) => (
+            <Anchor
+              key={c.id}
+              size="sm"
+              renderRoot={(props) => <Link {...props} to="/kontakte" search={{ kontakt: c.id }} />}
+            >
+              {c.name}
+            </Anchor>
+          ))}
+        </Group>
+      ) : (
+        <Text size="sm" c="dimmed">
+          Kein Kontakt heißt „{chat.name}“. Mit diesem Namen als Name oder Ansprechpartner eines Kontakts
+          erscheint der Chat dort im Verlauf.
+        </Text>
+      )}
+      <Button
+        component="a"
+        href={fileUrl(document.datei.hash)}
+        download={document.datei.name}
+        size="compact-sm"
+        variant="light"
+        style={{ alignSelf: "flex-start" }}
+        leftSection={<IconDownload size={16} />}
+      >
+        Export herunterladen
+      </Button>
+    </Stack>
+  );
+}
+
 function Form({ document }: { document: DocumentDetail }) {
   const historic = useStand() !== undefined;
   const readOnly = historic || document.archiviert;
@@ -122,7 +173,7 @@ function Form({ document }: { document: DocumentDetail }) {
     <Stack>
       {document.archiviert && <Alert>Dieses Dokument ist archiviert.</Alert>}
       {document.mail && <MailView document={document} />}
-      <FileView file={document.datei} />
+      {document.chat ? <ChatFile document={document} /> : <FileView file={document.datei} />}
       <Stack component="form" onSubmit={submit}>
         <TextInput
           label="Titel"
@@ -150,6 +201,7 @@ function Form({ document }: { document: DocumentDetail }) {
           onChange={(value) => set("positionen", value)}
         />
         <Switch
+          display={document.chat ? "none" : undefined}
           label="Plan mit Fassungen"
           disabled={readOnly || (document.plan && document.fassungen.length > 1)}
           checked={draft.plan}
@@ -175,9 +227,9 @@ function Form({ document }: { document: DocumentDetail }) {
           />
         )}
       </Stack>
-      {document.plan && (
+      {(document.plan || document.chat) && (
         <Versions
-          owner={{ art: "plan", id: document.id, version: document.version }}
+          owner={{ art: document.chat ? "chat" : "plan", id: document.id, version: document.version }}
           versions={document.fassungen}
           readOnly={readOnly}
         />

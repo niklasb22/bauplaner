@@ -26,6 +26,22 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v1.3 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v1.3.jsonl"));
+    const [chat] = [...state.documents.values()];
+    expect(chat).toMatchObject({ title: "WhatsApp: Eva Holzer", date: "2026-12-05" });
+    // Der neuere Export ist die aktuelle Fassung, der ältere bleibt.
+    expect(chat!.versions.map((v) => [v.date, v.note])).toEqual([
+      ["2026-12-05", ""],
+      ["2026-12-12", "Neuer Export"],
+    ]);
+    const current = state.chats.get(chat!.fileHash)!;
+    expect(current.title).toBe("Eva Holzer");
+    expect(current.messages).toHaveLength(9);
+    expect(current.messages.at(-1)).toMatchObject({ date: "2026-12-12", time: "09:15", me: true });
+    expect(state.chats.get(chat!.versions[0]!.fileHash)!.messages).toHaveLength(8);
+  });
+
   it("v1.2 ergibt den erwarteten Zustand", () => {
     const state = replay(read("v1.2.jsonl"));
     const name = (hash: string) => state.files.get(hash)?.name;

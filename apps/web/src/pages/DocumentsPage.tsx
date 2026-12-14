@@ -38,7 +38,13 @@ const searchText = (entry: ListEntry) => {
     ];
   }
   const d = entry.document;
-  return [d.titel, d.beschreibung, d.datei.name, ...d.positionen.map((p) => p.pfad)];
+  return [
+    d.titel,
+    d.beschreibung,
+    d.datei.name,
+    ...(d.chat?.teilnehmer ?? []),
+    ...d.positionen.map((p) => p.pfad),
+  ];
 };
 
 const dateOf = (entry: ListEntry) => (entry.art === "angebot" ? entry.offer.datum : entry.document.datum);
@@ -91,7 +97,11 @@ export function DocumentsPage() {
     ...(kind === "angebote"
       ? []
       : (documents.data ?? [])
-          .filter((d) => kind === "alle" || (kind === "plaene" ? d.plan : d.mail !== null))
+          .filter(
+            (d) =>
+              kind === "alle" ||
+              (kind === "plaene" ? d.plan : kind === "chats" ? d.chat !== null : d.mail !== null),
+          )
           .map((document) => ({ art: "doc" as const, document }))),
   ];
   const visible = entries
@@ -134,6 +144,7 @@ export function DocumentsPage() {
               { value: "plaene", label: "Pläne" },
               { value: "angebote", label: "Angebote" },
               { value: "mails", label: "E-Mails" },
+              { value: "chats", label: "Chats" },
             ]}
           />
           <TextInput
