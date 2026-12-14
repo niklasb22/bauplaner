@@ -1,4 +1,4 @@
-import type { DocumentDetail } from "@bauplaner/core";
+import type { DiaryHit, DocumentDetail } from "@bauplaner/core";
 import {
   Alert,
   Anchor,
@@ -26,6 +26,27 @@ import { PdfButton } from "./PdfFile.tsx";
 import { SaveBar } from "./SaveBar.tsx";
 import { Versions } from "./Versions.tsx";
 import { WikiLinks } from "./WikiLinks.tsx";
+
+/** Stellen im Tagebuch, die auf etwas verweisen. */
+export function DiaryMentions({ hits }: { hits: DiaryHit[] }) {
+  if (hits.length === 0) return null;
+  return (
+    <>
+      <Title order={4}>Erwähnt im Tagebuch</Title>
+      {hits.map((hit) => (
+        <Anchor
+          key={`${hit.datum}-${hit.id ?? "tag"}`}
+          size="sm"
+          renderRoot={(props) => (
+            <Link {...props} to="/tagebuch/$datum" params={{ datum: hit.datum }} search={{ notiz: hit.id }} />
+          )}
+        >
+          {formatDate(hit.datum)} · {hit.titel}
+        </Anchor>
+      ))}
+    </>
+  );
+}
 
 export function DocumentDrawer({ id, onClose }: { id: string | null; onClose(): void }) {
   return (
@@ -154,20 +175,15 @@ function Form({ document }: { document: DocumentDetail }) {
           />
         )}
       </Stack>
-      {document.plan && <Versions document={document} readOnly={readOnly} />}
+      {document.plan && (
+        <Versions
+          owner={{ art: "plan", id: document.id, version: document.version }}
+          versions={document.fassungen}
+          readOnly={readOnly}
+        />
+      )}
       <WikiLinks pages={document.wissen} />
-      {document.erwaehnungen.length > 0 && <Title order={4}>Erwähnt im Tagebuch</Title>}
-      {document.erwaehnungen.map((hit) => (
-        <Anchor
-          key={`${hit.datum}-${hit.id ?? "tag"}`}
-          size="sm"
-          renderRoot={(props) => (
-            <Link {...props} to="/tagebuch/$datum" params={{ datum: hit.datum }} search={{ notiz: hit.id }} />
-          )}
-        >
-          {formatDate(hit.datum)} · {hit.titel}
-        </Anchor>
-      ))}
+      <DiaryMentions hits={document.erwaehnungen} />
       {!historic && (
         <Button
           variant="subtle"

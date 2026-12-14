@@ -1,13 +1,15 @@
 import { z } from "zod";
+import { resolveOffer } from "./commands/costs.ts";
 import { contactRef, positionRef } from "./commands/shared.ts";
 import { activeInvoices, type Costs, costTree, type InvoiceSums, isOverdue, sumOf } from "./costs.ts";
-import { berlinDate } from "./diary.ts";
+import { berlinDate, type DiaryHit, mentionsOf } from "./diary.ts";
 import { type InvoiceStatus, invoiceStatus, upcastEvent } from "./events.ts";
 import { toEuro } from "./money.ts";
 import { defineQuery, type Query, type QueryContext } from "./registry.ts";
 import { standFields } from "./stand.ts";
 import { applyEvent, type Invoice, initialState, type Offer, type State } from "./state.ts";
 import { activeChildren, positionPath, resolveContact, resolvePosition } from "./tree.ts";
+import { pagesMentioning, type WikiLink } from "./wiki.ts";
 
 // Alle Beträge in den Antworten sind Euro brutto.
 
@@ -37,8 +39,23 @@ export interface OfferInfo {
   betrag: number;
   notiz: string;
   datei: { hash: string; name: string };
+  /** In der gewählten Reihenfolge, die letzte ist die aktuelle. */
+  fassungen: OfferVersionInfo[];
   archiviert: boolean;
   version: number;
+}
+
+export interface OfferDetail extends OfferInfo {
+  erwaehnungen: DiaryHit[];
+  wissen: WikiLink[];
+}
+
+export interface OfferVersionInfo {
+  nummer: number;
+  datum: string;
+  betrag: number;
+  aenderung: string;
+  datei: { hash: string; name: string };
 }
 
 export interface CostSummary {
@@ -125,6 +142,13 @@ export const offerInfo = (state: State, offer: Offer): OfferInfo => ({
   betrag: toEuro(offer.amountCents),
   notiz: offer.note,
   datei: fileOf(state, offer.fileHash),
+  fassungen: offer.versions.map((v, index) => ({
+    nummer: index + 1,
+    datum: v.date,
+    betrag: toEuro(v.amountCents),
+    aenderung: v.note,
+    datei: fileOf(state, v.fileHash),
+  })),
   archiviert: offer.archived,
   version: state.streamVersions.get(`offer-${offer.id}`) ?? 0,
 });
@@ -316,5 +340,20 @@ export const costQueries: Query[] = [
         .filter((o) => input.mitArchivierten || !o.archived)
         .map((o) => offerInfo(state, o))
         .sort((a, b) => b.datum.localeCompare(a.datum)),
+  }),
+  defineQuery({
+    name: "angebot_lesen",
+    title: "Angebot lesen",
+    description: "Liefert ein Angebot mit allen Fassungen und den Stellen, die darauf verweisen.",
+    historic: true,
+    input: z.object({ angebot: z.string().describe("ID"), ...standFields }),
+    run({ state }, input): OfferDetail {
+      const offer = resolveOffer(state, input.angebot);
+      return {
+        ...offerInfo(state, offer),
+        erwaehnungen: mentionsOf(state, "angebot", offer.id),
+        wissen: pagesMentioning(state, "angebot", offer.id),
+      };
+    },
   }),
 ];

@@ -155,7 +155,7 @@ export function MarkdownEditor({ label, value, onChange, date }: Props) {
       for (const file of files) {
         // Ist der Inhalt schon abgelegt, lässt sich stattdessen auf das vorhandene Dokument verweisen.
         const document = await addDocument(file, duplicate.ask, { datum: date });
-        if (document) insert(referenceLink("doc", document.id, document.titel));
+        if (document) insert(referenceLink(document.art, document.id, document.titel));
       }
     } catch (cause) {
       setError((cause as Error).message);

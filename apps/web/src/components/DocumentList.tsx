@@ -1,7 +1,10 @@
-import type { DocumentInfo } from "@bauplaner/core";
+import type { DocumentInfo, OfferInfo } from "@bauplaner/core";
 import { Card, Group, Stack, Text, UnstyledButton } from "@mantine/core";
-import { IconFile, IconFileTypePdf, IconMail, IconPhoto } from "@tabler/icons-react";
-import { formatDate } from "../format.ts";
+import { IconFile, IconFileEuro, IconFileTypePdf, IconMail, IconPhoto } from "@tabler/icons-react";
+import { formatDate, formatMoney } from "../format.ts";
+
+/** Ein Eintrag der Dokumentliste: ein Dokument oder ein Angebot. */
+export type ListEntry = { art: "doc"; document: DocumentInfo } | { art: "angebot"; offer: OfferInfo };
 
 const icon = (file: DocumentInfo["datei"]) => {
   if (file.mimeType === "application/pdf") return IconFileTypePdf;
@@ -10,36 +13,60 @@ const icon = (file: DocumentInfo["datei"]) => {
   return IconFile;
 };
 
+function view(entry: ListEntry) {
+  if (entry.art === "angebot") {
+    const o = entry.offer;
+    return {
+      key: `angebot-${o.id}`,
+      Icon: IconFileEuro,
+      title: `Angebot ${o.kontakt.name}`,
+      archived: o.archiviert,
+      details: [
+        o.fassungen.length > 1 ? `Fassung ${o.fassungen.length}` : "",
+        formatDate(o.datum),
+        formatMoney(o.betrag),
+        o.pfad,
+      ],
+    };
+  }
+  const d = entry.document;
+  return {
+    key: d.id,
+    Icon: icon(d.datei),
+    title: d.titel,
+    archived: d.archiviert,
+    details: [
+      d.plan ? `Plan, Fassung ${d.fassungen.length}` : "",
+      formatDate(d.fassungen.at(-1)?.datum ?? d.datum),
+      d.mail?.von,
+      ...d.positionen.map((p) => p.pfad),
+    ],
+  };
+}
+
 export function DocumentList({
-  documents,
+  entries,
   onSelect,
 }: {
-  documents: DocumentInfo[];
-  onSelect(id: string): void;
+  entries: ListEntry[];
+  onSelect(entry: ListEntry): void;
 }) {
   return (
     <Stack gap="xs">
-      {documents.map((d) => {
-        const Icon = icon(d.datei);
+      {entries.map((entry) => {
+        const { key, Icon, title, archived, details } = view(entry);
         return (
-          <Card key={d.id} withBorder padding="sm">
-            <UnstyledButton onClick={() => onSelect(d.id)}>
+          <Card key={key} withBorder padding="sm">
+            <UnstyledButton onClick={() => onSelect(entry)}>
               <Group wrap="nowrap" align="flex-start">
                 <Icon size={24} aria-hidden style={{ flexShrink: 0 }} />
                 <div style={{ minWidth: 0 }}>
                   <Text fw={500} style={{ overflowWrap: "anywhere" }}>
-                    {d.titel}
-                    {d.archiviert && " (archiviert)"}
+                    {title}
+                    {archived && " (archiviert)"}
                   </Text>
                   <Text size="sm" c="dimmed">
-                    {[
-                      d.plan ? `Plan, Fassung ${d.fassungen.length}` : "",
-                      formatDate(d.fassungen.at(-1)?.datum ?? d.datum),
-                      d.mail?.von,
-                      ...d.positionen.map((p) => p.pfad),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    {details.filter(Boolean).join(" · ")}
                   </Text>
                 </div>
               </Group>

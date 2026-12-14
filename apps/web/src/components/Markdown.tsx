@@ -22,7 +22,7 @@ function Reference({ art, id, children }: { art: ReferenceKind; id: string; chil
     pos: { to: "/positionen", search: { position: id } },
     doc: documentLink(id),
     rechnung: { to: "/kosten", search: { rechnung: id } },
-    angebot: { to: "/positionen", search: { position: target?.positionId } },
+    angebot: { to: "/dokumente", search: { angebot: id } },
     wiki: { to: "/wissen", search: { seite: id } },
     aufgabe: { to: "/aufgaben", search: { aufgabe: id } },
   } as const;

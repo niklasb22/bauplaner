@@ -23,7 +23,7 @@ describe("Doppelte Dateien", () => {
 
     // Gleicher Inhalt, anderer Name: dieselbe Datei.
     expect((await upload("eins", "scan-0815.pdf")).dokumente).toEqual([
-      { id: plan, titel: "Küche", datum: "2027-05-10", plan: true, fruehereFassung: null },
+      { art: "doc", id: plan, titel: "Küche", datum: "2027-05-10", plan: true, fruehereFassung: null },
     ]);
     // Gleicher Name, anderer Inhalt: keine.
     const second = await upload("zwei", "plan.pdf");

@@ -4,7 +4,14 @@ import { DomainError } from "../errors.ts";
 import { type Command, defineCommand } from "../registry.ts";
 import type { State } from "../state.ts";
 import { resolvePosition } from "../tree.ts";
-import { expectedVersion, positionRef } from "./shared.ts";
+import {
+  assertNewVersion,
+  expectedVersion,
+  positionRef,
+  versionIndex,
+  versionMove,
+  versionNumber,
+} from "./shared.ts";
 
 const stream = (documentId: string) => `document-${documentId}`;
 const title = z.string().trim().min(1).max(200);
@@ -127,8 +134,9 @@ export const documentCommands: Command[] = [
     name: "dokument_neue_fassung",
     title: "Neue Fassung ablegen",
     description:
-      "Ersetzt die Datei eines Plans durch eine neue Fassung. Frühere bleiben abrufbar. Die Änderung " +
-      "erscheint am angegebenen Tag im Tagebuch.",
+      "Legt eine neue Fassung eines Plans ab. Frühere bleiben abrufbar. Die Fassung wird nach Datum " +
+      "einsortiert: Mit heutigem Datum wird sie die aktuelle, ein nachgereichter alter Stand landet an " +
+      "seinem Platz. Die Änderung erscheint am angegebenen Tag im Tagebuch.",
     input: z.object({
       dokument: documentRef,
       datei: z.string().describe("Hash aus datei_hochladen"),
@@ -141,9 +149,8 @@ export const documentCommands: Command[] = [
       if (!document.plan) throw new DomainError("ungueltig", "Fassungen gibt es nur bei Plänen.");
       const file = assertFile(state, input.datei);
       assertPlanFile(file);
-      if (file.hash === document.fileHash) {
-        throw new DomainError("ungueltig", "Diese Datei ist schon die aktuelle Fassung.");
-      }
+      assertNewVersion(document.versions, file.hash);
+      const date = input.datum ?? berlinDate();
       return [
         {
           streamId: stream(document.id),
@@ -151,9 +158,36 @@ export const documentCommands: Command[] = [
           data: {
             documentId: document.id,
             fileHash: file.hash,
-            date: input.datum ?? berlinDate(),
+            date,
             note: input.aenderung,
+            index: versionIndex(document.versions, date),
           },
+          expectedVersion: input.erwarteteVersion,
+        },
+      ];
+    },
+  }),
+  defineCommand({
+    name: "dokument_fassung_verschieben",
+    title: "Fassung verschieben",
+    description:
+      "Ändert die Reihenfolge der Fassungen eines Plans. Die letzte ist die aktuelle. Beispiel: fassung 3, " +
+      "nach 1 macht die dritte Fassung zur ältesten.",
+    input: z.object({
+      dokument: documentRef,
+      fassung: versionNumber.describe("Nummer der Fassung, 1 ist die älteste"),
+      nach: versionNumber.describe("Neue Nummer"),
+      erwarteteVersion: expectedVersion,
+    }),
+    handle(state, input) {
+      const document = resolveDocument(state, input.dokument);
+      const move = versionMove(document.versions.length, input.fassung, input.nach);
+      if (!move) return [];
+      return [
+        {
+          streamId: stream(document.id),
+          type: "DocumentVersionMoved",
+          data: { documentId: document.id, ...move },
           expectedVersion: input.erwarteteVersion,
         },
       ];

@@ -26,6 +26,27 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v1.2 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v1.2.jsonl"));
+    const name = (hash: string) => state.files.get(hash)?.name;
+    const [plan] = [...state.documents.values()];
+    // Ein alter Stand wurde nachgereicht und die Reihenfolge danach von Hand geändert.
+    expect(plan!.versions.map((v) => [name(v.fileHash), v.date])).toEqual([
+      ["entwurf.pdf", "2027-04-02"],
+      ["kueche-2.pdf", "2027-06-01"],
+      ["kueche.pdf", "2027-05-10"],
+    ]);
+    expect(name(plan!.fileHash)).toBe("kueche.pdf");
+    const [offer] = [...state.offers.values()];
+    expect(offer!.versions.map((v) => [name(v.fileHash), v.amountCents, v.note])).toEqual([
+      ["angebot-alt.pdf", 2_500_000, ""],
+      ["angebot-2.pdf", 1_850_000, "Rabatt"],
+      ["angebot.pdf", 1_900_000, ""],
+    ]);
+    expect(offer).toMatchObject({ date: "2027-03-01", amountCents: 1_900_000 });
+    expect(name(offer!.fileHash)).toBe("angebot.pdf");
+  });
+
   it("v1.1 ergibt den erwarteten Zustand", () => {
     const state = replay(read("v1.1.jsonl"));
     const contacts = [...state.contacts.values()];

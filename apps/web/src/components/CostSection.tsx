@@ -19,7 +19,7 @@ import { DateInput } from "@mantine/dates";
 import { IconPlus } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, lazy, Suspense, useState } from "react";
-import { useCommand, useData } from "../api.ts";
+import { flatten, useCommand, useData, usePositions } from "../api.ts";
 import { formatDate, formatMoney, moneyInput } from "../format.ts";
 import { ContactSelect } from "./ContactSelect.tsx";
 import { type FileRef, PdfButton, PdfField } from "./PdfFile.tsx";
@@ -111,9 +111,13 @@ export function CostSection({ position, readOnly }: { position: PositionDetail; 
       )}
       {data.angebote.map((offer) => (
         <Group key={offer.id} justify="space-between" wrap="nowrap">
-          <Text size="sm">
+          <Anchor
+            size="sm"
+            renderRoot={(props) => <Link {...props} to="/dokumente" search={{ angebot: offer.id }} />}
+          >
             {offer.kontakt.name}, {formatDate(offer.datum)}: <b>{formatMoney(offer.betrag)}</b>
-          </Text>
+            {offer.fassungen.length > 1 && ` (Fassung ${offer.fassungen.length})`}
+          </Anchor>
           <Group gap={4} wrap="nowrap">
             <PdfButton file={offer.datei} />
             {archive && <ArchiveOffer id={offer.id} version={offer.version} />}
@@ -231,13 +235,24 @@ function EstimateForm({ position, costs }: { position: PositionDetail; costs: Po
   );
 }
 
-function OfferForm({ positionId, onDone }: { positionId: string; onDone(): void }) {
+/** Neues Angebot. Ohne `positionId` wird die Position im Formular gewählt. */
+export function OfferForm({
+  positionId,
+  file: initialFile = null,
+  onDone,
+}: {
+  positionId?: string;
+  file?: FileRef | null;
+  onDone(id: string | undefined): void;
+}) {
+  const [position, setPosition] = useState<string | null>(positionId ?? null);
   const [contact, setContact] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [amount, setAmount] = useState<number | string>("");
-  const [file, setFile] = useState<FileRef | null>(null);
+  const [file, setFile] = useState<FileRef | null>(initialFile);
   const [note, setNote] = useState("");
-  const save = useCommand(onDone);
+  const positions = usePositions();
+  const save = useCommand((result) => onDone(result.id));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -246,7 +261,7 @@ function OfferForm({ positionId, onDone }: { positionId: string; onDone(): void 
     save.mutate({
       name: "angebot_erfassen",
       input: {
-        position: positionId,
+        position,
         kontakt: contact,
         datum: date,
         betrag: Number(amount),
@@ -258,6 +273,15 @@ function OfferForm({ positionId, onDone }: { positionId: string; onDone(): void 
 
   return (
     <Stack component="form" onSubmit={submit}>
+      {!positionId && (
+        <Select
+          label="Position"
+          searchable
+          data={flatten(positions.data ?? []).map((p) => ({ value: p.id, label: p.pfad }))}
+          value={position}
+          onChange={setPosition}
+        />
+      )}
       <ContactSelect label="Anbieter" value={contact} onChange={setContact} />
       <DateInput
         label="Datum"
@@ -273,7 +297,7 @@ function OfferForm({ positionId, onDone }: { positionId: string; onDone(): void 
       <Button
         type="submit"
         loading={save.isPending}
-        disabled={!contact || !date || amount === "" || !file}
+        disabled={!position || !contact || !date || amount === "" || !file}
         style={{ alignSelf: "flex-end" }}
       >
         Angebot speichern

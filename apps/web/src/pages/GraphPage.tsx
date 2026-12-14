@@ -28,7 +28,7 @@ function target(node: GraphNode): LinkProps {
     case "position":
       return { to: "/positionen", search: { position: node.ziel } };
     case "angebot":
-      return { to: "/positionen", search: { position: node.ueber } };
+      return { to: "/dokumente", search: { angebot: node.ziel } };
     case "kontakt":
       return { to: "/kontakte", search: { kontakt: node.ziel } };
     case "rechnung":

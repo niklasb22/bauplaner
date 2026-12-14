@@ -3,9 +3,9 @@ import { Button, Card, Group, Modal, Stack, Text } from "@mantine/core";
 import { useRef, useState } from "react";
 import { formatDate } from "../format.ts";
 
-/** Was mit einer Datei geschieht, deren Inhalt schon als Dokument abgelegt ist. */
+/** Was mit einer Datei geschieht, deren Inhalt schon als Dokument oder Angebot abgelegt ist. */
 export type DuplicateChoice =
-  | { art: "vorhanden"; id: string; titel: string }
+  | { art: "vorhanden"; ziel: FileDocument }
   | { art: "neu" }
   | { art: "abbrechen" };
 
@@ -57,7 +57,7 @@ export function useDuplicateDialog(useLabel: string) {
             {q.existing.length === 1 ? ":" : ` (${q.existing.length}-mal):`}
           </Text>
           {q.existing.map((d) => (
-            <Card key={d.id} withBorder padding="xs">
+            <Card key={`${d.art}-${d.id}`} withBorder padding="xs">
               <Group justify="space-between" wrap="nowrap">
                 <div style={{ minWidth: 0 }}>
                   <Text size="sm" fw={500} style={{ overflowWrap: "anywhere" }}>
@@ -65,7 +65,7 @@ export function useDuplicateDialog(useLabel: string) {
                   </Text>
                   <Text size="xs" c="dimmed">
                     {[
-                      d.plan ? "Plan" : "Dokument",
+                      d.art === "angebot" ? "Angebot" : d.plan ? "Plan" : "Dokument",
                       `vom ${formatDate(d.datum)}`,
                       d.fruehereFassung && `als Fassung ${d.fruehereFassung}`,
                     ]
@@ -76,7 +76,7 @@ export function useDuplicateDialog(useLabel: string) {
                 <Button
                   size="compact-sm"
                   aria-label={`${useLabel}: ${d.titel}`}
-                  onClick={() => answer({ art: "vorhanden", id: d.id, titel: d.titel })}
+                  onClick={() => answer({ art: "vorhanden", ziel: d })}
                 >
                   {useLabel}
                 </Button>

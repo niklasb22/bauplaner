@@ -6,7 +6,15 @@ import { euro, formatCents, splitByPercent, toCents } from "../money.ts";
 import { type Command, defineCommand, type NewEvent } from "../registry.ts";
 import type { Invoice, State } from "../state.ts";
 import { activeChildren, resolveContact, resolvePosition } from "../tree.ts";
-import { contactRef, expectedVersion, positionRef } from "./shared.ts";
+import {
+  assertNewVersion,
+  contactRef,
+  expectedVersion,
+  positionRef,
+  versionIndex,
+  versionMove,
+  versionNumber,
+} from "./shared.ts";
 
 const invalid = (message: string) => new DomainError("ungueltig", message);
 const date = z.iso.date().describe("Datum im Format JJJJ-MM-TT");
@@ -113,7 +121,7 @@ const offerFields = {
   notiz: note.optional(),
 };
 
-function resolveOffer(state: State, id: string) {
+export function resolveOffer(state: State, id: string) {
   const offer = state.offers.get(id);
   if (!offer) throw new DomainError("nicht_gefunden", "Angebot nicht gefunden");
   return offer;
@@ -225,7 +233,9 @@ export const costCommands: Command[] = [
   defineCommand({
     name: "angebot_aendern",
     title: "Angebot ändern",
-    description: "Ändert Angaben eines Angebots.",
+    description:
+      "Ändert Angaben eines Angebots. Datum, Betrag und Datei betreffen die aktuelle Fassung; für ein " +
+      "überarbeitetes Angebot angebot_neue_fassung verwenden.",
     input: z.object({
       angebot: z.string().describe("ID"),
       position: positionRef.optional(),
@@ -253,6 +263,69 @@ export const costCommands: Command[] = [
           streamId: `offer-${offer.id}`,
           type: "OfferChanged",
           data: { offerId: offer.id, ...changes },
+          expectedVersion: input.erwarteteVersion,
+        },
+      ];
+    },
+  }),
+  defineCommand({
+    name: "angebot_neue_fassung",
+    title: "Neue Angebotsfassung ablegen",
+    description:
+      "Legt eine überarbeitete Fassung eines Angebots ab, frühere bleiben abrufbar. Sie wird nach Datum " +
+      "einsortiert: Die jüngste ist die aktuelle und zählt mit ihrem Betrag, ein nachgereichter alter " +
+      "Stand landet an seinem Platz.",
+    input: z.object({
+      angebot: z.string().describe("ID"),
+      datei: fileHash,
+      betrag: euro,
+      datum: date.optional().describe("Datum dieser Fassung, ohne Angabe heute"),
+      aenderung: z.string().trim().max(500).optional().describe("Was sich geändert hat"),
+      erwarteteVersion: expectedVersion,
+    }),
+    handle(state, input) {
+      const offer = resolveOffer(state, input.angebot);
+      assertPdf(state, input.datei);
+      assertNewVersion(offer.versions, input.datei);
+      const date = input.datum ?? berlinDate();
+      return [
+        {
+          streamId: `offer-${offer.id}`,
+          type: "OfferVersionAdded",
+          data: {
+            offerId: offer.id,
+            fileHash: input.datei,
+            date,
+            amountCents: toCents(input.betrag),
+            note: input.aenderung ?? "",
+            index: versionIndex(offer.versions, date),
+          },
+          expectedVersion: input.erwarteteVersion,
+        },
+      ];
+    },
+  }),
+  defineCommand({
+    name: "angebot_fassung_verschieben",
+    title: "Angebotsfassung verschieben",
+    description:
+      "Ändert die Reihenfolge der Fassungen eines Angebots. Die letzte ist die aktuelle und zählt mit " +
+      "ihrem Betrag.",
+    input: z.object({
+      angebot: z.string().describe("ID"),
+      fassung: versionNumber.describe("Nummer der Fassung, 1 ist die älteste"),
+      nach: versionNumber.describe("Neue Nummer"),
+      erwarteteVersion: expectedVersion,
+    }),
+    handle(state, input) {
+      const offer = resolveOffer(state, input.angebot);
+      const move = versionMove(offer.versions.length, input.fassung, input.nach);
+      if (!move) return [];
+      return [
+        {
+          streamId: `offer-${offer.id}`,
+          type: "OfferVersionMoved",
+          data: { offerId: offer.id, ...move },
           expectedVersion: input.erwarteteVersion,
         },
       ];

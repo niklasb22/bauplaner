@@ -7,7 +7,7 @@ import { formatCents } from "./money.ts";
 import type { ReferenceKind } from "./references.ts";
 import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
-import type { Document, Mail, State } from "./state.ts";
+import type { Document, Mail, Offer, State } from "./state.ts";
 import { isHidden, positionPath, resolvePosition } from "./tree.ts";
 import { pagesMentioning, type WikiLink, wikiHidden, wikiPath } from "./wiki.ts";
 
@@ -77,8 +77,9 @@ const mailInfo = (state: State, mail: Mail): MailInfo => ({
 });
 
 /** Alle abgelegten E-Mails, zu Verläufen geordnet, jüngster Verlauf zuerst. */
-/** Ein Dokument, das eine bestimmte Datei schon enthält. */
+/** Ein Dokument oder Angebot, das eine bestimmte Datei schon enthält. */
 export interface FileDocument {
+  art: "doc" | "angebot";
   id: string;
   titel: string;
   datum: string;
@@ -87,17 +88,36 @@ export interface FileDocument {
   fruehereFassung: number | null;
 }
 
-/** Nicht archivierte Dokumente mit genau diesem Inhalt, als aktuelle oder frühere Fassung. Der Name zählt nicht. */
+/**
+ * Nicht archivierte Dokumente und Angebote mit genau diesem Inhalt, als aktuelle oder frühere Fassung.
+ * Der Name zählt nicht.
+ */
 export function documentsWithFile(state: State, hash: string): FileDocument[] {
-  return [...state.documents.values()]
-    .filter((d) => !d.archived)
-    .flatMap((d) => {
-      const index = d.versions.findLastIndex((v) => v.fileHash === hash);
-      if (d.fileHash !== hash && index < 0) return [];
-      const earlier = d.fileHash === hash ? null : index + 1;
-      return [{ id: d.id, titel: d.title, datum: d.date, plan: d.plan, fruehereFassung: earlier }];
-    })
-    .sort((a, b) => b.datum.localeCompare(a.datum));
+  const found = (
+    item: { fileHash: string; versions: { fileHash: string }[] },
+    entry: Omit<FileDocument, "fruehereFassung">,
+  ): FileDocument[] => {
+    const index = item.versions.findLastIndex((v) => v.fileHash === hash);
+    if (item.fileHash !== hash && index < 0) return [];
+    return [{ ...entry, fruehereFassung: item.fileHash === hash ? null : index + 1 }];
+  };
+  return [
+    ...[...state.documents.values()]
+      .filter((d) => !d.archived)
+      .flatMap((d) => found(d, { art: "doc", id: d.id, titel: d.title, datum: d.date, plan: d.plan })),
+    ...[...state.offers.values()]
+      .filter((o) => !o.archived)
+      .flatMap((o) =>
+        found(o, { art: "angebot", id: o.id, titel: offerTitle(state, o), datum: o.date, plan: false }),
+      ),
+  ].sort((a, b) => b.datum.localeCompare(a.datum));
+}
+
+/** „Angebot Müller Bau für Rohbau“ */
+export function offerTitle(state: State, offer: Offer): string {
+  const contact = state.contacts.get(offer.contactId)?.name ?? "?";
+  const position = state.positions.get(offer.positionId);
+  return `Angebot ${contact}${position ? ` für ${position.name}` : ""}`;
 }
 
 export function threads(state: State): MailThread[] {
@@ -217,11 +237,10 @@ export function referenceTargets(state: State): ReferenceTarget[] {
       archiviert: t.archived,
     })),
     ...[...state.offers.values()].map((o) => {
-      const position = state.positions.get(o.positionId);
       return {
         art: "angebot" as const,
         id: o.id,
-        name: `Angebot ${contact(o.contactId)}${position ? ` für ${position.name}` : ""}`,
+        name: offerTitle(state, o),
         detail: `${formatCents(o.amountCents)}, ${day(o.date)}`,
         positionId: o.positionId,
         archiviert: o.archived,

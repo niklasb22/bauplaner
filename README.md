@@ -174,6 +174,11 @@ steht der Verlauf aus E-Mails und Gesprächsnotizen.
 Plan, im Dokument „Neue Fassung hochladen“ wählen und kurz beschreiben, was sich geändert hat. Frühere Fassungen
 bleiben abrufbar, jede erscheint mit ihrem Datum im Tagebuch.
 
+**Angebote** stehen außer bei der Position auch unter „Dokumente“ (Filter „Angebote“). Ein überarbeitetes Angebot
+wird wie ein Plan als neue Fassung mit eigenem Betrag abgelegt; die aktuelle zählt. Bei Plänen und Angeboten
+wird eine neue Fassung nach ihrem Datum einsortiert, ein alter Stand lässt sich also nachreichen. Die Pfeile
+an den Fassungen ändern die Reihenfolge; die oberste ist die aktuelle.
+
 **Graph:** zeigt, wie Positionen, Kontakte, Rechnungen, Angebote, Tagebuch, Dokumente und Wissen
 zusammenhängen. Arten lassen sich ausblenden; ein Klick auf einen Punkt listet seine Verbindungen.
 

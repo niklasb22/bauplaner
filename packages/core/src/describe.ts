@@ -30,6 +30,8 @@ export const eventAreas: Record<EventType, Area> = {
   OfferChanged: "kosten",
   OfferArchived: "kosten",
   OfferRestored: "kosten",
+  OfferVersionAdded: "kosten",
+  OfferVersionMoved: "kosten",
   InvoiceCreated: "kosten",
   InvoiceChanged: "kosten",
   InvoiceArchived: "kosten",
@@ -37,6 +39,7 @@ export const eventAreas: Record<EventType, Area> = {
   DocumentCreated: "dateien",
   DocumentChanged: "dateien",
   DocumentVersionAdded: "dateien",
+  DocumentVersionMoved: "dateien",
   DocumentArchived: "dateien",
   DocumentRestored: "dateien",
   WikiPageCreated: "wissen",
@@ -207,6 +210,14 @@ export function describeEvent(before: State, event: DomainEvent): string {
       };
       return `Angebot von ${contactName(before, offer?.contactId ?? null)} ${action[event.type]}`;
     }
+    case "OfferVersionAdded": {
+      const offer = before.offers.get(event.data.offerId);
+      return `Neue Fassung vom Angebot von ${contactName(before, offer?.contactId ?? null)} über ${formatCents(event.data.amountCents)}: ${event.data.note}`;
+    }
+    case "OfferVersionMoved": {
+      const offer = before.offers.get(event.data.offerId);
+      return `Fassung ${event.data.from + 1} vom Angebot von ${contactName(before, offer?.contactId ?? null)} an Stelle ${event.data.to + 1} verschoben`;
+    }
     case "InvoiceCreated": {
       const { contactId, amountCents, status } = event.data;
       return `Rechnung von ${contactName(before, contactId)} über ${formatCents(amountCents)} erfasst (${status})`;
@@ -247,6 +258,8 @@ export function describeEvent(before: State, event: DomainEvent): string {
     }
     case "DocumentVersionAdded":
       return `Neue Fassung von ${documentTitle(before, event.data.documentId)}: ${event.data.note}`;
+    case "DocumentVersionMoved":
+      return `Fassung ${event.data.from + 1} von ${documentTitle(before, event.data.documentId)} an Stelle ${event.data.to + 1} verschoben`;
     case "DocumentArchived":
       return `Dokument ${documentTitle(before, event.data.documentId)} archiviert`;
     case "DocumentRestored":

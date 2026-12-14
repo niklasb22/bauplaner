@@ -65,6 +65,8 @@ const date = z.iso.date();
 const days = z.number().int().nonnegative().nullable();
 const cents = z.number().int().nonnegative();
 const hash = z.string().regex(/^[0-9a-f]{64}$/);
+/** Stelle in einer Liste, 0 ist die erste. */
+const position = z.number().int().nonnegative();
 const offerFields = {
   positionId: id,
   contactId: id,
@@ -222,13 +224,31 @@ export const eventDefinitions = {
   OfferChanged: define(1, z.object({ offerId: id, ...z.object(offerFields).partial().shape })),
   OfferArchived: define(1, z.object({ offerId: id })),
   OfferRestored: define(1, z.object({ offerId: id })),
+  /** Fassungen: Ohne index kommt die neue ans Ende und wird die aktuelle. */
+  OfferVersionAdded: define(
+    1,
+    z.object({
+      offerId: id,
+      fileHash: hash,
+      date,
+      amountCents: cents,
+      note: z.string(),
+      index: position.optional(),
+    }),
+  ),
+  OfferVersionMoved: define(1, z.object({ offerId: id, from: position, to: position })),
   InvoiceCreated: define(1, z.object({ invoiceId: id, ...invoiceFields })),
   InvoiceChanged: define(1, z.object({ invoiceId: id, ...z.object(invoiceFields).partial().shape })),
   InvoiceArchived: define(1, z.object({ invoiceId: id })),
   InvoiceRestored: define(1, z.object({ invoiceId: id })),
   DocumentCreated: define(1, z.object({ documentId: id, ...documentFields, fileHash: hash })),
   DocumentChanged: define(1, z.object({ documentId: id, ...z.object(documentFields).partial().shape })),
-  DocumentVersionAdded: define(1, z.object({ documentId: id, fileHash: hash, date, note: z.string() })),
+  DocumentVersionAdded: define(
+    1,
+    z.object({ documentId: id, fileHash: hash, date, note: z.string(), index: position.optional() }),
+  ),
+  /** Die letzte Fassung ist die aktuelle. */
+  DocumentVersionMoved: define(1, z.object({ documentId: id, from: position, to: position })),
   DocumentArchived: define(1, z.object({ documentId: id })),
   DocumentRestored: define(1, z.object({ documentId: id })),
   WikiPageCreated: define(

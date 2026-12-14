@@ -1,6 +1,6 @@
 # Bauplaner – Anforderungsspezifikation
 
-Version 1.4 · Stand 13.12.2026 · Kapitel 1–8 umgesetzt in Bauplaner 1.0.0
+Version 1.4 · Stand 14.12.2026 · Kapitel 1–8 umgesetzt in Bauplaner 1.0.0
 
 ---
 
@@ -397,3 +397,10 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 
 - **DO-05** Wird eine Datei als Dokument hochgeladen, deren Inhalt schon als Dokument abgelegt ist, wird der Nutzer gewarnt. Er kann das vorhandene Dokument verwenden (im Text: einen Link darauf einfügen; in den Listen Dokumente und Pläne: es öffnen), die Datei trotzdem neu ablegen oder nichts tun.
 - Festlegung: Verglichen wird nur der Inhalt über die Prüfsumme, nicht der Dateiname. Frühere Fassungen von Plänen zählen mit, archivierte Dokumente nicht. Eine E-Mail wird weiterhin nur einmal abgelegt; dann entfällt „trotzdem neu ablegen“. Über MCP nennt das Hochladen die vorhandenen Dokumente.
+
+### 9.4 Angebote bei den Dokumenten, Fassungen in wählbarer Reihenfolge
+
+- **DO-06** Angebote erscheinen auch unter „Dokumente“, mit eigenem Filter „Angebote“. Ein Klick öffnet das Angebot mit Anbieter, Position, Betrag, Notiz und seinen Fassungen; dort lässt es sich ändern und archivieren. Im Filter „Angebote“ wird ein neues Angebot erfasst, auch durch Ziehen eines PDFs auf die Seite.
+- **KO-09** Angebote haben wie Pläne Fassungen: Ein überarbeitetes Angebot wird als neue Fassung mit eigenem PDF, Betrag, Datum und optional einer Beschreibung der Änderung abgelegt. Die aktuelle Fassung bestimmt Betrag und Datum des Angebots; frühere bleiben abrufbar.
+- **DO-07** Bei Plänen und Angeboten lässt sich die Reihenfolge der Fassungen ändern; die letzte ist die aktuelle. Eine neue Fassung wird nach ihrem Datum einsortiert, so dass sich auch ein alter Stand nachträglich hochladen lässt, ohne die aktuelle zu verdrängen.
+- Festlegung: Dieselbe Datei kann nicht zweimal Fassung desselben Plans oder Angebots sein. Die Doppelprüfung beim Hochladen (DO-05) kennt auch Angebote samt früherer Fassungen; ein Verweis auf ein Angebot öffnet es unter „Dokumente“. Über MCP: `angebot_neue_fassung`, `angebot_fassung_verschieben`, `dokument_fassung_verschieben` und `angebot_lesen`.

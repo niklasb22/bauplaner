@@ -42,7 +42,13 @@ export function PlansPage() {
   const upload = useMutation({
     mutationFn: (files: File[]) => addDocuments(files, true, duplicate.ask),
     // Bei einem einzelnen Plan gleich Titel und Zuordnung anbieten.
-    onSuccess: (ids) => ids.length === 1 && select(ids[0]!),
+    onSuccess: (filed) => {
+      if (filed.length !== 1) return;
+      const [one] = filed;
+      // Ein schon als Angebot abgelegtes PDF öffnet dort.
+      if (one!.art === "angebot") void navigate({ to: "/dokumente", search: { angebot: one!.id } });
+      else select(one!.id);
+    },
     onSettled: () => {
       resetRef.current?.();
       // Die Liste nicht allein der Live-Meldung überlassen: Sie kann direkt nach dem Seitenaufruf fehlen.

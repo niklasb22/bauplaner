@@ -74,7 +74,17 @@ export interface Offer {
   amountCents: number;
   fileHash: string;
   note: string;
+  /** Älteste zuerst. Datum, Betrag und Datei des Angebots sind die der letzten. */
+  versions: OfferVersion[];
   archived: boolean;
+}
+
+export interface OfferVersion {
+  fileHash: string;
+  date: string;
+  amountCents: number;
+  /** Was sich gegenüber der vorigen Fassung geändert hat. */
+  note: string;
 }
 
 export interface Invoice {
@@ -134,7 +144,7 @@ export interface Document {
   /** Datei der jüngsten Fassung. */
   fileHash: string;
   plan: boolean;
-  /** Älteste zuerst, die erste entstand mit dem Dokument. */
+  /** In der gewählten Reihenfolge, die letzte ist die aktuelle. */
   versions: { fileHash: string; date: string; note: string }[];
   archived: boolean;
 }
@@ -243,6 +253,15 @@ function mergeContact(state: State, from: string, to: string): void {
 }
 
 /** Ändert das Objekt nur, wenn es existiert. */
+const pick = <T extends object, K extends keyof T>(from: T, keys: K[]) =>
+  Object.fromEntries(keys.map((key) => [key, from[key]])) as Pick<T, K>;
+
+/** Verschiebt einen Eintrag an eine andere Stelle. Ungültige Stellen ändern nichts. */
+function move<T>(list: T[], from: number, to: number): void {
+  if (from >= list.length || to >= list.length) return;
+  list.splice(to, 0, ...list.splice(from, 1));
+}
+
 function patch<T extends object>(map: Map<string, T>, key: string, changes: Partial<T>): void {
   const current = map.get(key);
   if (current) Object.assign(current, changes);
@@ -332,12 +351,32 @@ export function applyEvent(state: State, event: DomainEvent): void {
     }
     case "OfferCreated": {
       const { offerId, ...data } = event.data;
-      state.offers.set(offerId, { id: offerId, archived: false, ...data });
+      const first = { fileHash: data.fileHash, date: data.date, amountCents: data.amountCents, note: "" };
+      state.offers.set(offerId, { id: offerId, archived: false, ...data, versions: [first] });
       break;
     }
     case "OfferChanged": {
       const { offerId, ...changes } = event.data;
       patch(state.offers, offerId, changes);
+      // Datum, Betrag und Datei gehören zur aktuellen Fassung.
+      const offer = state.offers.get(offerId);
+      const current = offer?.versions.at(-1);
+      if (offer && current) Object.assign(current, pick(offer, ["fileHash", "date", "amountCents"]));
+      break;
+    }
+    case "OfferVersionAdded": {
+      const { offerId, index, ...version } = event.data;
+      const offer = state.offers.get(offerId);
+      if (!offer) break;
+      offer.versions.splice(index ?? offer.versions.length, 0, version);
+      Object.assign(offer, pick(offer.versions.at(-1)!, ["fileHash", "date", "amountCents"]));
+      break;
+    }
+    case "OfferVersionMoved": {
+      const offer = state.offers.get(event.data.offerId);
+      if (!offer) break;
+      move(offer.versions, event.data.from, event.data.to);
+      Object.assign(offer, pick(offer.versions.at(-1)!, ["fileHash", "date", "amountCents"]));
       break;
     }
     case "OfferArchived":
@@ -379,11 +418,18 @@ export function applyEvent(state: State, event: DomainEvent): void {
       break;
     }
     case "DocumentVersionAdded": {
-      const { documentId, ...version } = event.data;
+      const { documentId, index, ...version } = event.data;
       const document = state.documents.get(documentId);
       if (!document) break;
-      document.versions.push(version);
-      document.fileHash = version.fileHash;
+      document.versions.splice(index ?? document.versions.length, 0, version);
+      document.fileHash = document.versions.at(-1)!.fileHash;
+      break;
+    }
+    case "DocumentVersionMoved": {
+      const document = state.documents.get(event.data.documentId);
+      if (!document) break;
+      move(document.versions, event.data.from, event.data.to);
+      document.fileHash = document.versions.at(-1)!.fileHash;
       break;
     }
     case "DocumentArchived":
