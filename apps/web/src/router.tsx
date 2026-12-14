@@ -43,6 +43,7 @@ import { query, useProject, useStand } from "./api.ts";
 import { useNoStrayDrops } from "./components/DropZone.tsx";
 import { ErrorScreen } from "./components/ErrorScreen.tsx";
 import { formatTime } from "./components/History.tsx";
+import { SearchButton } from "./components/SearchDialog.tsx";
 import { ContactsPage } from "./pages/ContactsPage.tsx";
 import { CostsPage } from "./pages/CostsPage.tsx";
 import { DayPage } from "./pages/DayPage.tsx";
@@ -169,9 +170,10 @@ function Layout() {
         <Group h="100%" px="md" gap="sm" wrap="nowrap">
           <img src="/icon.svg" alt="" width={28} height={28} style={{ borderRadius: 6 }} />
           <Title order={4}>Bauplaner</Title>
-          <Text c="dimmed" truncate>
+          <Text c="dimmed" truncate flex={1}>
             {project.data?.name}
           </Text>
+          <SearchButton />
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="xs">

@@ -418,3 +418,11 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 - **KT-15** Passt kein Name und keine Nummer, lässt sich ein Chat im Dokument von Hand einem oder mehreren Kontakten zuordnen (auch archivierten). Die Zuordnung von Hand ersetzt die automatische; ohne Auswahl gilt wieder die automatische. Beim Zusammenführen von Kontakten geht die Zuordnung auf den verbleibenden über.
 - **DO-10** Chats haben Fassungen wie Pläne: Ein neuerer Export ersetzt den Chat ganz, frühere bleiben abrufbar. Wird ein Export eines schon abgelegten Chats (gleicher Name) hochgeladen, wird er automatisch dessen neue Fassung; im Dokument lässt sich die Datei auch von Hand tauschen. Angezeigt und zugeordnet wird immer die aktuelle Fassung.
 - **EX-08** Der PDF-Export hat den abwählbaren Abschnitt „WhatsApp-Chats“: jeder Chat mit seinen Nachrichten im gewählten Zeitraum als Sprechblasen, nach Tagen getrennt. Im Bautagebuch steht je Tag und Chat ein Verweis, der zum Tag im Chat springt; ist der Abschnitt abgewählt, stehen die Nachrichten des Tages direkt im Tagebuch.
+
+### 9.6 Suche über alles
+
+- **SU-01** Eine Suche (Lupe in der Kopfzeile, auf dem Desktop auch Strg+K bzw. ⌘K) findet Positionen, Kontakte, Dokumente samt dem Text von PDFs, E-Mails und Textdateien, WhatsApp-Chats je Tag, Angebote und Rechnungen samt PDF-Text, Tageseinträge mit ihren Feldern, Gesprächsnotizen, Wissensseiten und Aufgaben.
+- **SU-02** Sie verzeiht Tippfehler (ab vier Buchstaben einer, ab sieben zwei), findet Wortanfänge und hintere Teile zusammengesetzter Wörter („Dämmung“ findet „Dachdämmung“) und unterscheidet weder Groß- und Kleinschreibung noch „ä“ und „ae“.
+- **SU-03** Die Treffer erscheinen nach Art gruppiert und nach Relevanz geordnet, mit hervorgehobenen Fundstellen und einem Auszug. Mit Pfeiltasten und Enter oder per Klick öffnet sich das Gefundene; ein Chat-Treffer springt zum Tag im Chat.
+- **MCP-09** Claude kann über `alles_suchen` dieselbe Suche verwenden (`suchen` bleibt die Suche im Tagebuch).
+- Festlegung: Bei mehreren Wörtern zählen zuerst Treffer, die alle enthalten; gibt es keine, genügt eines. Archiviertes wird nicht gefunden. Der Text von Dateien wird einmal gelesen und im Zwischenspeicher (`cache/text`, nicht im Backup) abgelegt.

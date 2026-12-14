@@ -6,6 +6,7 @@ import type {
   PositionNode,
   ProjectOverview,
   ReferenceTarget,
+  SearchHit,
   Statistics,
 } from "@bauplaner/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -34,6 +35,9 @@ const json = (body: unknown): RequestInit => ({
 });
 
 export const query = <T>(name: string, input: object = {}) => send<T>(`/api/abfragen/${name}`, json(input));
+export const search = async (q: string) =>
+  (await send<{ treffer: SearchHit[] }>(`/api/suche?q=${encodeURIComponent(q)}`, {})).treffer;
+
 export const command = (name: string, input: object) =>
   send<CommandResult>(`/api/befehle/${name}`, json(input));
 

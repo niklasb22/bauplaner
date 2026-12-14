@@ -20,6 +20,7 @@ import {
   parseWhatsAppChat,
   queries,
   replay,
+  type SearchHit,
   type State,
   type Statistics,
   type StoredEvent,
@@ -34,6 +35,7 @@ import { EventStore } from "./eventStore.ts";
 import { exists, timestamp } from "./fsUtil.ts";
 import { ReadWriteLock } from "./lock.ts";
 import { looksLikeMail, MAX_MAIL, mailHeaders } from "./mail.ts";
+import { SearchIndex } from "./search.ts";
 import { storageUsage } from "./statistics.ts";
 
 export interface Origin {
@@ -58,6 +60,7 @@ export class Bauplaner {
   private blobs!: BlobStore;
   private readonly lock = new ReadWriteLock();
   private readonly listeners = new Set<(seq: number) => void>();
+  private searchIndex!: SearchIndex;
   private readonly storeDir: string;
   private readonly replacedDir: string;
   private readonly tmpDir: string;
@@ -84,7 +87,19 @@ export class Bauplaner {
     await fsp.mkdir(app.tmpDir, { recursive: true });
     await fsp.mkdir(app.storeDir, { recursive: true });
     app.openStore();
+    app.searchIndex = new SearchIndex(app);
     return app;
+  }
+
+  /** Der aktuelle Zustand, nur lesen. */
+  currentState(): State {
+    return this.state;
+  }
+
+  /** Volltextsuche über alles, auch über den Text von PDFs und E-Mails. */
+  search(query: string): Promise<SearchHit[]> {
+    this.assertAvailable();
+    return this.searchIndex.search(query);
   }
 
   private openStore(): void {

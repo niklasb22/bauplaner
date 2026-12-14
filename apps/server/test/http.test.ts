@@ -156,6 +156,15 @@ describe("MCP-Zusatzwerkzeuge", () => {
       eintrag: { text: "Über MCP" },
       wetter: { condition: "Regen" },
     });
+    // Die Suche über alles, auch ohne Umlaut geschrieben.
+    expect(await json("alles_suchen", { anfrage: "ueber mcp" })).toEqual([
+      expect.objectContaining({
+        art: "tag",
+        id: "2026-05-04",
+        titel: "Tagebuch 04.05.2026",
+        auszug: "Über MCP",
+      }),
+    ]);
     await client.close();
   });
 });

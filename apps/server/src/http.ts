@@ -71,6 +71,9 @@ export async function createHttpServer(app: Bauplaner, config: Config, weather: 
   server.post<{ Params: { name: string } }>("/api/abfragen/:name", async (request) =>
     app.query(request.params.name, request.body),
   );
+  server.get<{ Querystring: { q?: string } }>("/api/suche", async (request) => ({
+    treffer: await app.search(String(request.query.q ?? "").slice(0, 200)),
+  }));
 
   server.post("/api/dateien", async (request) => {
     const part = await request.file({ limits: { fileSize: 200 * MB, files: 1 }, throwFileSizeLimit: false });

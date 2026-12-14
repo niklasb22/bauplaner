@@ -153,6 +153,13 @@ claude mcp add --transport http bauplaner http://<server>:3000/mcp
 curl -F "datei=@rechnung.pdf" http://<server>:3000/api/dateien
 ```
 
+## Suchen
+
+Die Lupe oben rechts (oder Strg+K bzw. ⌘K) sucht über alles: Positionen, Kontakte, Dokumente samt Text von
+PDFs und E-Mails, WhatsApp-Chats, Angebote, Rechnungen, Tagebuch, Gesprächsnotizen, Wissen und Aufgaben.
+Tippfehler, Wortanfänge und Teile zusammengesetzter Wörter („dämmung“ findet „Dachdämmung“) sind kein
+Problem. Claude kann über das Werkzeug `alles_suchen` genauso suchen.
+
 ## Dokumente und Verweise
 
 Unter „Dokumente“ liegen Dateien beliebiger Art, mit Datum und Zuordnung zu Positionen. Im Tagebuch und in

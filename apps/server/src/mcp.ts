@@ -125,6 +125,38 @@ function registerExtraTools(server: McpServer, app: Bauplaner, weather: WeatherS
     },
   );
   server.registerTool(
+    "alles_suchen",
+    {
+      title: "Suchen",
+      description:
+        "Volltextsuche über Positionen, Kontakte, Dokumente samt Text von PDFs und E-Mails, WhatsApp-Chats, " +
+        "Angebote, Rechnungen, Tagebuch, Gesprächsnotizen, Wissen und Aufgaben. Verzeiht Tippfehler und " +
+        "findet Wortanfänge. Liefert Art, ID und einen Auszug; Einzelheiten dann über die passende Abfrage.",
+      inputSchema: { anfrage: z.string().min(2).max(200) },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ anfrage }) => {
+      try {
+        const hits = await app.search(anfrage);
+        const flat = (parts: { text: string }[]) => parts.map((p) => p.text).join("");
+        return text(
+          hits.map((h) => ({
+            art: h.art,
+            id: h.id,
+            titel: flat(h.titel),
+            untertitel: h.untertitel,
+            auszug: flat(h.auszug),
+            ...(h.datum && { datum: h.datum }),
+          })),
+        );
+      } catch (error) {
+        return run(() => {
+          throw error;
+        });
+      }
+    },
+  );
+  server.registerTool(
     "statistik_lesen",
     {
       title: "Statistik lesen",

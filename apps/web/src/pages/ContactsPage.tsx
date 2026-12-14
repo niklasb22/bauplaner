@@ -22,7 +22,7 @@ import {
 } from "@mantine/core";
 import { IconArrowMerge, IconPlus, IconX } from "@tabler/icons-react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useCommand, useContacts, useData, useStand } from "../api.ts";
 import { chatDayAnchor } from "../components/ChatView.tsx";
 import { ContactLinks } from "../components/ContactLinks.tsx";
@@ -62,6 +62,10 @@ export function ContactsPage() {
   // Über die Adresse lässt sich ein Kontakt direkt öffnen.
   const linked = useSearch({ strict: false }).kontakt ?? null;
   const [selected, setSelected] = useState<string | null>(linked);
+  // Etwa aus der Suche: Ein anderer Kontakt in der Adresse öffnet diesen.
+  useEffect(() => {
+    if (linked) setSelected(linked);
+  }, [linked]);
   const contacts = useContacts(showArchived);
   const readOnly = useStand() !== undefined;
   const document = useSearch({ strict: false }).dokument ?? null;
