@@ -130,6 +130,8 @@ export interface Task {
   description: string;
   dueDate: string | null;
   doneDate: string | null;
+  positionId: string | null;
+  contactId: string | null;
   archived: boolean;
 }
 
@@ -244,7 +246,7 @@ function mergeContact(state: State, from: string, to: string): void {
   for (const position of state.positions.values()) {
     if (position.contactId === from) position.contactId = to;
   }
-  for (const item of [...state.offers.values(), ...state.invoices.values()]) {
+  for (const item of [...state.offers.values(), ...state.invoices.values(), ...state.tasks.values()]) {
     if (item.contactId === from) item.contactId = to;
   }
   for (const note of state.notes.values()) note.participantIds = replaceId(note.participantIds, from, to);
@@ -477,7 +479,14 @@ export function applyEvent(state: State, event: DomainEvent): void {
       break;
     case "TaskCreated": {
       const { taskId, ...data } = event.data;
-      state.tasks.set(taskId, { id: taskId, doneDate: null, archived: false, ...data });
+      state.tasks.set(taskId, {
+        id: taskId,
+        doneDate: null,
+        archived: false,
+        ...data,
+        positionId: data.positionId ?? null,
+        contactId: data.contactId ?? null,
+      });
       break;
     }
     case "TaskChanged": {

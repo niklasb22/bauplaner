@@ -335,6 +335,8 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 - **AU-03** Ab dem Zieltermin erscheint eine offene Aufgabe im Tagebuch auf der heutigen Seite, bis sie erledigt ist.
 - **AU-04** Eine erledigte Aufgabe steht im Tagebuch beim Tag ihrer Erledigung.
 - Festlegung: Der Zieltermin ist freiwillig; Aufgaben ohne Termin stehen nur im Reiter. Vor dem Zieltermin steht die Aufgabe an ihrem Zieltermin als geplant.
+- **AU-05** Eine Aufgabe kann zu einer Position und einem Kontakt gehören. Sie steht dann auch bei der Position und beim Kontakt, offene zuerst; dort lässt sich direkt eine neue anlegen, die gleich dazugehört. Die Aufgabenliste und die Aufgabenliste im PDF nennen Position und Kontakt.
+- Festlegung: Beim Zusammenführen von Kontakten gehen ihre Aufgaben auf den verbleibenden über. Archivierte Aufgaben stehen nicht bei Position und Kontakt.
 
 ### 7.13 Formatierte Mails als Standard
 

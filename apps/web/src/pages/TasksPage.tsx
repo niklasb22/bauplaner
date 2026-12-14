@@ -5,9 +5,9 @@ import { IconPlus } from "@tabler/icons-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useCommand, useData, useStand } from "../api.ts";
+import { taskLine } from "../components/LinkedTasks.tsx";
 import { TaskCard } from "../components/TaskCard.tsx";
 import { TaskDrawer } from "../components/TaskDrawer.tsx";
-import { formatDate } from "../format.ts";
 
 export function TasksPage() {
   const [showArchived, setShowArchived] = useState(false);
@@ -31,18 +31,13 @@ export function TasksPage() {
   };
 
   const card = (task: TaskInfo) => {
-    const overdue = !task.erledigtAm && task.termin !== null && task.termin < today;
-    const detail = task.erledigtAm
-      ? `erledigt am ${formatDate(task.erledigtAm)}`
-      : task.termin
-        ? `${overdue ? "überfällig seit" : "bis"} ${formatDate(task.termin)}`
-        : "";
+    const { detail, overdue } = taskLine(task, today);
     return (
       <TaskCard
         key={task.id}
         task={task}
         done={task.erledigtAm !== null}
-        detail={task.archiviert ? `archiviert${detail && `, ${detail}`}` : detail}
+        detail={detail}
         color={overdue ? "red" : undefined}
         disabled={readOnly || task.archiviert}
         onOpen={() => select(task.id)}

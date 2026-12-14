@@ -287,6 +287,8 @@ export function describeEvent(before: State, event: DomainEvent): string {
         event.data.title !== undefined && "Titel",
         event.data.description !== undefined && "Beschreibung",
         event.data.dueDate !== undefined && "Zieltermin",
+        event.data.positionId !== undefined && "Position",
+        event.data.contactId !== undefined && "Kontakt",
       ];
       return `Aufgabe ${taskTitle(before, event.data.taskId)}: ${parts.filter(Boolean).join(", ")} geändert`;
     }

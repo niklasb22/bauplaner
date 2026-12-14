@@ -195,6 +195,8 @@ alles verweisen und selbst verwiesen werden; an Positionen und Dokumenten steht,
 
 **Aufgaben:** im Reiter „Aufgaben“, etwa „Daten an die Bank schicken“, auf Wunsch mit Zieltermin. Ab diesem
 Tag steht eine offene Aufgabe im Tagebuch auf der heutigen Seite, erledigt steht sie beim Tag der Erledigung.
+Gehört sie zu einer Position oder einem Kontakt („Was ist mit der Zimmerei noch offen?“), wählt man beides in der
+Aufgabe oder legt sie gleich bei der Position bzw. beim Kontakt an; dort steht sie dann auch.
 
 ## So rechnet die App
 

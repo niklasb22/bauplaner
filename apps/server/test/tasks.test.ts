@@ -1,4 +1,12 @@
-import type { DaySummary, DiaryDay, TaskDetail } from "@bauplaner/core";
+import type {
+  ContactDetail,
+  DaySummary,
+  DiaryDay,
+  Graph,
+  PositionDetail,
+  TaskDetail,
+  TaskInfo,
+} from "@bauplaner/core";
 import { berlinDate } from "@bauplaner/core";
 import { describe, expect, it } from "vitest";
 import { openApp, UI } from "./helpers.ts";
@@ -53,5 +61,38 @@ describe("Aufgaben", () => {
     );
     const detail = app.query("aufgabe_lesen", { aufgabe: id }) as TaskDetail;
     expect(detail.erwaehnungen.map((hit) => hit.datum)).toEqual(["2027-05-01"]);
+  });
+
+  it("gehören zu einer Position und einem Kontakt und stehen dort", async () => {
+    const app = await openApp();
+    const run = (name: string, input: object) => app.execute(name, input, UI);
+    const roof = run("position_anlegen", { name: "Dach" }).id!;
+    const firm = run("kontakt_anlegen", { name: "Zimmerei Nord" }).id!;
+    const twin = run("kontakt_anlegen", { name: "Zimmerei Nord Zwei" }).id!;
+
+    const id = run("aufgabe_anlegen", { titel: "Aufmaß Dach", position: "Dach", kontakt: twin }).id!;
+    run("aufgabe_anlegen", { titel: "Ohne alles" });
+    const info = (app.query("aufgaben_lesen", {}) as TaskInfo[]).find((t) => t.id === id)!;
+    expect(info).toMatchObject({
+      position: { id: roof, pfad: "Dach" },
+      kontakt: { id: twin, name: "Zimmerei Nord Zwei" },
+    });
+    const titles = (tasks: TaskInfo[]) => tasks.map((t) => t.titel);
+    expect(titles((app.query("position_lesen", { position: roof }) as PositionDetail).aufgaben)).toEqual([
+      "Aufmaß Dach",
+    ]);
+    const graph = app.query("graph_lesen", {}) as Graph;
+    expect(graph.kanten).toContainEqual([`aufgabe:${id}`, `position:${roof}`]);
+
+    // Beim Zusammenführen geht die Aufgabe auf den verbleibenden Kontakt über.
+    run("kontakte_zusammenfuehren", { kontakt: firm, aufloesen: twin });
+    const contact = app.query("kontakt_lesen", { kontakt: firm }) as ContactDetail;
+    expect(titles(contact.aufgaben)).toEqual(["Aufmaß Dach"]);
+
+    // null entfernt beides wieder.
+    run("aufgabe_aendern", { aufgabe: id, position: null, kontakt: null });
+    expect(app.query("aufgabe_lesen", { aufgabe: id })).toMatchObject({ position: null, kontakt: null });
+    expect((app.query("position_lesen", { position: roof }) as PositionDetail).aufgaben).toEqual([]);
+    expect(() => run("aufgabe_aendern", { aufgabe: id, position: "Keller" })).toThrow("nicht gefunden");
   });
 });

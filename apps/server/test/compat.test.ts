@@ -26,6 +26,22 @@ describe("Kompatibilität", () => {
     expect([...covered].sort()).toEqual(Object.keys(eventDefinitions).sort());
   });
 
+  it("v1.5 ergibt den erwarteten Zustand", () => {
+    const state = replay(read("v1.5.jsonl"));
+    const [task] = [...state.tasks.values()];
+    const windows = [...state.positions.values()].find((p) => p.name === "Fenster")!;
+    // Die Aufgabe wurde von „Dach“ nach „Fenster“ verschoben und der Kontakt entfernt.
+    expect(task).toMatchObject({ title: "Aufmaß Dach", positionId: windows.id, contactId: null });
+  });
+
+  it("ältere Aufgaben haben weder Position noch Kontakt", () => {
+    const tasks = logs.flatMap((f) => [...replay(read(f)).tasks.values()]);
+    expect(tasks.length).toBeGreaterThan(0);
+    for (const task of tasks.filter((t) => t.title !== "Aufmaß Dach")) {
+      expect(task).toMatchObject({ positionId: null, contactId: null });
+    }
+  });
+
   it("v1.4 ergibt den erwarteten Zustand", () => {
     const state = replay(read("v1.4.jsonl"));
     const [chat] = [...state.documents.values()];

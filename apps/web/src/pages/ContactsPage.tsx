@@ -27,6 +27,7 @@ import { useCommand, useContacts, useData, useStand } from "../api.ts";
 import { chatDayAnchor } from "../components/ChatView.tsx";
 import { ContactLinks } from "../components/ContactLinks.tsx";
 import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
+import { LinkedTasks } from "../components/LinkedTasks.tsx";
 import { PdfButton } from "../components/PdfFile.tsx";
 import { SaveBar } from "../components/SaveBar.tsx";
 import { InPlace, useDocumentLink } from "../documentLink.ts";
@@ -152,6 +153,7 @@ function Existing({ id }: { id: string }) {
           {p.pfad}
         </Text>
       ))}
+      <LinkedTasks tasks={contact.data.aufgaben} owner={{ kontakt: contact.data.id }} />
       {contact.data.rechnungen.length > 0 && (
         <>
           <Title order={4}>Rechnungen ({formatMoney(contact.data.rechnungssumme)})</Title>
@@ -219,8 +221,8 @@ function Merge({ contact }: { contact: ContactInfo }) {
           {name && (
             <Text size="sm">
               „{name}“ wird aufgelöst. Seine Telefonnummern, E-Mail-Adressen und Notiz kommen zu „
-              {contact.name}“, seine Positionen, Angebote, Rechnungen und Gesprächsnotizen zeigen danach auf „
-              {contact.name}“. Das lässt sich nicht rückgängig machen.
+              {contact.name}“, seine Positionen, Aufgaben, Angebote, Rechnungen und Gesprächsnotizen zeigen
+              danach auf „{contact.name}“. Das lässt sich nicht rückgängig machen.
             </Text>
           )}
           {merge.error && <Alert color="red">{merge.error.message}</Alert>}

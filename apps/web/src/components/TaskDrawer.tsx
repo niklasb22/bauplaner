@@ -7,6 +7,7 @@ import {
   Drawer,
   Loader,
   SegmentedControl,
+  Select,
   Stack,
   Text,
   TextInput,
@@ -15,9 +16,10 @@ import {
 import { DateInput } from "@mantine/dates";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { useCommand, useData, useStand } from "../api.ts";
+import { flatten, useCommand, useData, usePositions, useStand } from "../api.ts";
 import { formatDate } from "../format.ts";
 import { changedFields, useDraft } from "../useDraft.ts";
+import { ContactSelect } from "./ContactSelect.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { MarkdownEditor } from "./MarkdownEditor.tsx";
 import { SaveBar } from "./SaveBar.tsx";
@@ -39,7 +41,13 @@ function Existing({ id }: { id: string }) {
   return <Form task={task.data} />;
 }
 
-const toDraft = (t: TaskDetail) => ({ titel: t.titel, termin: t.termin, beschreibung: t.beschreibung });
+const toDraft = (t: TaskDetail) => ({
+  titel: t.titel,
+  termin: t.termin,
+  position: t.position?.id ?? null,
+  kontakt: t.kontakt?.id ?? null,
+  beschreibung: t.beschreibung,
+});
 
 function Form({ task }: { task: TaskDetail }) {
   const historic = useStand() !== undefined;
@@ -52,7 +60,12 @@ function Form({ task }: { task: TaskDetail }) {
   );
   const save = useCommand((result) => form.accept(result.geaendert));
   const archive = useCommand();
+  const positions = usePositions(true);
   const { draft, set } = form;
+  // Archivierte Positionen nur, wenn die Aufgabe schon an einer hängt.
+  const positionData = flatten(positions.data ?? [])
+    .filter((p) => !p.archiviert || p.id === draft.position)
+    .map((p) => ({ value: p.id, label: p.pfad }));
   const [writing, setWriting] = useState(!task.beschreibung || form.restored);
 
   const submit = (event: FormEvent) => {
@@ -99,6 +112,22 @@ function Form({ task }: { task: TaskDetail }) {
           disabled={readOnly}
           value={draft.termin}
           onChange={(value) => set("termin", value)}
+        />
+        <Select
+          label="Position"
+          placeholder="Keine Position"
+          searchable
+          clearable
+          disabled={readOnly}
+          data={positionData}
+          value={draft.position}
+          onChange={(value) => set("position", value)}
+        />
+        <ContactSelect
+          label="Kontakt"
+          disabled={readOnly}
+          value={draft.kontakt}
+          onChange={(value) => set("kontakt", value)}
         />
         {!readOnly && (
           <SegmentedControl

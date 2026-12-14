@@ -22,7 +22,7 @@ import {
   PROJECT_STREAM,
   type State,
 } from "./state.ts";
-import { taskQueries } from "./tasks.ts";
+import { sortedTasks, type TaskInfo, taskQueries } from "./tasks.ts";
 import {
   childrenOf,
   isHidden,
@@ -83,6 +83,7 @@ export interface PositionDetail extends PositionNode {
   istEnde: string | null;
   vorgaenger: Dependency[];
   nachfolger: Dependency[];
+  aufgaben: TaskInfo[];
 }
 
 export interface ContactInfo {
@@ -104,6 +105,7 @@ export interface ContactDetail extends ContactInfo {
   rechnungen: InvoiceInfo[];
   /** Summe der Rechnungen in Euro. */
   rechnungssumme: number;
+  aufgaben: TaskInfo[];
   /** E-Mails, WhatsApp-Nachrichten je Tag und Gesprächsnotizen, neueste zuerst. */
   verlauf: ContactEvent[];
 }
@@ -285,7 +287,7 @@ export const queries: Query[] = [
   defineQuery({
     name: "position_lesen",
     title: "Position lesen",
-    description: "Liefert eine Position mit Beschreibung, Unterpositionen und Änderungsverlauf.",
+    description: "Liefert eine Position mit Beschreibung, Unterpositionen, Aufgaben und Änderungsverlauf.",
     historic: true,
     input: z.object({ position: positionRef, ...standFields }),
     run({ state, events }, input): PositionDetail {
@@ -301,6 +303,7 @@ export const queries: Query[] = [
         istEnde: position.actualEnd,
         vorgaenger: predecessorsOf(state, position),
         nachfolger: successorsOf(state, position.id),
+        aufgaben: sortedTasks(state, (t) => !t.archived && t.positionId === position.id),
         verlauf: timeline(events, { limit: 50, streams: positionStreams(state, position.id) }),
       };
     },
@@ -322,7 +325,7 @@ export const queries: Query[] = [
     name: "kontakt_lesen",
     title: "Kontakt lesen",
     description:
-      "Liefert einen Kontakt mit seinen Positionen, Angeboten und Rechnungen sowie dem Verlauf aus " +
+      "Liefert einen Kontakt mit seinen Positionen, Aufgaben, Angeboten und Rechnungen sowie dem Verlauf aus " +
       "WhatsApp-Nachrichten (je Tag), " +
       "E-Mails und Gesprächsnotizen.",
     historic: true,
@@ -337,6 +340,7 @@ export const queries: Query[] = [
           .map((o) => offerInfo(state, o)),
         rechnungen: invoices.map((i) => invoiceInfo(state, i)),
         rechnungssumme: toEuro(invoices.reduce((sum, i) => sum + i.amountCents, 0)),
+        aufgaben: sortedTasks(state, (t) => !t.archived && t.contactId === contact.id),
         ...toContact(state, contact),
         positionen: [...state.positions.values()]
           .filter((p) => p.contactId === contact.id && !isHidden(state, p))

@@ -23,6 +23,7 @@ import { changedFields, useDraft } from "../useDraft.ts";
 import { ContactSelect } from "./ContactSelect.tsx";
 import { CostSection } from "./CostSection.tsx";
 import { History } from "./History.tsx";
+import { LinkedTasks } from "./LinkedTasks.tsx";
 import { PositionDocuments } from "./PositionDocuments.tsx";
 import { SaveBar } from "./SaveBar.tsx";
 import { Dependencies } from "./ScheduleSection.tsx";
@@ -176,6 +177,8 @@ function Form({ position }: { position: PositionDetail }) {
       <Dependencies position={position} readOnly={readOnly} />
       <Divider />
       <CostSection position={position} readOnly={readOnly} />
+      <Divider />
+      <LinkedTasks tasks={position.aufgaben} owner={{ position: position.id }} />
       <PositionDocuments position={position.id} />
       <WikiLinks pages={position.wissen} />
       {position.erwaehnungen.length > 0 && (

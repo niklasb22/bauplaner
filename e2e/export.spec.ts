@@ -82,10 +82,15 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
   ].join("\n");
   const chatHash = await upload("/api/dateien", "chat.md", "text/markdown", Buffer.from(chatText));
   const { id: chatId } = await run("dokument_erfassen", { datei: chatHash });
+  const { id: taskId } = await run("aufgabe_anlegen", {
+    titel: `Holzschutz klären ${suffix}`,
+    position: id,
+    kontakt: contact.id,
+  });
 
   await run("tagebuch_schreiben", {
     datum: day,
-    text: `## Richtfest ${suffix}\n\nDer [Dachstuhl](pos:${id}) steht. Siehe [Holzmail](doc:${mailId}), [Statikplan](doc:${drawingId}) und [Abschlag](rechnung:${invoiceId}).\n\n![Foto](file:${photo})\n\n<script>alert(1)</script>`,
+    text: `## Richtfest ${suffix}\n\nDer [Dachstuhl](pos:${id}) steht. Siehe [Holzmail](doc:${mailId}), [Statikplan](doc:${drawingId}) und [Abschlag](rechnung:${invoiceId}). Offen: [Holzschutz](aufgabe:${taskId}).\n\n![Foto](file:${photo})\n\n<script>alert(1)</script>`,
   });
 
   await page.goto("/einstellungen");
@@ -159,6 +164,8 @@ test("Export mit allen Abschnitten und angehängter Rechnung ergibt ein durchsuc
   expect(await pageOf(`rechnung-${invoiceId}`)).toContain(`Z-${suffix}`);
   expect(await pageOf(`pos-${id}`)).toContain(`Zimmerarbeiten ${suffix}`);
   expect(await pageOf(`kontakt-${contact.id}`)).toContain("Ansprechpartner");
+  // Die Aufgabenliste nennt Position und Kontakt.
+  expect(await pageOf(`aufgabe-${taskId}`)).toContain(`Zimmerarbeiten ${suffix} · Zimmerei ${suffix}`);
   // „Anlage N“ führt zum Trennblatt, nicht zur Liste der Anlagen.
   const annexes = annotations.filter((a) => a.dest?.startsWith("anlage-"));
   expect(annexes.length).toBeGreaterThan(0);

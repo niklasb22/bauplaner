@@ -1,14 +1,28 @@
 import { z } from "zod";
 import { berlinDate } from "../diary.ts";
 import { type Command, defineCommand } from "../registry.ts";
+import type { State } from "../state.ts";
 import { resolveTask } from "../tasks.ts";
-import { expectedVersion } from "./shared.ts";
+import { resolveContact, resolvePosition } from "../tree.ts";
+import { contactRef, expectedVersion, positionRef } from "./shared.ts";
 
 const stream = (taskId: string) => `task-${taskId}`;
 const title = z.string().trim().min(1).max(200);
 const text = z.string().max(20_000).describe("Markdown. Verweise als [Name](art:ID), siehe verweise_lesen.");
 const due = z.iso.date().describe("Zieltermin im Format JJJJ-MM-TT");
 const taskRef = z.string().describe("ID oder Titel einer Aufgabe");
+const position = positionRef.describe("Position, um die es geht (ID, Name oder Pfad)");
+const contact = contactRef.describe("Kontakt, mit dem die Aufgabe zu tun hat");
+
+/** Position und Kontakt als IDs; null entfernt, undefined lässt unverändert. */
+const links = (state: State, input: { position?: string | null; kontakt?: string | null }) => ({
+  ...(input.position !== undefined && {
+    positionId: input.position && resolvePosition(state, input.position, { includeHidden: true }).id,
+  }),
+  ...(input.kontakt !== undefined && {
+    contactId: input.kontakt && resolveContact(state, input.kontakt, { includeArchived: true }).id,
+  }),
+});
 
 export const taskCommands: Command[] = [
   defineCommand({
@@ -16,9 +30,17 @@ export const taskCommands: Command[] = [
     title: "Aufgabe anlegen",
     description:
       "Legt eine Aufgabe an, z. B. „Daten an die Bank schicken“. Mit Zieltermin erscheint sie im Tagebuch " +
-      "und bleibt ab diesem Tag auf der heutigen Seite, bis sie erledigt ist.",
-    input: z.object({ titel: title, beschreibung: text.optional(), termin: due.optional() }),
-    handle(_state, input, { newId }) {
+      "und bleibt ab diesem Tag auf der heutigen Seite, bis sie erledigt ist. Mit Position und Kontakt " +
+      "steht sie auch dort.",
+    input: z.object({
+      titel: title,
+      beschreibung: text.optional(),
+      termin: due.optional(),
+      position: position.optional(),
+      kontakt: contact.optional(),
+    }),
+    handle(state, input, { newId }) {
+      const { positionId = null, contactId = null } = links(state, input);
       const taskId = newId();
       return [
         {
@@ -29,6 +51,8 @@ export const taskCommands: Command[] = [
             title: input.titel,
             description: input.beschreibung ?? "",
             dueDate: input.termin ?? null,
+            ...(positionId && { positionId }),
+            ...(contactId && { contactId }),
           },
         },
       ];
@@ -37,21 +61,26 @@ export const taskCommands: Command[] = [
   defineCommand({
     name: "aufgabe_aendern",
     title: "Aufgabe ändern",
-    description: "Ändert Titel, Beschreibung oder Zieltermin.",
+    description: "Ändert Titel, Beschreibung, Zieltermin, Position oder Kontakt.",
     input: z.object({
       aufgabe: taskRef,
       titel: title.optional(),
       beschreibung: text.optional(),
       termin: due.nullable().optional().describe("null entfernt den Zieltermin"),
+      position: position.nullable().optional().describe("null entfernt die Position"),
+      kontakt: contact.nullable().optional().describe("null entfernt den Kontakt"),
       erwarteteVersion: expectedVersion,
     }),
     handle(state, input) {
       const task = resolveTask(state, input.aufgabe);
+      const { positionId, contactId } = links(state, input);
       const changes = {
         ...(input.titel !== undefined && input.titel !== task.title && { title: input.titel }),
         ...(input.beschreibung !== undefined &&
           input.beschreibung !== task.description && { description: input.beschreibung }),
         ...(input.termin !== undefined && input.termin !== task.dueDate && { dueDate: input.termin }),
+        ...(positionId !== undefined && positionId !== task.positionId && { positionId }),
+        ...(contactId !== undefined && contactId !== task.contactId && { contactId }),
       };
       if (Object.keys(changes).length === 0) return [];
       return [

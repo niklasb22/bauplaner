@@ -369,6 +369,22 @@ function Tasks({ data }: Props) {
           : task.termin
             ? `Offen, Zieltermin ${date(task.termin)}`
             : "Offen, ohne Zieltermin"}
+        {task.position && (
+          <>
+            {" · "}
+            <Ref art="pos" id={task.position.id}>
+              {task.position.pfad}
+            </Ref>
+          </>
+        )}
+        {task.kontakt && (
+          <>
+            {" · "}
+            <Ref art="kontakt" id={task.kontakt.id}>
+              {task.kontakt.name}
+            </Ref>
+          </>
+        )}
       </p>
       {task.beschreibung && <Text text={task.beschreibung} />}
     </article>

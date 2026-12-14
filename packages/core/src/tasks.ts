@@ -5,6 +5,7 @@ import { DomainError } from "./errors.ts";
 import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
 import type { State, Task } from "./state.ts";
+import { positionPath } from "./tree.ts";
 import { pagesMentioning, type WikiLink } from "./wiki.ts";
 
 export interface TaskInfo {
@@ -13,6 +14,8 @@ export interface TaskInfo {
   beschreibung: string;
   termin: string | null;
   erledigtAm: string | null;
+  position: { id: string; pfad: string } | null;
+  kontakt: { id: string; name: string } | null;
   archiviert: boolean;
   version: number;
 }
@@ -47,15 +50,36 @@ export function resolveTask(state: State, ref: string): Task {
 
 const version = (state: State, task: Task) => state.streamVersions.get(`task-${task.id}`) ?? 0;
 
-const taskInfo = (state: State, task: Task): TaskInfo => ({
-  id: task.id,
-  titel: task.title,
-  beschreibung: task.description,
-  termin: task.dueDate,
-  erledigtAm: task.doneDate,
-  archiviert: task.archived,
-  version: version(state, task),
-});
+export function taskInfo(state: State, task: Task): TaskInfo {
+  const position = task.positionId ? state.positions.get(task.positionId) : undefined;
+  const contact = task.contactId ? state.contacts.get(task.contactId) : undefined;
+  return {
+    id: task.id,
+    titel: task.title,
+    beschreibung: task.description,
+    termin: task.dueDate,
+    erledigtAm: task.doneDate,
+    position: position ? { id: position.id, pfad: positionPath(state, position) } : null,
+    kontakt: contact ? { id: contact.id, name: contact.name } : null,
+    archiviert: task.archived,
+    version: version(state, task),
+  };
+}
+
+/** Nicht archivierte Aufgaben in der Reihenfolge der Aufgabenliste. */
+export function sortedTasks(state: State, keep: (task: Task) => boolean): TaskInfo[] {
+  return [...state.tasks.values()]
+    .filter(keep)
+    .sort(
+      (a, b) =>
+        Number(a.doneDate !== null) - Number(b.doneDate !== null) ||
+        (b.doneDate ?? "").localeCompare(a.doneDate ?? "") ||
+        // Ohne Zieltermin ans Ende.
+        (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") ||
+        a.title.localeCompare(b.title, "de"),
+    )
+    .map((t) => taskInfo(state, t));
+}
 
 /**
  * Der Tag, an dem eine Aufgabe im Tagebuch steht: erledigte beim Tag der Erledigung, offene beim
@@ -90,21 +114,12 @@ export const taskQueries: Query[] = [
     name: "aufgaben_lesen",
     title: "Aufgaben auflisten",
     description:
-      "Liefert die Aufgaben: offene zuerst nach Zieltermin, danach erledigte, die jüngsten zuerst.",
+      "Liefert die Aufgaben mit Position und Kontakt: offene zuerst nach Zieltermin, danach erledigte, " +
+      "die jüngsten zuerst.",
     historic: true,
     input: z.object({ mitArchivierten: z.boolean().default(false), ...standFields }),
     run({ state }, input): TaskInfo[] {
-      return [...state.tasks.values()]
-        .filter((t) => input.mitArchivierten || !t.archived)
-        .sort(
-          (a, b) =>
-            Number(a.doneDate !== null) - Number(b.doneDate !== null) ||
-            (b.doneDate ?? "").localeCompare(a.doneDate ?? "") ||
-            // Ohne Zieltermin ans Ende.
-            (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") ||
-            a.title.localeCompare(b.title, "de"),
-        )
-        .map((t) => taskInfo(state, t));
+      return sortedTasks(state, (t) => input.mitArchivierten || !t.archived);
     },
   }),
   defineQuery({

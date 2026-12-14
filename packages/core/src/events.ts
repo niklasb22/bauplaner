@@ -289,7 +289,14 @@ export const eventDefinitions = {
   WikiPageRestored: define(1, z.object({ pageId: id })),
   TaskCreated: define(
     1,
-    z.object({ taskId: id, title: z.string(), description: z.string(), dueDate: date.nullable() }),
+    z.object({
+      taskId: id,
+      title: z.string(),
+      description: z.string(),
+      dueDate: date.nullable(),
+      positionId: id.nullable().optional(),
+      contactId: id.nullable().optional(),
+    }),
   ),
   TaskChanged: define(
     1,
@@ -298,6 +305,8 @@ export const eventDefinitions = {
       title: z.string().optional(),
       description: z.string().optional(),
       dueDate: date.nullable().optional(),
+      positionId: id.nullable().optional(),
+      contactId: id.nullable().optional(),
     }),
   ),
   TaskCompleted: define(1, z.object({ taskId: id, date })),

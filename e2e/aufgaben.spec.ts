@@ -26,3 +26,42 @@ test("Aufgabe anlegen, im Tagebuch abhaken", async ({ page }, info) => {
   await page.screenshot({ path: info.outputPath("aufgaben.png"), animations: "disabled" });
   expect(errors).toEqual([]);
 });
+
+test("Aufgabe bei der Position anlegen, Kontakt zuordnen, beim Kontakt sehen", async ({
+  page,
+  request,
+}, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const suffix = `${info.project.name}${info.repeatEachIndex || ""}`;
+  const run = async (name: string, data: object) => {
+    const response = await request.post(`/api/befehle/${name}`, { data });
+    expect(response.ok(), await response.text()).toBe(true);
+    return response.json() as Promise<{ id: string }>;
+  };
+  const position = await run("position_anlegen", { name: `Gaube ${suffix}` });
+  const firm = `Gaubenbau ${suffix}`;
+  const contact = await run("kontakt_anlegen", { name: firm });
+  const title = `Aufmaß ${suffix}`;
+
+  await page.goto(`/positionen?position=${position.id}`);
+  await page.getByLabel("Neue Aufgabe").fill(title);
+  await page.getByLabel("Neue Aufgabe").press("Enter");
+  await page.getByRole("button", { name: title }).click();
+
+  await expect(page).toHaveURL(/\/aufgaben\?aufgabe=/);
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByRole("combobox", { name: "Position" })).toHaveValue(`Gaube ${suffix}`);
+  await drawer.getByRole("combobox", { name: "Kontakt" }).fill(firm);
+  await page.getByRole("option", { name: firm, exact: true }).click();
+  await drawer.getByRole("button", { name: "Speichern" }).click();
+  await expect(drawer.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  await drawer.locator(".mantine-Drawer-close").click();
+  await expect(page.getByRole("button", { name: `${title} Gaube ${suffix} · ${firm}` })).toBeVisible();
+
+  await page.goto(`/kontakte?kontakt=${contact.id}`);
+  await expect(page.getByRole("button", { name: `${title} Gaube ${suffix}` })).toBeVisible();
+  await page.getByRole("checkbox", { name: `${title} erledigt` }).click();
+  await expect(page.getByRole("button", { name: new RegExp(`${title} erledigt am`) })).toBeVisible();
+  expect(errors).toEqual([]);
+});

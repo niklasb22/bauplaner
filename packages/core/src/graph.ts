@@ -128,6 +128,8 @@ export function graph(state: State): Graph {
     const date = t.doneDate ?? t.dueDate;
     if (date) link(`aufgabe:${t.id}`, dayNode(date));
     referenced(`aufgabe:${t.id}`, t.description);
+    if (t.positionId) link(`aufgabe:${t.id}`, `position:${t.positionId}`);
+    if (t.contactId) link(`aufgabe:${t.id}`, `kontakt:${t.contactId}`);
   }
 
   for (const p of positions) {
