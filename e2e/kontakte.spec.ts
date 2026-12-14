@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 test("Ein Kontakt hat mehrere Telefonnummern und E-Mail-Adressen", async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  const name = `Mehrfach ${info.project.name}`;
+  // Eigene Namen je Browser und Wiederholung (--repeat-each), die Daten bleiben über Läufe hinweg.
+  const name = `Mehrfach ${info.project.name}${info.repeatEachIndex || ""}`;
   await page.goto("/kontakte");
   await page.getByRole("button", { name: "Neuer Kontakt" }).click();
   const dialog = page.getByRole("dialog");
@@ -36,7 +37,7 @@ test("Ein Kontakt hat mehrere Telefonnummern und E-Mail-Adressen", async ({ page
 });
 
 test("Zwei Kontakte lassen sich zusammenführen", async ({ page, request }, info) => {
-  const suffix = info.project.name;
+  const suffix = `${info.project.name}${info.repeatEachIndex || ""}`;
   const run = async (name: string, data: object) => {
     const response = await request.post(`/api/befehle/${name}`, { data });
     expect(response.ok()).toBe(true);

@@ -211,6 +211,9 @@ function Merge({ contact }: { contact: ContactInfo }) {
             value={other}
             onChange={setOther}
             searchable
+            // Der Fokus gehört gleich ins Suchfeld. Sonst springt er nach dem Einblenden auf das Kreuz,
+            // und was schon getippt war, ist wieder weg.
+            data-autofocus
           />
           {name && (
             <Text size="sm">

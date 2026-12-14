@@ -19,6 +19,8 @@ const browsers = {
 export default defineConfig({
   testDir: "e2e",
   workers: 1,
+  // Hängt ein Browser, bricht der Lauf ab, statt ewig zu warten. Normal dauert er wenige Minuten.
+  globalTimeout: 15 * 60_000,
   use: { locale: "de-DE" },
   projects: Object.entries(browsers).map(([name, device], i) => ({
     name,
