@@ -9,6 +9,7 @@ export * from "./diaryQueries.ts";
 export * from "./documentQueries.ts";
 export * from "./errors.ts";
 export * from "./events.ts";
+export * from "./exif.ts";
 export * from "./exportOptions.ts";
 export * from "./graph.ts";
 export * from "./mail.ts";

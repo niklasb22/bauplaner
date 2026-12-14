@@ -163,6 +163,9 @@ dieser Inhalt schon abgelegt (der Dateiname zählt nicht), fragt die App nach: a
 verweisen, trotzdem neu ablegen oder nichts tun. In den Listen Dokumente und Pläne öffnet sie stattdessen das
 vorhandene.
 
+**Fotos von mehreren Tagen:** Wer im Tageseintrag Bilder wählt, die laut Kamera an anderen Tagen aufgenommen
+wurden, kann sie im Dialog „Auf ihre Aufnahmetage verteilen“. Sie landen dann gleich in den Einträgen jener Tage.
+
 **E-Mails:** Eine Mail im Mailprogramm als `.eml` speichern und unter „Dokumente“ hochladen (oder mit
 „Datei anhängen“, oder über Claude). Ein Zugriff auf das Postfach findet nicht statt. Die Mail erscheint am
 Sendetag im Tagebuch, Antworten werden zu Verläufen zusammengefasst und lassen sich in die PDF übernehmen.

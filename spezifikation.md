@@ -81,6 +81,8 @@ Eine Installation verwaltet genau **ein** Bauprojekt und hat genau **einen** Nut
 - **TB-07** Im Text kann auf Positionen verwiesen werden, per `@` mit Autovervollständigung. Im Lesemodus werden Verweise als Links mit dem aktuellen Namen der Position dargestellt. Die Position zeigt umgekehrt alle Einträge, die auf sie verweisen.
 - **TB-08** Navigation über Kalender bzw. Zeitleiste und Volltextsuche über Tageseinträge und Gesprächsnotizen.
 - **TB-09** Beim Hochladen eines Bildes fragt die App, ob es in **Originalgröße** oder **verkleinert** gespeichert werden soll. Bei mehreren Bildern gilt die Auswahl für alle, und die zuletzt gewählte Option ist vorausgewählt. Für die Anzeige werden unabhängig davon Vorschaubilder erzeugt.
+- **TB-10** Wurden Fotos laut ihren EXIF-Daten an einem anderen Tag aufgenommen als dem des Eintrags, bietet der Dialog an, sie auf ihre Aufnahmetage zu verteilen. Sie werden dann ans Ende der Einträge jener Tage gehängt (die Einträge entstehen bei Bedarf); die übrigen kommen wie gewohnt in den Editor. Danach zeigt die App, wie viele Bilder an welchen Tagen abgelegt wurden, mit Links dorthin.
+- Festlegung: Maßgeblich ist das Aufnahmedatum (DateTimeOriginal, ersatzweise Digitalisierung oder letzte Änderung) in der Ortszeit der Kamera. Fotos ohne EXIF-Datum bleiben am aktuellen Tag. Die Wahl wird wie die Bildgröße vorausgewählt. Gilt nur im Tageseintrag, nicht in Gesprächsnotizen.
 
 ### 3.3 Terminplan
 

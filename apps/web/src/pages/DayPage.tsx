@@ -183,6 +183,7 @@ function Entry({ day, fields }: { day: DiaryDay; fields: FieldInfo[] }) {
           <MarkdownEditor
             label="Eintrag"
             date={day.datum}
+            distribute
             value={draft.text}
             onChange={(value) => set("text", value)}
           />
