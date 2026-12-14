@@ -23,13 +23,20 @@ test("Ein Kontakt hat mehrere Telefonnummern und E-Mail-Adressen", async ({ page
   await page.keyboard.press("Escape");
 
   const card = page.locator(".mantine-Card-root", { hasText: name });
-  await expect(card.getByRole("link", { name: "0170 111" })).toHaveAttribute("href", "tel:0170111");
-  await expect(card.getByRole("link", { name: "030 222" })).toHaveAttribute("href", "tel:030222");
+  await expect(card.getByRole("link", { name: "0170 111", exact: true })).toHaveAttribute(
+    "href",
+    "tel:0170111",
+  );
+  await expect(card.getByRole("link", { name: "030 222", exact: true })).toHaveAttribute(
+    "href",
+    "tel:030222",
+  );
   await expect(card.getByRole("link", { name: "b@mehrfach.example" })).toHaveAttribute(
     "href",
     "mailto:b@mehrfach.example",
   );
-  await expect(card.getByRole("link")).toHaveCount(4);
+  await expect(card.getByRole("link")).toHaveCount(5);
+  await expect(card.getByRole("link", { name: "WhatsApp an 0170 111" })).toBeVisible();
   // Gesucht wird auch in Nummern und Adressen.
   await page.getByLabel("Suchen").fill("b@mehrfach");
   await expect(page.locator(".mantine-Card-root", { hasText: name })).toBeVisible();
@@ -72,4 +79,20 @@ test("Zwei Kontakte lassen sich zusammenführen", async ({ page, request }, info
   await expect(drawer.getByRole("link", { name: new RegExp(`Treffen ${suffix}`) })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: gone })).toHaveCount(0);
+});
+
+test("Handynummern öffnen auch WhatsApp", async ({ page, request }, info) => {
+  const suffix = `${info.project.name}${info.repeatEachIndex || ""}`;
+  const response = await request.post("/api/befehle/kontakt_anlegen", {
+    data: { name: `Mobil ${suffix}`, telefon: ["0171 2345678", "030 123456"] },
+  });
+  expect(response.ok()).toBe(true);
+  await page.goto("/kontakte");
+  await page.getByLabel("Suchen").fill(`Mobil ${suffix}`);
+  await expect(page.getByRole("link", { name: "WhatsApp an 0171 2345678" })).toHaveAttribute(
+    "href",
+    "https://wa.me/491712345678",
+  );
+  // Festnetz hat keinen WhatsApp-Knopf.
+  await expect(page.getByRole("link", { name: "WhatsApp an 030 123456" })).toHaveCount(0);
 });
