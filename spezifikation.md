@@ -339,6 +339,8 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 - Festlegung: Der Zieltermin ist freiwillig; Aufgaben ohne Termin stehen nur im Reiter. Vor dem Zieltermin steht die Aufgabe an ihrem Zieltermin als geplant.
 - **AU-05** Eine Aufgabe kann zu einer Position und einem Kontakt gehören. Sie steht dann auch bei der Position und beim Kontakt, offene zuerst; dort lässt sich direkt eine neue anlegen, die gleich dazugehört. Die Aufgabenliste und die Aufgabenliste im PDF nennen Position und Kontakt.
 - Festlegung: Beim Zusammenführen von Kontakten gehen ihre Aufgaben auf den verbleibenden über. Archivierte Aufgaben stehen nicht bei Position und Kontakt.
+- **AU-06** Der Tag der Erledigung lässt sich in der Aufgabe nachträglich ändern, etwa wenn sie erst später abgehakt wurde. Die Aufgabe wandert dann im Tagebuch an diesen Tag.
+- Festlegung: Abhaken setzt den heutigen Tag. Ein Tag in der Zukunft ist nicht erlaubt.
 
 ### 7.13 Formatierte Mails als Standard
 

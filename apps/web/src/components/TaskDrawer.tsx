@@ -1,4 +1,4 @@
-import type { TaskDetail } from "@bauplaner/core";
+import { berlinDate, type TaskDetail } from "@bauplaner/core";
 import {
   Alert,
   Anchor,
@@ -46,6 +46,7 @@ const toDraft = (t: TaskDetail) => ({
   termin: t.termin,
   position: t.position?.id ?? null,
   kontakt: t.kontakt?.id ?? null,
+  erledigtAm: t.erledigtAm,
   beschreibung: t.beschreibung,
 });
 
@@ -84,20 +85,27 @@ function Form({ task }: { task: TaskDetail }) {
     <Stack>
       {task.archiviert && <Alert>Diese Aufgabe ist archiviert.</Alert>}
       <TaskCheckbox task={task} done={task.erledigtAm !== null} label="Erledigt" disabled={readOnly} />
-      {task.erledigtAm && (
-        <Text size="sm">
-          Erledigt am{" "}
-          <Anchor
-            size="sm"
-            renderRoot={(props) => (
-              <Link {...props} to="/tagebuch/$datum" params={{ datum: task.erledigtAm! }} />
-            )}
-          >
-            {formatDate(task.erledigtAm)}
-          </Anchor>
-        </Text>
-      )}
       <Stack component="form" onSubmit={submit}>
+        {task.erledigtAm && (
+          <DateInput
+            label="Erledigt am"
+            valueFormat="DD.MM.YYYY"
+            maxDate={berlinDate()}
+            disabled={readOnly}
+            value={draft.erledigtAm}
+            onChange={(value) => value && set("erledigtAm", value)}
+            description={
+              <Anchor
+                size="xs"
+                renderRoot={(props) => (
+                  <Link {...props} to="/tagebuch/$datum" params={{ datum: task.erledigtAm! }} />
+                )}
+              >
+                Im Tagebuch am {formatDate(task.erledigtAm)}
+              </Anchor>
+            }
+          />
+        )}
         <TextInput
           label="Titel"
           required

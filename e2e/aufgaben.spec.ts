@@ -65,3 +65,32 @@ test("Aufgabe bei der Position anlegen, Kontakt zuordnen, beim Kontakt sehen", a
   await expect(page.getByRole("button", { name: new RegExp(`${title} erledigt am`) })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("Erledigt-Datum nachträglich ändern", async ({ page, request }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const title = `Bauantrag abgeben ${info.project.name}${info.repeatEachIndex || ""}`;
+  const run = async (name: string, data: object) => {
+    const response = await request.post(`/api/befehle/${name}`, { data });
+    expect(response.ok(), await response.text()).toBe(true);
+    return response.json() as Promise<{ id: string }>;
+  };
+  const { id } = await run("aufgabe_anlegen", { titel: title });
+  await run("aufgabe_erledigen", { aufgabe: id });
+
+  await page.goto(`/aufgaben?aufgabe=${id}`);
+  const drawer = page.getByRole("dialog");
+  const done = drawer.getByRole("textbox", { name: "Erledigt am" });
+  await done.fill("03.03.2026");
+  await done.press("Tab");
+  await drawer.getByRole("button", { name: "Speichern" }).click();
+  await expect(drawer.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  await expect(done).toHaveValue("03.03.2026");
+  await done.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("erledigt-am.png"), animations: "disabled" });
+  await drawer.getByRole("link", { name: "Im Tagebuch am 03.03.2026" }).click();
+
+  await expect(page).toHaveURL(/\/tagebuch\/2026-03-03/);
+  await expect(page.getByRole("checkbox", { name: `${title} erledigt` })).toBeChecked();
+  expect(errors).toEqual([]);
+});

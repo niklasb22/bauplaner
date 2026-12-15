@@ -95,4 +95,34 @@ describe("Aufgaben", () => {
     expect((app.query("position_lesen", { position: roof }) as PositionDetail).aufgaben).toEqual([]);
     expect(() => run("aufgabe_aendern", { aufgabe: id, position: "Keller" })).toThrow("nicht gefunden");
   });
+
+  it("lassen sich nachträglich an einem anderen Tag abhaken", async () => {
+    const app = await openApp();
+    const run = (name: string, input: object) => app.execute(name, input, UI);
+    const day = (datum: string) =>
+      (app.query("tagebuch_lesen", { datum }) as DiaryDay).aufgaben.map((t) => t.titel);
+    const read = () => app.query("aufgabe_lesen", { aufgabe: id }) as TaskDetail;
+    const id = run("aufgabe_anlegen", { titel: "Bauantrag abgeben" }).id!;
+
+    run("aufgabe_erledigen", { aufgabe: id });
+    expect(read().erledigtAm).toBe(berlinDate());
+
+    // Der Tag der Erledigung lässt sich zusammen mit anderen Feldern ändern.
+    run("aufgabe_aendern", {
+      aufgabe: id,
+      titel: "Bauantrag eingereicht",
+      erledigtAm: shift(-10),
+      erwarteteVersion: 2,
+    });
+    expect(read()).toMatchObject({ titel: "Bauantrag eingereicht", erledigtAm: shift(-10), version: 4 });
+    expect(day(shift(-10))).toEqual(["Bauantrag eingereicht"]);
+    expect(day(berlinDate())).toEqual([]);
+    // Derselbe Tag ändert nichts, ein Tag in der Zukunft geht nicht.
+    expect(run("aufgabe_aendern", { aufgabe: id, erledigtAm: shift(-10) }).geaendert).toBe(false);
+    expect(() => run("aufgabe_aendern", { aufgabe: id, erledigtAm: shift(1) })).toThrow("Zukunft");
+    expect(() => run("aufgabe_erledigen", { aufgabe: id, datum: shift(1) })).toThrow("Zukunft");
+
+    run("aufgabe_aendern", { aufgabe: id, erledigtAm: null });
+    expect(read().erledigtAm).toBeNull();
+  });
 });

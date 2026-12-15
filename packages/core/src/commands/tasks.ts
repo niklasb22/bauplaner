@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { berlinDate } from "../diary.ts";
-import { type Command, defineCommand } from "../registry.ts";
-import type { State } from "../state.ts";
+import { DomainError } from "../errors.ts";
+import { type Command, defineCommand, type NewEvent } from "../registry.ts";
+import type { State, Task } from "../state.ts";
 import { resolveTask } from "../tasks.ts";
 import { resolveContact, resolvePosition } from "../tree.ts";
 import { contactRef, expectedVersion, positionRef } from "./shared.ts";
@@ -13,6 +14,21 @@ const due = z.iso.date().describe("Zieltermin im Format JJJJ-MM-TT");
 const taskRef = z.string().describe("ID oder Titel einer Aufgabe");
 const position = positionRef.describe("Position, um die es geht (ID, Name oder Pfad)");
 const contact = contactRef.describe("Kontakt, mit dem die Aufgabe zu tun hat");
+
+const done = z.iso.date().describe("Tag der Erledigung im Format JJJJ-MM-TT");
+
+/** Abhaken an einem Tag (null: wieder öffnen); nichts, wenn es schon so ist. */
+function completion(task: Task, date: string | null, expectedVersion?: number): NewEvent[] {
+  if (date === (task.doneDate ?? null)) return [];
+  if (date && date > berlinDate()) {
+    throw new DomainError("ungueltig", "Eine Aufgabe lässt sich nicht für einen Tag in der Zukunft abhaken.");
+  }
+  return [
+    date
+      ? { streamId: stream(task.id), type: "TaskCompleted", data: { taskId: task.id, date }, expectedVersion }
+      : { streamId: stream(task.id), type: "TaskReopened", data: { taskId: task.id }, expectedVersion },
+  ];
+}
 
 /** Position und Kontakt als IDs; null entfernt, undefined lässt unverändert. */
 const links = (state: State, input: { position?: string | null; kontakt?: string | null }) => ({
@@ -61,7 +77,9 @@ export const taskCommands: Command[] = [
   defineCommand({
     name: "aufgabe_aendern",
     title: "Aufgabe ändern",
-    description: "Ändert Titel, Beschreibung, Zieltermin, Position oder Kontakt.",
+    description:
+      "Ändert Titel, Beschreibung, Zieltermin, Position, Kontakt oder den Tag der Erledigung, etwa wenn eine " +
+      "Aufgabe nachträglich abgehakt wurde.",
     input: z.object({
       aufgabe: taskRef,
       titel: title.optional(),
@@ -69,6 +87,7 @@ export const taskCommands: Command[] = [
       termin: due.nullable().optional().describe("null entfernt den Zieltermin"),
       position: position.nullable().optional().describe("null entfernt die Position"),
       kontakt: contact.nullable().optional().describe("null entfernt den Kontakt"),
+      erledigtAm: done.nullable().optional().describe("null öffnet die Aufgabe wieder"),
       erwarteteVersion: expectedVersion,
     }),
     handle(state, input) {
@@ -82,14 +101,18 @@ export const taskCommands: Command[] = [
         ...(positionId !== undefined && positionId !== task.positionId && { positionId }),
         ...(contactId !== undefined && contactId !== task.contactId && { contactId }),
       };
-      if (Object.keys(changes).length === 0) return [];
       return [
-        {
-          streamId: stream(task.id),
-          type: "TaskChanged",
-          data: { taskId: task.id, ...changes },
-          expectedVersion: input.erwarteteVersion,
-        },
+        ...(Object.keys(changes).length > 0
+          ? [
+              {
+                streamId: stream(task.id),
+                type: "TaskChanged" as const,
+                data: { taskId: task.id, ...changes },
+                expectedVersion: input.erwarteteVersion,
+              },
+            ]
+          : []),
+        ...(input.erledigtAm !== undefined ? completion(task, input.erledigtAm, input.erwarteteVersion) : []),
       ];
     },
   }),
@@ -99,21 +122,15 @@ export const taskCommands: Command[] = [
     description: "Hakt eine Aufgabe ab. Sie steht danach im Tagebuch beim Tag der Erledigung.",
     input: z.object({
       aufgabe: taskRef,
-      datum: z.iso.date().optional().describe("Tag der Erledigung, ohne Angabe heute"),
+      datum: done.optional().describe("Tag der Erledigung, ohne Angabe heute"),
       erwarteteVersion: expectedVersion,
     }),
     handle(state, input) {
-      const task = resolveTask(state, input.aufgabe);
-      const date = input.datum ?? berlinDate();
-      if (task.doneDate === date) return [];
-      return [
-        {
-          streamId: stream(task.id),
-          type: "TaskCompleted",
-          data: { taskId: task.id, date },
-          expectedVersion: input.erwarteteVersion,
-        },
-      ];
+      return completion(
+        resolveTask(state, input.aufgabe),
+        input.datum ?? berlinDate(),
+        input.erwarteteVersion,
+      );
     },
   }),
   defineCommand({
@@ -122,16 +139,7 @@ export const taskCommands: Command[] = [
     description: "Nimmt die Erledigung zurück.",
     input: z.object({ aufgabe: taskRef, erwarteteVersion: expectedVersion }),
     handle(state, input) {
-      const task = resolveTask(state, input.aufgabe);
-      if (!task.doneDate) return [];
-      return [
-        {
-          streamId: stream(task.id),
-          type: "TaskReopened",
-          data: { taskId: task.id },
-          expectedVersion: input.erwarteteVersion,
-        },
-      ];
+      return completion(resolveTask(state, input.aufgabe), null, input.erwarteteVersion);
     },
   }),
   ...[true, false].map((archive) =>
