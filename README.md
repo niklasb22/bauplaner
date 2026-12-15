@@ -270,8 +270,34 @@ pnpm build && pnpm start   # gebaute App auf http://127.0.0.1:3000
 Vor dem ersten `pnpm test:e2e` einmalig: `pnpm exec playwright install webkit firefox`.
 Die Daten liegen beim Entwickeln in `data/`.
 
-Die Version steht in `package.json`, `apps/server/src/config.ts` und `docker-compose.example.yml`; ein Test
-prüft, dass sie übereinstimmen.
+Die Version steht in den `package.json`, `apps/server/src/config.ts` und `docker-compose.example.yml`; ein Test
+prüft, dass sie übereinstimmen. Von Hand ändert man sie nicht, das erledigt release-please (siehe unten).
+
+### Commits und Releases
+
+Commit-Nachrichten folgen [Conventional Commits](https://www.conventionalcommits.org/de/v1.0.0/):
+`<Typ>(<Bereich>): <Beschreibung>`, etwa `feat(aufgaben): Erledigt-Datum änderbar` oder `fix(export): …`.
+`feat` erhöht die mittlere Stelle der Version, `fix` und `perf` die letzte; ein `!` nach dem Typ oder ein
+`BREAKING CHANGE:` im Text die erste. `docs`, `refactor`, `test`, `build`, `ci`, `chore` und `style` lösen kein
+Release aus. Die CI prüft die Nachrichten; lokal prüft sie ein Hook nach einmaligem
+`git config core.hooksPath .githooks`.
+
+GitHub Actions (`.github/workflows`):
+
+- **CI** prüft jeden Pull Request: Commit-Nachrichten, Lint, Typen, Unit-Tests, Oberflächentests in allen
+  vier Browsern und das Docker-Image mit dem Rauchtest.
+- **Release** läuft auf `main`: erst dieselben Prüfungen, dann hält release-please einen Pull Request
+  „chore(main): Version x.y.z“ aktuell, mit Changelog und neuer Versionsnummer an allen Fundstellen. Wird er
+  gemergt, entstehen Tag `vx.y.z`, GitHub-Release und das Image `niklasbautz/bauplaner` als `x.y.z`, `x.y` und
+  `latest` für amd64 und arm64.
+
+Einmalig im GitHub-Repository einzurichten:
+
+- Secrets `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN` (Docker-Hub-Zugangstoken mit Schreibrecht).
+- Unter Settings → Actions → General: „Allow GitHub Actions to create and approve pull requests“.
+- Optional Secret `RELEASE_PLEASE_TOKEN` (Fine-grained Token mit Contents und Pull requests: Read and write).
+  Ohne ihn laufen im Release-PR keine Prüfungen, weil GitHub für Änderungen durch `GITHUB_TOKEN` keine
+  Workflows startet.
 
 ### Image selbst bauen und veröffentlichen
 
@@ -279,7 +305,8 @@ Selbst bauen geht im Git-Klon: in `docker-compose.yml` die Zeile `build: .` eink
 `docker compose up -d --build`. Git-Tag und Commit werden beim Bauen übernommen; ohne den Ordner `.git`
 steht beim Commit „unbekannt“.
 
-Neue Version veröffentlichen, nachdem sie getaggt ist (`git tag -a v<version>`):
+Von Hand veröffentlichen, falls die Actions einmal nicht zur Verfügung stehen, nachdem die Version getaggt ist
+(`git tag -a v<version>`):
 
 ```sh
 docker buildx build --platform linux/amd64,linux/arm64 \

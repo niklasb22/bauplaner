@@ -1,0 +1,3 @@
+#!/bin/sh
+# Einschalten mit: git config core.hooksPath .githooks
+exec node scripts/check-commits.mjs --datei "$1"

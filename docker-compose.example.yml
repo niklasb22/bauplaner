@@ -1,7 +1,7 @@
 services:
   bauplaner:
     # Immer mit Versionsnummer, nie nur "latest": So lässt sich zur vorigen Version zurückkehren.
-    image: niklasbautz/bauplaner:1.1.0
+    image: niklasbautz/bauplaner:1.1.0 # x-release-please-version
     # Selbst bauen statt herunterladen: im Git-Klon die nächste Zeile einkommentieren.
     # build: .
     restart: unless-stopped

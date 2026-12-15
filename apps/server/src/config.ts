@@ -1,7 +1,7 @@
 import path from "node:path";
 import { OPEN_METEO, type OpenMeteoUrls } from "./weather.ts";
 
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.1.0"; // x-release-please-version
 
 export interface Config {
   dataDir: string;

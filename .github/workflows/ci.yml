@@ -1,0 +1,104 @@
+# Prüft jeden Pull Request. Auf main ruft der Release-Workflow diese Prüfungen auf, bevor er veröffentlicht.
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  commits:
+    name: Conventional Commits
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Commit-Nachrichten prüfen
+        run: node scripts/check-commits.mjs "$FROM..$TO"
+        env:
+          FROM: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TO: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  pruefen:
+    name: Lint, Typen, Unit-Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Tests lesen Tag und Commit aus Git.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  oberflaeche:
+    name: Oberflächentests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Chromium dient auch dem PDF-Export des Servers.
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: oberflaechentests
+          path: test-results/
+          retention-days: 7
+
+  image:
+    name: Docker-Image mit Rauchtest
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          # Der Ordner statt des Git-Kontexts, damit .git für Tag und Commit mitkommt.
+          context: .
+          load: true
+          tags: bauplaner:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Container starten
+        run: |
+          docker run -d --name bauplaner --init -p 3000:3000 bauplaner:ci
+          for i in $(seq 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' bauplaner)" = healthy ] && exit 0
+            sleep 2
+          done
+          exit 1
+      - run: node scripts/smoke.mjs http://127.0.0.1:3000
+      - name: Protokoll des Containers
+        if: failure()
+        run: docker logs bauplaner
