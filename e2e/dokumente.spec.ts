@@ -38,7 +38,7 @@ test("Dokumente hochladen, zuordnen und aus dem Tagebuch darauf verweisen", asyn
   await page.screenshot({ path: info.outputPath("dokument.png") });
 
   // Im Tagebuch eine Datei anhängen und mit @ auf die Rechnung verweisen.
-  const day = `2027-06-0${["desktop", "handy", "iphone", "firefox"].indexOf(suffix) + 1}`;
+  const day = `2027-06-0${["desktop", "iphone"].indexOf(suffix) + 1}`;
   await page.goto(`/tagebuch/${day}`);
   const editor = page.getByRole("textbox", { name: "Eintrag" });
   chooser = page.waitForEvent("filechooser");
@@ -79,7 +79,7 @@ test("E-Mail ablegen, lesen und im Tagebuch wiederfinden", async ({ page }, info
   page.on("request", (r) => r.url().includes("example.invalid") && outside.add(r));
   page.on("requestfailed", (r) => r.failure()?.errorText === "csp" && outside.delete(r));
   const suffix = info.project.name;
-  const day = ["desktop", "handy", "iphone", "firefox"].indexOf(suffix) + 1;
+  const day = ["desktop", "iphone"].indexOf(suffix) + 1;
   const eml = [
     `Message-ID: <kueche-${suffix}@example.de>`,
     "From: Planung <planung@example.de>",
@@ -133,7 +133,7 @@ test("Plan ablegen, neue Fassung mit Datum, sichtbar im Tagebuch", async ({ page
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const suffix = info.project.name;
-  const day = ["desktop", "handy", "iphone", "firefox"].indexOf(suffix) + 1;
+  const day = ["desktop", "iphone"].indexOf(suffix) + 1;
   await request.post("/api/befehle/position_anlegen", { data: { name: `Einbauküche ${suffix}` } });
   const file = (text: string) => ({
     name: `Küchenplan ${suffix}.pdf`,

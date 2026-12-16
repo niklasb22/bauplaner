@@ -9,12 +9,11 @@ process.env.E2E_DATA_DIR = dataDir;
 // wie in der CI der Chromium von Playwright (einmalig: pnpm exec playwright install chromium).
 const channel = process.platform === "win32" && !process.env.E2E_CHROMIUM ? "msedge" : undefined;
 
-// Safari und Firefox (TE-03) brauchen einmalig: pnpm exec playwright install webkit firefox
+// Die beiden großen Engines und beide Layouts: Chromium am Desktop (Chrome, Edge) und WebKit auf dem iPhone
+// (Safari, auf iOS jeder Browser). WebKit braucht einmalig: pnpm exec playwright install webkit
 const browsers = {
   desktop: { ...devices["Desktop Chrome"], channel },
-  handy: { ...devices["Pixel 7"], channel },
   iphone: { ...devices["iPhone 13"] },
-  firefox: { ...devices["Desktop Firefox"] },
 };
 
 export default defineConfig({

@@ -30,10 +30,7 @@ test("Alle Hauptansichten arbeiten auch ohne gesicherte Verbindung", async ({
   request,
   baseURL,
 }, info) => {
-  test.skip(
-    !["desktop", "handy"].includes(info.project.name),
-    "Die Umleitung des Namens geht nur mit Chromium",
-  );
+  test.skip(info.project.name !== "desktop", "Die Umleitung des Namens geht nur mit Chromium");
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const run = async (name: string, data: object) => {

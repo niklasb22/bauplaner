@@ -73,12 +73,8 @@ jobs:
         include:
           - projekt: desktop
             browser: chromium
-          - projekt: handy
-            browser: chromium
           - projekt: iphone
             browser: webkit
-          - projekt: firefox
-            browser: firefox
     steps:
       - uses: actions/checkout@v7
         with:

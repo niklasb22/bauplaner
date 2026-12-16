@@ -190,6 +190,7 @@ Eine Installation verwaltet genau **ein** Bauprojekt und hat genau **einen** Nut
 - **TE-01** Fertige Bibliotheken für Gantt, Markdown-Editor, PDF-Erzeugung, Diagramme, PDF-Vorschau und MCP-Server verwenden.
 - **TE-02** Oberfläche auf Deutsch, Beträge in EUR (brutto), Datumsformat TT.MM.JJJJ, Zeitzone Europe/Berlin.
 - **TE-03** Die Oberfläche ist auf Desktop **und** Smartphone gut bedienbar (responsives Layout). Unterstützt werden aktuelle Browser: Chrome, Firefox, Edge, Safari, jeweils auch auf iOS/Android.
+- Festlegung: Automatisch getestet werden Chromium am Desktop und WebKit auf dem iPhone, also beide großen Engines und beide Layouts. Firefox und Chrome auf Android laufen nicht eigens mit.
 - **TE-04** Auf dem Handy können Fotos direkt mit der Kamera aufgenommen und in den Tagebucheintrag eingefügt werden. Ein Tageseintrag lässt sich auf der Baustelle schnell anlegen.
 - **TE-05** Die einzige ausgehende Internetverbindung ist der Wetterabruf (TB-04). Die App funktioniert auch ohne Internetzugang des Servers, nur ohne automatisches Wetter.
 

@@ -26,8 +26,7 @@ test("Fotos landen auf Wunsch am Tag ihrer Aufnahme", async ({ page }, info) => 
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   // Eigene Tage je Gerät, alle teilen sich den Datenbestand.
-  const offset =
-    ["desktop", "handy", "iphone", "firefox"].indexOf(info.project.name) * 4 + info.repeatEachIndex * 20;
+  const offset = ["desktop", "iphone"].indexOf(info.project.name) * 4 + info.repeatEachIndex * 20;
   const shift = (days: number) => new Date(Date.UTC(2025, 6, 10 + offset + days)).toISOString().slice(0, 10);
   const day = shift(0);
   const before = shift(-2);

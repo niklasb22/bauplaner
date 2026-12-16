@@ -47,7 +47,7 @@ test("Eine schon abgelegte Datei wird erkannt, auch unter anderem Namen", async 
   await expect(page.getByText(`Gutachten ${suffix}`)).toHaveCount(1);
 
   // Im Text: ein Link auf das vorhandene Dokument statt einer Kopie.
-  const day = `2027-08-0${["desktop", "handy", "iphone", "firefox"].indexOf(info.project.name) + 1}`;
+  const day = `2027-08-0${["desktop", "iphone"].indexOf(info.project.name) + 1}`;
   await page.goto(`/tagebuch/${day}`);
   const editor = page.getByRole("textbox", { name: "Eintrag" });
   await drop(page, editor, `foto-${suffix}.txt`, content);
