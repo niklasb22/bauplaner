@@ -267,7 +267,9 @@ pnpm build && pnpm start   # gebaute App auf http://127.0.0.1:3000
 | `pnpm typecheck` / `pnpm lint` / `pnpm format` | Prüfen und formatieren |
 | `pnpm smoke <Adresse>` | laufende Installation prüfen |
 
-Vor dem ersten `pnpm test:e2e` einmalig: `pnpm exec playwright install webkit firefox`.
+Vor dem ersten `pnpm test:e2e` einmalig: `pnpm exec playwright install webkit firefox`. Unter Windows laufen
+die Chromium-Tests in Edge; mit `E2E_CHROMIUM=1` stattdessen im Chromium von Playwright wie in der CI (einmalig
+`pnpm exec playwright install chromium`).
 Die Daten liegen beim Entwickeln in `data/`.
 
 Die Version steht in den `package.json`, `apps/server/src/config.ts` und `docker-compose.example.yml`; ein Test

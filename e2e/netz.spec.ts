@@ -8,8 +8,22 @@ const require = createRequire(path.resolve("apps/server/package.json"));
 const { PDFDocument } = require("pdf-lib") as typeof import("../apps/server/node_modules/pdf-lib");
 
 const HOST = "bauplaner.test";
-// Der Name zeigt nur innerhalb dieses Testbrowsers auf den eigenen Rechner.
-test.use({ launchOptions: { args: [`--host-resolver-rules=MAP ${HOST} 127.0.0.1`] } });
+// Der Name zeigt nur innerhalb dieses Testbrowsers auf den eigenen Rechner. Nur Chromium kennt den Schalter,
+// WebKit unter Linux startet mit ihm gar nicht erst.
+test.use({
+  launchOptions: [
+    async ({ browserName, launchOptions }, use) =>
+      use(
+        browserName === "chromium"
+          ? {
+              ...launchOptions,
+              args: [...(launchOptions.args ?? []), `--host-resolver-rules=MAP ${HOST} 127.0.0.1`],
+            }
+          : launchOptions,
+      ),
+    { scope: "worker" },
+  ],
+});
 
 test("Alle Hauptansichten arbeiten auch ohne gesicherte Verbindung", async ({
   page,
