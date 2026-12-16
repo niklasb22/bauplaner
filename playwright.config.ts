@@ -5,8 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 const dataDir = process.env.E2E_DATA_DIR ?? fs.mkdtempSync(path.join(os.tmpdir(), "bauplaner-e2e-"));
 process.env.E2E_DATA_DIR = dataDir;
-// Unter Windows ist Edge vorhanden, es muss kein Chromium heruntergeladen werden.
-const channel = process.platform === "win32" ? "msedge" : undefined;
+// Unter Windows ist Edge vorhanden, es muss kein Chromium heruntergeladen werden. Mit E2E_CHROMIUM=1 läuft
+// wie in der CI der Chromium von Playwright (einmalig: pnpm exec playwright install chromium).
+const channel = process.platform === "win32" && !process.env.E2E_CHROMIUM ? "msedge" : undefined;
 
 // Safari und Firefox (TE-03) brauchen einmalig: pnpm exec playwright install webkit firefox
 const browsers = {

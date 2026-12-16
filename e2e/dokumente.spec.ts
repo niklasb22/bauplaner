@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Request, test } from "@playwright/test";
 
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
 
@@ -74,8 +74,10 @@ test("Dokumente hochladen, zuordnen und aus dem Tagebuch darauf verweisen", asyn
 test("E-Mail ablegen, lesen und im Tagebuch wiederfinden", async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  const outside: string[] = [];
-  page.on("request", (r) => r.url().includes("example.invalid") && outside.push(r.url()));
+  // Chromium meldet die Anfrage und sperrt sie dann wegen der Content-Security-Policy. Zählt nur, was durchkam.
+  const outside = new Set<Request>();
+  page.on("request", (r) => r.url().includes("example.invalid") && outside.add(r));
+  page.on("requestfailed", (r) => r.failure()?.errorText === "csp" && outside.delete(r));
   const suffix = info.project.name;
   const day = ["desktop", "handy", "iphone", "firefox"].indexOf(suffix) + 1;
   const eml = [
@@ -123,7 +125,7 @@ test("E-Mail ablegen, lesen und im Tagebuch wiederfinden", async ({ page }, info
   await expect(page).toHaveURL(new RegExp(`/tagebuch/2027-06-0${day}\\?dokument=`));
 
   expect(await page.title()).not.toBe("gekapert");
-  expect(outside).toEqual([]);
+  expect([...outside].map((r) => r.url())).toEqual([]);
   expect(errors).toEqual([]);
 });
 
