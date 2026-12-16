@@ -22,6 +22,11 @@ export default defineConfig({
   workers: 1,
   // Hängt ein Browser, bricht der Lauf ab, statt ewig zu warten. Normal dauert er wenige Minuten.
   globalTimeout: 15 * 60_000,
+  // In der CI: ein zweiter Versuch, bevor ein wackliger Test den Lauf rot macht (er steht dann als „flaky“
+  // im Bericht), Zeiten je Test im Protokoll und Fehler als Anmerkung am Code.
+  retries: process.env.CI ? 1 : 0,
+  forbidOnly: !!process.env.CI,
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: { locale: "de-DE" },
   projects: Object.entries(browsers).map(([name, device], i) => ({
     name,
