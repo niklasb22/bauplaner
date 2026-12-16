@@ -263,7 +263,7 @@ pnpm build && pnpm start   # gebaute App auf http://127.0.0.1:3000
 | Befehl | Zweck |
 |---|---|
 | `pnpm test` | Unit- und Integrationstests |
-| `pnpm test:e2e` | Oberflächentests am Desktop (Edge bzw. Chromium) und auf dem iPhone (WebKit) |
+| `pnpm test:e2e` | Oberflächentests: alle am Desktop (Edge bzw. Chromium), die mit Tag `@mobil` auch auf dem iPhone (WebKit) |
 | `pnpm typecheck` / `pnpm lint` / `pnpm format` | Prüfen und formatieren |
 | `pnpm smoke <Adresse>` | laufende Installation prüfen |
 

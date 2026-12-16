@@ -9,11 +9,12 @@ process.env.E2E_DATA_DIR = dataDir;
 // wie in der CI der Chromium von Playwright (einmalig: pnpm exec playwright install chromium).
 const channel = process.platform === "win32" && !process.env.E2E_CHROMIUM ? "msedge" : undefined;
 
-// Die beiden großen Engines und beide Layouts: Chromium am Desktop (Chrome, Edge) und WebKit auf dem iPhone
-// (Safari, auf iOS jeder Browser). WebKit braucht einmalig: pnpm exec playwright install webkit
+// Die beiden großen Engines und beide Layouts: Chromium am Desktop (Chrome, Edge) mit allen Tests und WebKit
+// auf dem iPhone (Safari, auf iOS jeder Browser) mit dem, was man auf der Baustelle braucht: Tests mit dem
+// Tag @mobil. WebKit braucht einmalig: pnpm exec playwright install webkit
 const browsers = {
-  desktop: { ...devices["Desktop Chrome"], channel },
-  iphone: { ...devices["iPhone 13"] },
+  desktop: { use: { ...devices["Desktop Chrome"], channel } },
+  iphone: { use: devices["iPhone 13"], grep: /@mobil/ },
 };
 
 export default defineConfig({
@@ -27,9 +28,10 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: { locale: "de-DE" },
-  projects: Object.entries(browsers).map(([name, device], i) => ({
+  projects: Object.entries(browsers).map(([name, project], i) => ({
+    ...project,
     name,
-    use: { ...device, baseURL: `http://127.0.0.1:${3191 + i}` },
+    use: { ...project.use, baseURL: `http://127.0.0.1:${3191 + i}` },
   })),
   webServer: [
     { command: "node e2e/fakeWeather.mjs 3198", port: 3198 },

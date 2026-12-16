@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("Aufgabe anlegen, im Tagebuch abhaken", async ({ page }, info) => {
+test("Aufgabe anlegen, im Tagebuch abhaken", { tag: "@mobil" }, async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const title = `Daten an die Bank ${info.project.name}`;

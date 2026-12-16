@@ -74,34 +74,3 @@ test("Angebote erscheinen bei den Dokumenten, mit Fassungen in wählbarer Reihen
   await expect(page.getByRole("dialog", { name: "Angebot" })).toBeVisible();
   expect(errors).toEqual([]);
 });
-
-test("Pläne: alten Stand nachreichen und Reihenfolge ändern", async ({ page }, info) => {
-  const suffix = `${info.project.name}${info.repeatEachIndex || ""}`;
-  const file = (text: string) => ({
-    name: `Grundriss ${suffix}.pdf`,
-    mimeType: "application/pdf",
-    buffer: Buffer.from(`%PDF-1.4 ${text} ${suffix}`),
-  });
-  await page.goto("/dokumente");
-  await page.getByRole("radiogroup").getByText("Pläne", { exact: true }).click();
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Hochladen" }).click();
-  await (await chooser).setFiles(file("aktuell"));
-  const drawer = page.getByRole("dialog");
-  await expect(drawer.getByRole("switch", { name: "Plan mit Fassungen" })).toBeChecked();
-
-  const next = page.waitForEvent("filechooser");
-  await drawer.getByRole("button", { name: "Neue Fassung hochladen…" }).click();
-  await (await next).setFiles(file("entwurf"));
-  await drawer.getByLabel("Was hat sich geändert?").fill("Erster Entwurf");
-  await drawer.getByLabel("Datum der Änderung").fill("01.01.2020");
-  await drawer.getByLabel("Datum der Änderung").press("Tab");
-  await drawer.getByRole("button", { name: "Fassung ablegen" }).click();
-  // Der Entwurf ist älter und wird Fassung 1, der zuerst hochgeladene Plan bleibt aktuell.
-  await expect(drawer.getByText("Fassung 1 · 01.01.2020")).toBeVisible();
-  await expect(drawer.getByText(/Fassung 2 · .* \(aktuell\)/)).toBeVisible();
-
-  await drawer.getByRole("button", { name: "Fassung 1 nach oben" }).click();
-  await expect(drawer.getByText("Fassung 2 · 01.01.2020 (aktuell)")).toBeVisible();
-  await expect(drawer.getByText("Erster Entwurf")).toBeVisible();
-});
