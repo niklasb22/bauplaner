@@ -263,11 +263,11 @@ pnpm build && pnpm start   # gebaute App auf http://127.0.0.1:3000
 | Befehl | Zweck |
 |---|---|
 | `pnpm test` | Unit- und Integrationstests |
-| `pnpm test:e2e` | Oberflächentests in Edge, Android, iPhone (WebKit) und Firefox |
+| `pnpm test:e2e` | Oberflächentests: alle am Desktop (Edge bzw. Chromium), die mit Tag `@mobil` auch auf dem iPhone (WebKit) |
 | `pnpm typecheck` / `pnpm lint` / `pnpm format` | Prüfen und formatieren |
 | `pnpm smoke <Adresse>` | laufende Installation prüfen |
 
-Vor dem ersten `pnpm test:e2e` einmalig: `pnpm exec playwright install webkit firefox`. Unter Windows laufen
+Vor dem ersten `pnpm test:e2e` einmalig: `pnpm exec playwright install webkit`. Unter Windows laufen
 die Chromium-Tests in Edge; mit `E2E_CHROMIUM=1` stattdessen im Chromium von Playwright wie in der CI (einmalig
 `pnpm exec playwright install chromium`).
 Die Daten liegen beim Entwickeln in `data/`.
@@ -286,12 +286,19 @@ Release aus. Die CI prüft die Nachrichten; lokal prüft sie ein Hook nach einma
 
 GitHub Actions (`.github/workflows`):
 
-- **CI** prüft jeden Pull Request: Commit-Nachrichten, Lint, Typen, Unit-Tests, Oberflächentests in allen
-  vier Browsern und das Docker-Image mit dem Rauchtest.
-- **Release** läuft auf `main`: erst dieselben Prüfungen, dann hält release-please einen Pull Request
-  „chore(main): Version x.y.z“ aktuell, mit Changelog und neuer Versionsnummer an allen Fundstellen. Wird er
-  gemergt, entstehen Tag `vx.y.z`, GitHub-Release und das Image `niklasbautz/bauplaner` als `x.y.z`, `x.y` und
-  `latest` für amd64 und arm64.
+- **CI** prüft jeden Pull Request: Commit-Nachrichten, Lint, Typen und Unit-Tests immer. Die Oberflächentests
+  laufen je Browser auf einem eigenen Runner gleichzeitig, aber nur, wenn sich mehr als Markdown geändert hat.
+  Das Docker-Image mit Rauchtest kommt nur dazu, wenn Dockerfile, Abhängigkeiten, Rauchtest oder PDF-Export
+  betroffen sind. Ändern sich die Workflows selbst, läuft alles; von Hand gestartet (Actions → CI → Run
+  workflow) ebenfalls. Die Regeln stehen in `scripts/ci-umfang.sh`.
+- **Release** läuft auf `main`: nur die schnellen Prüfungen, der Rest lief schon im Pull Request. Dann hält
+  release-please einen Pull Request „chore(main): Version x.y.z“ aktuell, mit Changelog und neuer
+  Versionsnummer an allen Fundstellen; dort laufen ebenfalls nur die schnellen Prüfungen. Wird er gemergt,
+  entstehen Tag `vx.y.z` und GitHub-Release. Das Image entsteht je Plattform auf eigener Hardware (amd64 und
+  arm64), besteht dort den Rauchtest samt PDF-Export und wird dann als `niklasbautz/bauplaner` mit `x.y.z`,
+  `x.y` und `latest` veröffentlicht.
+
+Weil `main` nicht noch einmal voll geprüft wird, sollte alles über Pull Requests kommen.
 
 Einmalig im GitHub-Repository einzurichten:
 

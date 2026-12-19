@@ -1,5 +1,5 @@
-# Auf main: erst alle Prüfungen, dann pflegt release-please den Release-PR. Wird er gemergt, entstehen Tag,
-# GitHub-Release und das Docker-Image für amd64 und arm64.
+# Auf main: erst die schnellen Prüfungen (der Rest lief schon im Pull Request), dann pflegt release-please
+# den Release-PR. Wird er gemergt, entstehen Tag, GitHub-Release und das Docker-Image für amd64 und arm64.
 name: Release
 
 on:
@@ -40,18 +40,77 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+  # Jede Plattform baut auf eigener Hardware statt unter Emulation, wird dort mit dem Rauchtest geprüft
+  # (auch der PDF-Export) und erst dann hochgeladen, zunächst nur unter ihrem Digest.
   image:
-    name: Docker-Image veröffentlichen
+    name: Docker-Image (${{ matrix.platform }})
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
+      - name: Cache-Name
+        run: echo "SCOPE=${PLATFORM//\//-}" >>"$GITHUB_ENV"
+        env:
+          PLATFORM: ${{ matrix.platform }}
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release-please.outputs.tag }}
           # Der Tag wird beim Bauen in die Anwendung geschrieben.
           fetch-depth: 0
-      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          load: true
+          tags: bauplaner:release
+          cache-from: type=gha,scope=${{ env.SCOPE }}
+          cache-to: type=gha,scope=${{ env.SCOPE }},mode=max
+      - uses: ./.github/actions/rauchtest
+        with:
+          image: bauplaner:release
+      # Alles kommt aus dem Cache des vorigen Schritts.
+      - uses: docker/build-push-action@v7
+        id: push
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ env.SCOPE }}
+      - name: Digest merken
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ env.SCOPE }}
+          path: ${{ runner.temp }}/digests/*
+          retention-days: 1
+
+  # Fasst beide Plattformen unter den Tags x.y.z, x.y und latest zusammen.
+  tags:
+    name: Docker-Image veröffentlichen
+    needs: [release-please, image]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digest-*
+          merge-multiple: true
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
@@ -66,12 +125,12 @@ jobs:
             type=semver,pattern={{version}},value=${{ needs.release-please.outputs.tag }}
             type=semver,pattern={{major}}.{{minor}},value=${{ needs.release-please.outputs.tag }}
             type=raw,value=latest
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - name: Tags setzen
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          docker buildx imagetools create \
+            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<<"$DOCKER_METADATA_OUTPUT_JSON") \
+            $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}

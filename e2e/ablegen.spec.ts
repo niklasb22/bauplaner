@@ -57,7 +57,7 @@ test("Dateien lassen sich hineinziehen", async ({ page, request }, info) => {
   await drop(page, dialog.getByText("Noch keine Datei."), "beleg.pdf", "application/pdf", pdf("rechnung"));
   await expect(dialog.getByText("beleg.pdf")).toBeVisible();
 
-  const day = `2027-07-0${["desktop", "handy", "iphone", "firefox"].indexOf(suffix) + 1}`;
+  const day = `2027-07-0${["desktop", "iphone"].indexOf(suffix) + 1}`;
   await page.goto(`/tagebuch/${day}`);
   const editor = page.getByRole("textbox", { name: "Eintrag" });
   // Auch neben dem Textfeld, auf den Knöpfen darunter.

@@ -1,9 +1,12 @@
-# Prüft jeden Pull Request. Auf main ruft der Release-Workflow diese Prüfungen auf, bevor er veröffentlicht.
+# Prüft jeden Pull Request. Auf main ruft der Release-Workflow die schnellen Prüfungen auf, bevor er
+# veröffentlicht. Was teuer ist, läuft nur, wenn die Änderung es braucht (scripts/ci-umfang.sh).
 name: CI
 
 on:
   pull_request:
   workflow_call:
+  # Von Hand: alles, auch auf main.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,21 +16,31 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  commits:
-    name: Conventional Commits
+  umfang:
+    name: Commits und Umfang
     runs-on: ubuntu-24.04
+    outputs:
+      oberflaeche: ${{ steps.umfang.outputs.oberflaeche }}
+      image: ${{ steps.umfang.outputs.image }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
+      # Das Node der Runner-Images genügt für beide Skripte.
       - name: Commit-Nachrichten prüfen
-        run: node scripts/check-commits.mjs "$FROM..$TO"
+        if: github.event_name != 'workflow_dispatch'
+        run: node scripts/check-commits.mjs "$BASE..$HEAD"
         env:
-          FROM: ${{ github.event.pull_request.base.sha || github.event.before }}
-          TO: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Umfang bestimmen
+        id: umfang
+        run: bash scripts/ci-umfang.sh
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
 
   pruefen:
     name: Lint, Typen, Unit-Tests
@@ -48,9 +61,20 @@ jobs:
       - run: pnpm test
 
   oberflaeche:
-    name: Oberflächentests
+    name: Oberflächentests (${{ matrix.projekt }})
+    needs: umfang
+    if: needs.umfang.outputs.oberflaeche == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      # Je Browser ein eigener Runner: Die Läufe gehen gleichzeitig, jeder installiert nur seinen Browser.
+      matrix:
+        include:
+          - projekt: desktop
+            browser: chromium
+          - projekt: iphone
+            browser: webkit
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,18 +85,21 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Chromium dient auch dem PDF-Export des Servers.
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
-      - run: pnpm test:e2e
+      # Chromium braucht der Server immer, für den PDF-Export.
+      - run: pnpm exec playwright install --with-deps chromium ${{ matrix.browser != 'chromium' && matrix.browser || '' }}
+      - run: pnpm build
+      - run: pnpm exec playwright test --project=${{ matrix.projekt }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: oberflaechentests
+          name: oberflaechentests-${{ matrix.projekt }}
           path: test-results/
           retention-days: 7
 
   image:
     name: Docker-Image mit Rauchtest
+    needs: umfang
+    if: needs.umfang.outputs.image == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -85,20 +112,9 @@ jobs:
           context: .
           load: true
           tags: bauplaner:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - uses: actions/setup-node@v7
+          # Derselbe Cache wie beim Release für amd64.
+          cache-from: type=gha,scope=linux-amd64
+          cache-to: type=gha,scope=linux-amd64,mode=max
+      - uses: ./.github/actions/rauchtest
         with:
-          node-version: 24
-      - name: Container starten
-        run: |
-          docker run -d --name bauplaner --init -p 3000:3000 bauplaner:ci
-          for i in $(seq 30); do
-            [ "$(docker inspect -f '{{.State.Health.Status}}' bauplaner)" = healthy ] && exit 0
-            sleep 2
-          done
-          exit 1
-      - run: node scripts/smoke.mjs http://127.0.0.1:3000
-      - name: Protokoll des Containers
-        if: failure()
-        run: docker logs bauplaner
+          image: bauplaner:ci
