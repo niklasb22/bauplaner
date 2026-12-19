@@ -279,10 +279,14 @@ prüft, dass sie übereinstimmen. Von Hand ändert man sie nicht, das erledigt r
 
 Commit-Nachrichten folgen [Conventional Commits](https://www.conventionalcommits.org/de/v1.0.0/):
 `<Typ>(<Bereich>): <Beschreibung>`, etwa `feat(aufgaben): Erledigt-Datum änderbar` oder `fix(export): …`.
-`feat` erhöht die mittlere Stelle der Version, `fix` und `perf` die letzte; ein `!` nach dem Typ oder ein
+`feat` erhöht die mittlere Stelle der Version, `fix`, `perf` und `deps` die letzte. Ein `!` nach dem Typ oder ein
 `BREAKING CHANGE:` im Text die erste. `docs`, `refactor`, `test`, `build`, `ci`, `chore` und `style` lösen kein
 Release aus. Die CI prüft die Nachrichten; lokal prüft sie ein Hook nach einmaligem
 `git config core.hooksPath .githooks`.
+
+Dependabot prüft montags die Pakete im pnpm-Workspace, GitHub Actions und das Node-Basisimage im
+Dockerfile. Beim Squash-Merge den Titel mit `deps(npm):`, `deps(actions):` oder `deps(docker):` beibehalten.
+So erscheinen die Updates im Changelog und in den GitHub-Release-Notes unter „Abhängigkeiten“.
 
 GitHub Actions (`.github/workflows`):
 

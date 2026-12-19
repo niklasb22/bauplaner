@@ -8,6 +8,7 @@
     { "type": "feat", "section": "Neu" },
     { "type": "fix", "section": "Behoben" },
     { "type": "perf", "section": "Schneller" },
+    { "type": "deps", "section": "Abhängigkeiten" },
     { "type": "revert", "section": "Zurückgenommen" },
     { "type": "docs", "section": "Dokumentation", "hidden": true },
     { "type": "refactor", "section": "Umbau", "hidden": true },

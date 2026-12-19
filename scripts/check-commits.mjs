@@ -5,7 +5,20 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 
-const TYPES = ["feat", "fix", "perf", "refactor", "docs", "test", "build", "ci", "chore", "style", "revert"];
+const TYPES = [
+  "feat",
+  "fix",
+  "perf",
+  "deps",
+  "refactor",
+  "docs",
+  "test",
+  "build",
+  "ci",
+  "chore",
+  "style",
+  "revert",
+];
 const PATTERN = new RegExp(`^(${TYPES.join("|")})(\\([^()\\s][^()]*\\))?!?: \\S`);
 // Was Git selbst schreibt, darf bleiben.
 const GIT = /^(Merge |Revert ")/;
