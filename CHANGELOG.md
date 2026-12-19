@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/niklasb22/bauplaner/compare/v1.1.0...v1.2.0) (2026-12-19)
+
+
+### Neu
+
+* **aufgaben:** Erledigt-Datum nachträglich änderbar ([95ba867](https://github.com/niklasb22/bauplaner/commit/95ba867e8d7505b556c013351d631f89cf6553ad))
+
 ## 1.1.0 (2026-12-14)
 
 
