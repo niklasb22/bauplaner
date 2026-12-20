@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/niklasb22/bauplaner/compare/v1.1.0...v1.2.0) (2026-12-20)
+
+
+### Neu
+
+* **aufgaben:** Erledigt-Datum nachträglich änderbar ([95ba867](https://github.com/niklasb22/bauplaner/commit/95ba867e8d7505b556c013351d631f89cf6553ad))
+
+
+### Abhängigkeiten
+
+* **npm:** Bump fastify from 5.12.9 to 5.12.10 ([4137a18](https://github.com/niklasb22/bauplaner/commit/4137a1888bc588e6297fa07556f4d2288d0dd208))
+
 ## 1.1.0 (2026-12-14)
 
 
