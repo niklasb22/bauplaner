@@ -1,15 +1,7 @@
 // Welches Symbol zu einer Wetterlage gehört. Sie ist freier Text: von Open-Meteo oder von Hand.
 
 export type WeatherSymbol =
-  | "sonne"
-  | "heiter"
-  | "wolke"
-  | "nebel"
-  | "niesel"
-  | "regen"
-  | "schnee"
-  | "gewitter"
-  | "wind";
+  "sonne" | "heiter" | "wolke" | "nebel" | "niesel" | "regen" | "schnee" | "gewitter" | "wind";
 
 /** Das Auffälligste zuerst: „sonnig, später Gewitter“ zeigt das Gewitter. */
 const RULES: [WeatherSymbol, RegExp][] = [
