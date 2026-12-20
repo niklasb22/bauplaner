@@ -4,7 +4,7 @@
 // Übergeordnete Positionen summieren ihre Unterpositionen. Eine eigene Schätzung zählt nur ohne
 // Unterpositionen; eigene Rechnungen zählen immer, denn das Geld fließt ja.
 import type { Invoice, Position, State } from "./state.ts";
-import { activeChildren, isHidden, rollup } from "./tree.ts";
+import { activeChildren, isHidden } from "./tree.ts";
 
 export interface InvoiceSums {
   erwartet: number;
@@ -87,14 +87,16 @@ export function costTree(state: State): CostTree {
     const invoices = shares.get(position.id) ?? noInvoices();
     const leaf = children.length === 0;
     const estimate = leaf ? currentEstimate(state, position.id) : null;
-    const progress = rollup(state, position).progress / 100;
+    // Nur Blätter haben eine Schätzung. Erst Cent mit ganzen Prozenten multiplizieren,
+    // damit halbe Cent beim anschließenden Runden exakt bleiben.
+    const remaining = estimate === null ? 0 : Math.round((estimate * (100 - position.progress)) / 100);
     let result: Costs = {
       estimate,
       original: leaf ? originalEstimate(state, position.id) : null,
       invoices,
-      forecast: sumOf(invoices) + Math.round((estimate ?? 0) * (1 - progress)),
+      forecast: sumOf(invoices) + remaining,
     };
-    const earned = (estimate ?? 0) * progress;
+    const earned = ((estimate ?? 0) * position.progress) / 100;
     const excess = sumOf(invoices) - earned;
     let warning = estimate !== null && excess > (earned * percent) / 100 && excess >= minimumCents;
     for (const child of children) {
