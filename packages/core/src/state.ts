@@ -126,6 +126,8 @@ export interface WikiPage {
 
 export interface Task {
   id: string;
+  /** Zahlungsaufgaben werden beim Lesen aus der Rechnung abgeleitet. */
+  invoiceId?: string;
   title: string;
   description: string;
   dueDate: string | null;

@@ -3,6 +3,7 @@
 import { chatDays } from "./chat.ts";
 import { formatFieldValue } from "./diary.ts";
 import { offerTitle } from "./documentQueries.ts";
+import { allTasks } from "./paymentTasks.ts";
 import type { State } from "./state.ts";
 import { isHidden, positionPath } from "./tree.ts";
 import { wikiHidden } from "./wiki.ts";
@@ -184,7 +185,7 @@ export function searchEntries(state: State): SearchEntry[] {
     if (wikiHidden(state, page)) continue;
     add({ art: "wissen", id: page.id, titel: page.title, untertitel: "Wissen", text: plain(page.text) });
   }
-  for (const t of state.tasks.values()) {
+  for (const t of allTasks(state)) {
     if (t.archived) continue;
     add({
       art: "aufgabe",

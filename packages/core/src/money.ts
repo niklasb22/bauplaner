@@ -12,8 +12,8 @@ export const euro = z
 export const toCents = (value: number): number => Math.round(value * 100);
 export const toEuro = (cents: number): number => cents / 100;
 
-export const formatCents = (cents: number): string =>
-  new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(cents / 100);
+const currency = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
+export const formatCents = (cents: number): string => currency.format(cents / 100);
 
 /**
  * Teilt einen Betrag nach Prozentsätzen auf. Der Rundungsrest geht an den größten Anteil, damit die

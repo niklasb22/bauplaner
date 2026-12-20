@@ -8,7 +8,7 @@ export function TaskCheckbox({
   label,
   disabled,
 }: {
-  task: { id: string; titel: string };
+  task: { id: string; titel: string; version: number };
   done: boolean;
   label?: string;
   disabled: boolean;
@@ -24,7 +24,7 @@ export function TaskCheckbox({
         onChange={() =>
           command.mutate({
             name: done ? "aufgabe_oeffnen" : "aufgabe_erledigen",
-            input: { aufgabe: task.id },
+            input: { aufgabe: task.id, erwarteteVersion: task.version },
           })
         }
       />

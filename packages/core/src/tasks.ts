@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { type DiaryHit, mentionsOf } from "./diary.ts";
 import { DomainError } from "./errors.ts";
+import { allTasks, paymentTask } from "./paymentTasks.ts";
 import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
 import type { State, Task } from "./state.ts";
@@ -10,6 +11,7 @@ import { pagesMentioning, type WikiLink } from "./wiki.ts";
 
 export interface TaskInfo {
   id: string;
+  rechnungId?: string;
   titel: string;
   beschreibung: string;
   termin: string | null;
@@ -37,10 +39,10 @@ export interface DayTask {
 export function resolveTask(state: State, ref: string): Task {
   const byId = state.tasks.get(ref);
   if (byId) return byId;
+  const invoice = state.invoices.get(ref);
+  if (invoice && invoice.status !== "erwartet") return paymentTask(state, invoice);
   const name = ref.trim().toLocaleLowerCase("de");
-  const matches = [...state.tasks.values()].filter(
-    (t) => !t.archived && t.title.toLocaleLowerCase("de") === name,
-  );
+  const matches = [...allTasks(state)].filter((t) => !t.archived && t.title.toLocaleLowerCase("de") === name);
   if (matches.length === 1) return matches[0]!;
   if (matches.length > 1) {
     throw new DomainError("ungueltig", `Mehrere Aufgaben heißen „${ref}“, bitte die ID angeben.`);
@@ -48,13 +50,15 @@ export function resolveTask(state: State, ref: string): Task {
   throw new DomainError("nicht_gefunden", "Aufgabe nicht gefunden");
 }
 
-const version = (state: State, task: Task) => state.streamVersions.get(`task-${task.id}`) ?? 0;
+const version = (state: State, task: Task) =>
+  state.streamVersions.get(task.invoiceId ? `invoice-${task.invoiceId}` : `task-${task.id}`) ?? 0;
 
 export function taskInfo(state: State, task: Task): TaskInfo {
   const position = task.positionId ? state.positions.get(task.positionId) : undefined;
   const contact = task.contactId ? state.contacts.get(task.contactId) : undefined;
   return {
     id: task.id,
+    ...(task.invoiceId && { rechnungId: task.invoiceId }),
     titel: task.title,
     beschreibung: task.description,
     termin: task.dueDate,
@@ -68,7 +72,7 @@ export function taskInfo(state: State, task: Task): TaskInfo {
 
 /** Nicht archivierte Aufgaben in der Reihenfolge der Aufgabenliste. */
 export function sortedTasks(state: State, keep: (task: Task) => boolean): TaskInfo[] {
-  return [...state.tasks.values()]
+  return [...allTasks(state)]
     .filter(keep)
     .sort(
       (a, b) =>
@@ -93,7 +97,7 @@ function taskDay(task: Task, today: string): string | null {
 
 /** Alle Aufgaben, die im Tagebuch stehen, samt ihrem Tag. Offene zuerst. */
 export function diaryTasks(state: State, today: string): (DayTask & { datum: string })[] {
-  return [...state.tasks.values()]
+  return [...allTasks(state)]
     .flatMap((task) => {
       const datum = task.archived ? null : taskDay(task, today);
       if (!datum) return [];

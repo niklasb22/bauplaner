@@ -23,6 +23,17 @@ function completion(task: Task, date: string | null, expectedVersion?: number): 
   if (date && date > berlinDate()) {
     throw new DomainError("ungueltig", "Eine Aufgabe lässt sich nicht für einen Tag in der Zukunft abhaken.");
   }
+  if (task.invoiceId) {
+    if (task.archived) throw new DomainError("ungueltig", "Die Rechnung ist archiviert.");
+    return [
+      {
+        streamId: `invoice-${task.invoiceId}`,
+        type: "InvoiceChanged",
+        data: { invoiceId: task.invoiceId, paidDate: date, status: date ? "bezahlt" : "offen" },
+        expectedVersion,
+      },
+    ];
+  }
   return [
     date
       ? { streamId: stream(task.id), type: "TaskCompleted", data: { taskId: task.id, date }, expectedVersion }
@@ -79,7 +90,7 @@ export const taskCommands: Command[] = [
     title: "Aufgabe ändern",
     description:
       "Ändert Titel, Beschreibung, Zieltermin, Position, Kontakt oder den Tag der Erledigung, etwa wenn eine " +
-      "Aufgabe nachträglich abgehakt wurde.",
+      "Aufgabe nachträglich abgehakt wurde. Bei Zahlungsaufgaben ist nur der Bezahltag änderbar.",
     input: z.object({
       aufgabe: taskRef,
       titel: title.optional(),
@@ -92,6 +103,14 @@ export const taskCommands: Command[] = [
     }),
     handle(state, input) {
       const task = resolveTask(state, input.aufgabe);
+      if (
+        task.invoiceId &&
+        [input.titel, input.beschreibung, input.termin, input.position, input.kontakt].some(
+          (v) => v !== undefined,
+        )
+      ) {
+        throw new DomainError("ungueltig", "Bitte die Angaben direkt an der Rechnung ändern.");
+      }
       const { positionId, contactId } = links(state, input);
       const changes = {
         ...(input.titel !== undefined && input.titel !== task.title && { title: input.titel }),
@@ -119,24 +138,24 @@ export const taskCommands: Command[] = [
   defineCommand({
     name: "aufgabe_erledigen",
     title: "Aufgabe erledigen",
-    description: "Hakt eine Aufgabe ab. Sie steht danach im Tagebuch beim Tag der Erledigung.",
+    description:
+      "Hakt eine Aufgabe ab. Bei Zahlungsaufgaben wird die Rechnung als bezahlt markiert. Die Aufgabe steht im Tagebuch beim Tag der Erledigung.",
     input: z.object({
       aufgabe: taskRef,
       datum: done.optional().describe("Tag der Erledigung, ohne Angabe heute"),
       erwarteteVersion: expectedVersion,
     }),
     handle(state, input) {
-      return completion(
-        resolveTask(state, input.aufgabe),
-        input.datum ?? berlinDate(),
-        input.erwarteteVersion,
-      );
+      const task = resolveTask(state, input.aufgabe);
+      // Ein erneut gesendetes Abhaken darf einen früheren Bezahltag nicht auf heute verschieben.
+      if (task.invoiceId && task.doneDate && !input.datum) return [];
+      return completion(task, input.datum ?? berlinDate(), input.erwarteteVersion);
     },
   }),
   defineCommand({
     name: "aufgabe_oeffnen",
     title: "Aufgabe wieder öffnen",
-    description: "Nimmt die Erledigung zurück.",
+    description: "Nimmt die Erledigung zurück. Bei Zahlungsaufgaben wird die Rechnung wieder offen.",
     input: z.object({ aufgabe: taskRef, erwarteteVersion: expectedVersion }),
     handle(state, input) {
       return completion(resolveTask(state, input.aufgabe), null, input.erwarteteVersion);
@@ -152,6 +171,11 @@ export const taskCommands: Command[] = [
       input: z.object({ aufgabe: taskRef, erwarteteVersion: expectedVersion }),
       handle(state, input) {
         const task = resolveTask(state, input.aufgabe);
+        if (task.invoiceId)
+          throw new DomainError(
+            "ungueltig",
+            "Zahlungsaufgaben werden mit der Rechnung archiviert und wiederhergestellt.",
+          );
         if (task.archived === archive) return [];
         return [
           {

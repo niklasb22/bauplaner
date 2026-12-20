@@ -3,6 +3,7 @@ import { z } from "zod";
 import { chatContacts, chatDays } from "./chat.ts";
 import { referenceTargets } from "./documentQueries.ts";
 import { contactsOfMail, mailThreads } from "./mail.ts";
+import { allTasks } from "./paymentTasks.ts";
 import { references } from "./references.ts";
 import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
@@ -122,7 +123,7 @@ export function graph(state: State): Graph {
     }
   };
 
-  const tasks = [...state.tasks.values()].filter((t) => !t.archived);
+  const tasks = [...allTasks(state)].filter((t) => !t.archived);
   for (const t of tasks) add("aufgabe", t.id, t.title);
   for (const t of tasks) {
     const date = t.doneDate ?? t.dueDate;

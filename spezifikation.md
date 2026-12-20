@@ -108,6 +108,8 @@ Eine Installation verwaltet genau **ein** Bauprojekt und hat genau **einen** Nut
 - **RE-04** Alle Beträge in der App sind **Bruttobeträge**. Es gibt nur einfache Rechnungen.
 - **RE-05** Rechnungen und Positionen stehen in einer **n:m-Beziehung**: Eine Position kann mehrere Rechnungen haben, und eine Rechnung kann mehrere Positionen betreffen. Bei mehreren Positionen wird der Betrag in Euro oder Prozent aufgeteilt. Die App prüft, dass die Aufteilung genau den Rechnungsbetrag ergibt.
 - **RE-06** Rechnungsliste mit Filter und Sortierung (Status, Fälligkeit, Kontakt, Position). Überfällige offene Rechnungen werden hervorgehoben.
+- **RE-07** Zu jeder offenen Rechnung gehört eine Aufgabe „Rechnung bezahlen“ mit der Fälligkeit als Zieltermin. Erwartete Rechnungen lösen noch keine Zahlung aus. Abhaken markiert die Rechnung als bezahlt, erneutes Öffnen setzt sie auf offen. Die App führt keine Überweisung aus.
+- **RE-08** Eine bezahlte Rechnung erscheint als erledigte Aufgabe am Bezahltag im Tagebuch, auch bei direkter Eingabe an der Rechnung. Eine Datumskorrektur verschiebt den Eintrag. Archivierung und Wiederherstellung folgen der Rechnung.
 
 ### 3.5 Kostenplanung
 

@@ -200,6 +200,13 @@ function InvoiceForm({ invoice, onCreated }: { invoice: InvoiceInfo; onCreated?(
         {date("faellig", "Fällig am")}
       </Group>
       {draft.status === "bezahlt" && date("bezahltAm", "Bezahlt am")}
+      {!readOnly && draft.status !== "erwartet" && (
+        <Text size="sm" c="dimmed">
+          {draft.status === "offen"
+            ? "Die Aufgabe „Rechnung bezahlen“ übernimmt die Fälligkeit. Abhaken markiert die Rechnung als bezahlt."
+            : "Die Zahlung erscheint am Bezahltag im Tagebuch. Ohne Datumsangabe gilt heute."}
+        </Text>
+      )}
 
       <Input.Wrapper label="Positionen">
         <Stack gap="xs">
