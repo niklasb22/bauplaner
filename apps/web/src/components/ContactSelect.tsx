@@ -1,6 +1,7 @@
 import { Alert, Select, Stack } from "@mantine/core";
 import { useState } from "react";
 import { useCommand, useContacts } from "../api.ts";
+import { fuzzyOptions } from "../fuzzy.ts";
 
 const CREATE = "__neu__";
 
@@ -43,13 +44,11 @@ export function ContactSelect({ label, value, onChange, disabled }: Props) {
         value={value}
         onChange={(next) => void select(next).catch(() => {})}
         onSearchChange={setSearch}
-        filter={({ options, search: text }) =>
-          options.filter(
-            (o) =>
-              "value" in o &&
-              (o.value === CREATE || o.label.toLocaleLowerCase("de").includes(text.toLocaleLowerCase("de"))),
-          )
-        }
+        filter={({ options, search, limit }) => {
+          const add = options.find((o) => "value" in o && o.value === CREATE);
+          const matches = fuzzyOptions({ options: options.filter((o) => o !== add), search, limit });
+          return add ? [...matches, add] : matches;
+        }}
         searchable
         clearable
         disabled={disabled}

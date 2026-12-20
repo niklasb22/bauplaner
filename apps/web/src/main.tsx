@@ -1,6 +1,6 @@
 import "@mantine/core/styles.css";
 import "@mantine/dates/styles.css";
-import { MantineProvider } from "@mantine/core";
+import { createTheme, MantineProvider, MultiSelect, Select } from "@mantine/core";
 import { DatesProvider } from "@mantine/dates";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -10,12 +10,21 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { fuzzyOptions } from "./fuzzy.ts";
 import { BUILD, persister } from "./offline.ts";
 import { router } from "./router.tsx";
 import "./app.css";
 
 // Damit eingetippte Daten im Format TT.MM.JJJJ verstanden werden.
 dayjs.extend(customParseFormat);
+
+const selection = { searchable: true, filter: fuzzyOptions, nothingFoundMessage: "Keine Treffer" };
+const theme = createTheme({
+  components: {
+    Select: Select.extend({ defaultProps: selection }),
+    MultiSelect: MultiSelect.extend({ defaultProps: selection }),
+  },
+});
 
 // "always": Ohne Netz soll ein Fehler erscheinen statt stumm zu warten. Geladenes bleibt dabei sichtbar.
 const queryClient = new QueryClient({
@@ -42,7 +51,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <MantineProvider defaultColorScheme="auto">
+    <MantineProvider theme={theme} defaultColorScheme="auto">
       <PersistQueryClientProvider client={queryClient} persistOptions={persistence}>
         <DatesProvider settings={{ locale: "de" }}>
           <RouterProvider router={router} />

@@ -30,7 +30,7 @@ test("Dokumente hochladen, zuordnen und aus dem Tagebuch darauf verweisen", asyn
   await (await chooser).setFiles({ name: `Vertrag ${suffix}.pdf`, mimeType: "application/pdf", buffer: PDF });
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByLabel("Titel")).toHaveValue(`Vertrag ${suffix}`);
-  await drawer.getByRole("combobox", { name: "Positionen" }).click();
+  await drawer.getByRole("combobox", { name: "Positionen" }).fill("kuehce");
   await page.getByRole("option", { name: `Küche ${suffix}` }).click();
   await page.keyboard.press("Escape");
   await drawer.getByRole("button", { name: "Speichern" }).click();

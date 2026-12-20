@@ -60,6 +60,7 @@ export function PositionsPage() {
 
   const roots = positions.data ?? [];
   const all = flatten(roots);
+  const movingIds = new Set(moving ? flatten([moving]).map((n) => n.id) : []);
   const byId = new Map(all.map((n) => [n.id, n]));
   const tree = useTree({
     expandedState: Object.fromEntries(all.map((n) => [n.id, !collapsed.has(n.id)])),
@@ -253,12 +254,13 @@ export function PositionsPage() {
         {moving && (
           <Select
             label="Neue übergeordnete Position"
-            placeholder="Auswählen"
-            searchable
+            placeholder="Name oder Pfad suchen"
+            value={null}
+            data-autofocus
             data={[
               { value: "", label: "Oberste Ebene" },
               ...all
-                .filter((n) => !n.archiviert && !flatten([moving]).some((child) => child.id === n.id))
+                .filter((n) => !n.archiviert && !movingIds.has(n.id))
                 .map((n) => ({ value: n.id, label: n.pfad })),
             ]}
             onChange={(value) => {

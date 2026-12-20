@@ -43,6 +43,42 @@ async function edit(
   await expect(dialog).toBeHidden();
 }
 
+test("Verschieben nach filtert Pfade mit Tippfehlern und schließt eigene Unterpositionen aus @mobil", async ({
+  page,
+  request,
+}, info) => {
+  const suffix = info.project.name;
+  const add = async (name: string, parent?: string) => {
+    const res = await request.post("/api/befehle/position_anlegen", {
+      data: { name, uebergeordnet: parent },
+    });
+    expect(res.ok(), await res.text()).toBe(true);
+    return (await res.json()).id as string;
+  };
+  const root = await add(`Außenbereich ${suffix}`);
+  const target = await add("Stützmauer", root);
+  const name = `Fundament ${suffix}`;
+  const source = await add(name);
+  await add(`Unterbau ${suffix}`, source);
+  await page.goto("/positionen");
+  await actions(page, name).click();
+  await page.getByRole("menuitem", { name: "Verschieben nach…" }).click();
+  const input = page.getByRole("combobox", { name: "Neue übergeordnete Position" });
+  await input.click();
+  await expect(page.getByRole("option", { name: "Oberste Ebene" })).toBeVisible();
+  await input.fill(`Unterbau ${suffix}`);
+  await expect(page.getByText("Keine Treffer")).toBeVisible();
+  await input.fill("stuetzmaure aussen");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  const moved = page.waitForResponse("**/api/befehle/position_verschieben");
+  await page.getByRole("option", { name: /Stützmauer/ }).click();
+  const response = await moved;
+  expect(response.ok()).toBe(true);
+  expect(response.request().postDataJSON()).toMatchObject({ position: source, uebergeordnet: target });
+  const archived = await request.post("/api/befehle/position_archivieren", { data: { position: root } });
+  expect(archived.ok()).toBe(true);
+});
+
 test("Baustruktur pflegen, früheren Stand ansehen, archivieren", async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
