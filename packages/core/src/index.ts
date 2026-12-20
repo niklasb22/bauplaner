@@ -12,6 +12,8 @@ export * from "./events.ts";
 export * from "./exif.ts";
 export * from "./exportOptions.ts";
 export * from "./graph.ts";
+export * from "./loanModel.ts";
+export * from "./loanPlan.ts";
 export * from "./mail.ts";
 export * from "./money.ts";
 export * from "./queries.ts";

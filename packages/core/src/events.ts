@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { loanBooking, loanTerms } from "./loanModel.ts";
 
 export type EventSource = "ui" | "mcp" | "system";
 
@@ -129,6 +130,12 @@ const noteFields = {
 };
 
 export const eventDefinitions = {
+  LoanOffered: define(1, z.object({ loanId: id, terms: loanTerms })),
+  LoanTermsChanged: define(1, z.object({ loanId: id, terms: loanTerms })),
+  LoanSigned: define(1, z.object({ loanId: id })),
+  LoanArchiveChanged: define(1, z.object({ loanId: id, archived: z.boolean() })),
+  LoanBooked: define(1, z.object({ loanId: id, entry: loanBooking.extend({ id }) })),
+  LoanReversed: define(1, z.object({ loanId: id, entryId: id })),
   ProjectSettingsChanged: define(
     3,
     z.object({

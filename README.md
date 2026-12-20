@@ -236,6 +236,17 @@ wählen: Der andere geht darin auf, mit Nummern, Adressen, Notiz und allen Verwe
 Der Server setzt das Dokument mit [Paged.js](https://pagedjs.org) und Chromium und hängt die Original-PDFs an.
 Erwähnungen sind im PDF anklickbar und führen zur Mail, zum Dokument, zur Position usw.
 
+## Kredite planen
+
+Unter **Kredite** Angebote anlegen, den Auszahlungszeitpunkt vergleichen und ein Angebot als
+Vertrag übernehmen. Teilabrufe mit Wertstellung eintragen. Mit **Nur planen** bleiben sie bis zur
+Bestätigung aus dem Ist-Stand heraus. Die App führt keine Bankaufträge aus.
+
+Eine Rate deckt zuerst offene Sollzinsen und tilgt mit dem Rest die Schuld. Bereitstellungszinsen
+separat buchen. Die Prognose nimmt monatliche Zahlungen an, standardmäßig mit Tilgungsbeginn im
+Folgemonat der Vollauszahlung. Zinsen werden bei Zahlung und zum Monatsabschluss auf Cent gerundet.
+Bei Sondertilgungen das Wertstellungsdatum der Bank verwenden.
+
 ## Demo ausprobieren
 
 Ohne Docker, mit Node.js 26 und pnpm:

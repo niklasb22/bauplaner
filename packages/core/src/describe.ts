@@ -1,4 +1,5 @@
 import type { DomainEvent, EventData, EventType, PositionStatus } from "./events.ts";
+import { loanKinds } from "./loanModel.ts";
 import { formatCents } from "./money.ts";
 import type { State } from "./state.ts";
 
@@ -14,6 +15,12 @@ export type Area =
   | "aufgaben";
 
 export const eventAreas: Record<EventType, Area> = {
+  LoanOffered: "kosten",
+  LoanTermsChanged: "kosten",
+  LoanSigned: "kosten",
+  LoanArchiveChanged: "kosten",
+  LoanBooked: "kosten",
+  LoanReversed: "kosten",
   ProjectSettingsChanged: "projekt",
   FileStored: "dateien",
   MailParsed: "dateien",
@@ -131,6 +138,20 @@ const contactLabels = {
 /** Deutscher Satz für die Zeitachse. `before` ist der Zustand vor dem Ereignis. */
 export function describeEvent(before: State, event: DomainEvent): string {
   switch (event.type) {
+    case "LoanOffered":
+      return `Kreditangebot von ${event.data.terms.bank} erfasst`;
+    case "LoanTermsChanged":
+      return `Kreditkonditionen bei ${event.data.terms.bank} geändert`;
+    case "LoanSigned":
+      return `Kredit bei ${before.loans.get(event.data.loanId)?.konditionen.bank} abgeschlossen`;
+    case "LoanArchiveChanged":
+      return `Kredit bei ${before.loans.get(event.data.loanId)?.konditionen.bank} ${event.data.archived ? "archiviert" : "wiederhergestellt"}`;
+    case "LoanBooked": {
+      const { entry, loanId } = event.data;
+      return `${before.loans.get(loanId)?.konditionen.bank} · ${loanKinds[entry.art]} über ${formatCents(Math.round(entry.betrag * 100))} ${entry.geplant ? "geplant" : "gebucht"}`;
+    }
+    case "LoanReversed":
+      return `Krediteintrag bei ${before.loans.get(event.data.loanId)?.konditionen.bank} zurückgenommen`;
     case "ProjectSettingsChanged": {
       const parts: string[] = [];
       const { name, startDate } = event.data;

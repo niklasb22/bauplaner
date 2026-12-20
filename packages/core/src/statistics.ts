@@ -44,6 +44,7 @@ export function countEntries(state: State): EntryCount[] {
     ),
     count("E-Mails", documents.filter(isMail), flag),
     count("Rechnungen", state.invoices.values(), flag),
+    count("Kredite und Angebote", state.loans.values(), (l) => l.archiviert),
     count("Angebote", state.offers.values(), flag),
     count("Kontakte", state.contacts.values(), flag),
     count("Wissenseinträge", state.pages.values(), (p) => wikiHidden(state, p)),
