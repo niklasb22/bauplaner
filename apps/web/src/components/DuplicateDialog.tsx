@@ -5,9 +5,7 @@ import { formatDate } from "../format.ts";
 
 /** Was mit einer Datei geschieht, deren Inhalt schon als Dokument oder Angebot abgelegt ist. */
 export type DuplicateChoice =
-  | { art: "vorhanden"; ziel: FileDocument }
-  | { art: "neu" }
-  | { art: "abbrechen" };
+  { art: "vorhanden"; ziel: FileDocument } | { art: "neu" } | { art: "abbrechen" };
 
 export type AskDuplicate = (
   file: File,
