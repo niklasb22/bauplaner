@@ -11,6 +11,7 @@ import {
   type WeatherData,
 } from "./events.ts";
 
+import type { Loan } from "./loanModel.ts";
 export interface DiaryEntry {
   date: string;
   text: string;
@@ -196,6 +197,7 @@ export interface State {
   /** Reihenfolge der Unterseiten je übergeordneter Seite. */
   pageChildren: Map<string, string[]>;
   tasks: Map<string, Task>;
+  loans: Map<string, Loan>;
   /** Ab wann Rechnungen als auffällig hoch gelten (KO-05). */
   costWarning: { percent: number; minimumCents: number };
 }
@@ -225,6 +227,7 @@ export function initialState(): State {
     pages: new Map(),
     pageChildren: new Map(),
     tasks: new Map(),
+    loans: new Map(),
     costWarning: { percent: 20, minimumCents: 50_000 },
   };
 }
@@ -282,6 +285,35 @@ function patch<T extends object>(map: Map<string, T>, key: string, changes: Part
 
 export function applyEvent(state: State, event: DomainEvent): void {
   switch (event.type) {
+    case "LoanOffered": {
+      const { loanId, terms } = event.data;
+      state.loans.set(loanId, {
+        id: loanId,
+        konditionen: terms,
+        vertrag: false,
+        archiviert: false,
+        buchungen: [],
+      });
+      break;
+    }
+    case "LoanTermsChanged":
+      patch(state.loans, event.data.loanId, { konditionen: event.data.terms });
+      break;
+    case "LoanSigned":
+      patch(state.loans, event.data.loanId, { vertrag: true });
+      break;
+    case "LoanArchiveChanged":
+      patch(state.loans, event.data.loanId, { archiviert: event.data.archived });
+      break;
+    case "LoanBooked":
+      state.loans.get(event.data.loanId)!.buchungen.push(event.data.entry);
+      break;
+    case "LoanReversed": {
+      const { loanId, entryId } = event.data;
+      const loan = state.loans.get(loanId)!;
+      loan.buchungen = loan.buchungen.filter((e) => e.id !== entryId);
+      break;
+    }
     case "ProjectSettingsChanged":
       if (event.data.name !== undefined) state.project.name = event.data.name;
       if (event.data.startDate !== undefined) state.project.startDate = event.data.startDate;

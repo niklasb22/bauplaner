@@ -16,6 +16,7 @@ import {
   IconAddressBook,
   IconAffiliate,
   IconBook,
+  IconBuildingBank,
   IconBulb,
   IconCalendarStats,
   IconChecklist,
@@ -50,6 +51,7 @@ import { DayPage } from "./pages/DayPage.tsx";
 import { DiaryPage } from "./pages/DiaryPage.tsx";
 import { DocumentsPage } from "./pages/DocumentsPage.tsx";
 import { GraphPage } from "./pages/GraphPage.tsx";
+import { LoansPage } from "./pages/LoansPage.tsx";
 import { PlansPage } from "./pages/PlansPage.tsx";
 import { PositionsPage } from "./pages/PositionsPage.tsx";
 import { SchedulePage } from "./pages/SchedulePage.tsx";
@@ -63,6 +65,7 @@ const NAV = [
   { to: "/positionen", label: "Positionen", icon: IconListTree },
   { to: "/terminplan", label: "Termine", icon: IconCalendarStats },
   { to: "/kosten", label: "Kosten", icon: IconCoinEuro },
+  { to: "/kredite", label: "Kredite", icon: IconBuildingBank },
   { to: "/aufgaben", label: "Aufgaben", icon: IconChecklist },
   { to: "/plaene", label: "Pläne", icon: IconRulerMeasure },
   { to: "/dokumente", label: "Dokumente", icon: IconFiles },
@@ -176,7 +179,7 @@ function Layout() {
           <SearchButton />
         </Group>
       </AppShell.Header>
-      <AppShell.Navbar p="xs">
+      <AppShell.Navbar p="xs" style={{ overflowY: "auto" }}>
         {NAV.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -268,6 +271,11 @@ const routeTree = rootRoute.addChildren([
     validateSearch: (search: Record<string, unknown>): { position?: string } => ({
       position: typeof search.position === "string" ? search.position : undefined,
     }),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/kredite",
+    component: LoansPage,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

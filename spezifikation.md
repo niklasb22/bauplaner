@@ -211,7 +211,7 @@ Eine Installation verwaltet genau **ein** Bauprojekt und hat genau **einen** Nut
 - Vorlage für die Baustruktur
 - Zurücksetzen auf einen früheren Datenstand (Korrektur erfolgt durch neue Änderungen)
 - Abschlags-/Schlussrechnungen, Teilzahlungen, Skonto, Einbehalte, Nettobeträge
-- Budget- bzw. Finanzierungsrahmen, Kreditabrufe
+- Projektweiter Budget- bzw. Finanzierungsrahmen
 - Arbeitstage- oder Feiertagskalender, andere Abhängigkeitsarten als „Ende → Anfang“
 - Automatische Übernahme von Angeboten in die Schätzung
 - Öffentlich erreichbarer MCP-Server (Claude Web/Handy-App)
@@ -391,6 +391,15 @@ Wo die Wünsche Spielraum lassen, steht die gewählte Auslegung unter „Festleg
 - Festlegung: Daneben abgelegte Dateien bewirken nichts; der Browser öffnet sie nicht.
 
 ## 9. Erweiterungen (Version 1.4)
+
+### Kreditplanung
+
+Mehrere Angebote können verglichen werden. Pro Projekt darf höchstens ein Vertrag aktiv sein.
+Archivierte Verträge behalten ihre Buchungen. Der Ist-Stand enthält bestätigte Buchungen bis zum
+Stichtag. Der Tilgungsplan ergänzt künftige Planbuchungen und simuliert Monatszahlungen bis zum
+Ende der Sollzinsbindung. Eine Tilgung erhöht den noch abrufbaren Betrag nicht.
+Auszahlungen wirken zu Tagesbeginn, Tilgungen zum Tagesende. Sollzinsen fallen auf die Restschuld
+an, Bereitstellungszinsen ab dem vereinbarten Datum auf den ungenutzten Kreditbetrag.
 
 ### 9.1 Mehrere Telefonnummern und E-Mail-Adressen
 

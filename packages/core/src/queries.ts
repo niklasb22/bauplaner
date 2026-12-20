@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { chatContacts, chatDays, chatDocuments, chatPreview } from "./chat.ts";
+import { loanQueries } from "./commands/loans.ts";
 import { contactRef, positionRef } from "./commands/shared.ts";
 import { costQueries, type InvoiceInfo, invoiceInfo, type OfferInfo, offerInfo } from "./costQueries.ts";
 import { type Area, describeEvent, eventAreas } from "./describe.ts";
@@ -241,6 +242,7 @@ const positionStreams = (state: State, id: string) =>
   );
 
 export const queries: Query[] = [
+  ...loanQueries,
   ...diaryQueries,
   ...costQueries,
   ...scheduleQueries,
