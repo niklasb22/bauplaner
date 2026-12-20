@@ -8,7 +8,7 @@ import { formatCents } from "./money.ts";
 import type { ReferenceKind } from "./references.ts";
 import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
-import type { Document, Mail, Offer, State } from "./state.ts";
+import type { Document, Invoice, Mail, Offer, State } from "./state.ts";
 import { isHidden, positionPath, resolvePosition } from "./tree.ts";
 import { pagesMentioning, type WikiLink, wikiHidden, wikiPath } from "./wiki.ts";
 
@@ -81,20 +81,19 @@ const mailInfo = (state: State, mail: Mail): MailInfo => ({
   gesendet: mail.sentAt,
 });
 
-/** Alle abgelegten E-Mails, zu Verläufen geordnet, jüngster Verlauf zuerst. */
-/** Ein Dokument oder Angebot, das eine bestimmte Datei schon enthält. */
+/** Ein Dokument, eine Rechnung oder ein Angebot mit derselben Datei. */
 export interface FileDocument {
-  art: "doc" | "angebot";
+  art: "doc" | "angebot" | "rechnung";
   id: string;
   titel: string;
-  datum: string;
+  datum: string | null;
   plan: boolean;
   /** Nummer der Fassung, wenn die Datei nicht die aktuelle ist. */
   fruehereFassung: number | null;
 }
 
 /**
- * Nicht archivierte Dokumente und Angebote mit genau diesem Inhalt, als aktuelle oder frühere Fassung.
+ * Nicht archivierte Dokumente, Rechnungen und Angebote mit genau diesem Inhalt, als aktuelle oder frühere Fassung.
  * Der Name zählt nicht.
  */
 export function documentsWithFile(state: State, hash: string): FileDocument[] {
@@ -115,7 +114,23 @@ export function documentsWithFile(state: State, hash: string): FileDocument[] {
       .flatMap((o) =>
         found(o, { art: "angebot", id: o.id, titel: offerTitle(state, o), datum: o.date, plan: false }),
       ),
-  ].sort((a, b) => b.datum.localeCompare(a.datum));
+    ...[...state.invoices.values()]
+      .filter((i) => !i.archived && i.fileHash === hash)
+      .map((i) => ({
+        art: "rechnung" as const,
+        id: i.id,
+        titel: invoiceTitle(state, i),
+        datum: i.date,
+        plan: false,
+        fruehereFassung: null,
+      })),
+  ].sort((a, b) => (b.datum ?? "").localeCompare(a.datum ?? ""));
+}
+
+function invoiceTitle(state: State, invoice: Invoice) {
+  return ["Rechnung", state.contacts.get(invoice.contactId)?.name ?? "?", invoice.number]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** „Angebot Müller Bau für Rohbau“ */
@@ -204,7 +219,6 @@ const documentInfo = (state: State, document: Document): DocumentInfo => ({
 });
 
 export function referenceTargets(state: State): ReferenceTarget[] {
-  const contact = (id: string) => state.contacts.get(id)?.name ?? "?";
   const day = (iso: string | null) => (iso ? iso.split("-").reverse().join(".") : "");
   return [
     ...[...state.positions.values()].map((p) => ({
@@ -224,7 +238,7 @@ export function referenceTargets(state: State): ReferenceTarget[] {
     ...[...state.invoices.values()].map((i) => ({
       art: "rechnung" as const,
       id: i.id,
-      name: `Rechnung ${contact(i.contactId)}${i.number ? ` ${i.number}` : ""}`,
+      name: invoiceTitle(state, i),
       detail: [formatCents(i.amountCents), day(i.date)].filter(Boolean).join(", "),
       archiviert: i.archived,
     })),

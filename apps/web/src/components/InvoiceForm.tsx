@@ -3,8 +3,10 @@ import {
   ActionIcon,
   Alert,
   Button,
+  Drawer,
   Group,
   Input,
+  Loader,
   NumberInput,
   SegmentedControl,
   Select,
@@ -42,7 +44,7 @@ const toDraft = (i: InvoiceInfo) => ({
   aufteilung: i.aufteilung.map((a): Share => ({ position: a.positionId, wert: a.betrag })),
 });
 
-export const emptyInvoice: InvoiceInfo = {
+const emptyInvoice: InvoiceInfo = {
   id: "",
   kontakt: { id: "", name: "" },
   status: "offen",
@@ -59,7 +61,35 @@ export const emptyInvoice: InvoiceInfo = {
   version: 0,
 };
 
-export function InvoiceForm({ invoice, onCreated }: { invoice: InvoiceInfo; onCreated?(id: string): void }) {
+export function InvoiceDrawer({
+  selected,
+  invoices,
+  file,
+  onSelect,
+}: {
+  selected: string | null;
+  invoices?: InvoiceInfo[];
+  file?: InvoiceInfo["datei"];
+  onSelect(id?: string): void;
+}) {
+  const current = invoices?.find((i) => i.id === selected);
+  const creating = selected === "neu";
+  return (
+    <Drawer
+      opened={selected !== null}
+      onClose={() => onSelect()}
+      position="right"
+      size="lg"
+      title={creating ? "Neue Rechnung" : "Rechnung"}
+    >
+      {creating && <InvoiceForm invoice={{ ...emptyInvoice, datei: file ?? null }} onCreated={onSelect} />}
+      {selected && !creating && !current && (invoices ? <Alert>Rechnung nicht gefunden.</Alert> : <Loader />)}
+      {current && <InvoiceForm key={current.id} invoice={current} />}
+    </Drawer>
+  );
+}
+
+function InvoiceForm({ invoice, onCreated }: { invoice: InvoiceInfo; onCreated?(id: string): void }) {
   const historic = useStand() !== undefined;
   const readOnly = historic || invoice.archiviert;
   const isNew = invoice.id === "";

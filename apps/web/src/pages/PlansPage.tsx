@@ -22,6 +22,7 @@ import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { DropZone, pdfOrImage } from "../components/DropZone.tsx";
 import { useDuplicateDialog } from "../components/DuplicateDialog.tsx";
 import { fileUrl } from "../components/Markdown.tsx";
+import { documentTarget } from "../documentLink.ts";
 import { formatDate } from "../format.ts";
 
 const PdfViewer = lazy(() => import("../components/PdfViewer.tsx"));
@@ -45,9 +46,9 @@ export function PlansPage() {
     onSuccess: (filed) => {
       if (filed.length !== 1) return;
       const [one] = filed;
-      // Ein schon als Angebot abgelegtes PDF öffnet dort.
-      if (one!.art === "angebot") void navigate({ to: "/dokumente", search: { angebot: one!.id } });
-      else select(one!.id);
+      // Vorhandene Belege direkt in der Dokumentenansicht öffnen.
+      if (one!.art === "doc") select(one!.id);
+      else void navigate({ to: "/dokumente", search: documentTarget(one!.art, one!.id) });
     },
     onSettled: () => {
       resetRef.current?.();

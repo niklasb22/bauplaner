@@ -3,6 +3,31 @@ import { describe, expect, it } from "vitest";
 import { openApp, UI } from "./helpers.ts";
 
 describe("Doppelte Dateien", () => {
+  it("findet Rechnungs-PDFs auch ohne Rechnungsdatum, bis die Rechnung archiviert wird", async () => {
+    const app = await openApp();
+    const upload = (name: string) =>
+      app.addFile(
+        {
+          stream: Readable.from([Buffer.from("%PDF-1.4 Abschlag")]),
+          name,
+          mimeType: "application/pdf",
+        },
+        UI,
+      );
+    const kontakt = app.execute("kontakt_anlegen", { name: "Müller Bau" }, UI).id;
+    const datei = (await upload("abschlag.pdf")).hash;
+    const rechnung = app.execute(
+      "rechnung_erfassen",
+      { kontakt, datei, betrag: 400, nummer: "AB-123", status: "erwartet" },
+      UI,
+    ).id;
+    expect((await upload("kopie.pdf")).dokumente).toMatchObject([
+      { art: "rechnung", id: rechnung, titel: "Rechnung Müller Bau AB-123", datum: null },
+    ]);
+    app.execute("rechnung_archivieren", { rechnung }, UI);
+    expect((await upload("kopie.pdf")).dokumente).toEqual([]);
+  });
+
   it("nennt beim Hochladen die Dokumente mit genau diesem Inhalt, unabhängig vom Namen", async () => {
     const app = await openApp();
     const run = (name: string, input: object) => app.execute(name, input, UI);

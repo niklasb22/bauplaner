@@ -1,4 +1,4 @@
-import type { DocumentInfo, OfferInfo } from "@bauplaner/core";
+import type { DocumentInfo, InvoiceInfo, OfferInfo } from "@bauplaner/core";
 import { Card, Group, Stack, Text, UnstyledButton } from "@mantine/core";
 import {
   IconBrandWhatsapp,
@@ -7,11 +7,14 @@ import {
   IconFileTypePdf,
   IconMail,
   IconPhoto,
+  IconReceipt,
 } from "@tabler/icons-react";
 import { formatDate, formatMoney } from "../format.ts";
 
-/** Ein Eintrag der Dokumentliste: ein Dokument oder ein Angebot. */
-export type ListEntry = { art: "doc"; document: DocumentInfo } | { art: "angebot"; offer: OfferInfo };
+export type ListEntry =
+  | { art: "rechnung"; item: InvoiceInfo }
+  | { art: "doc"; item: DocumentInfo }
+  | { art: "angebot"; item: OfferInfo };
 
 const icon = (file: DocumentInfo["datei"]) => {
   if (file.mimeType === "application/pdf") return IconFileTypePdf;
@@ -21,8 +24,25 @@ const icon = (file: DocumentInfo["datei"]) => {
 };
 
 function view(entry: ListEntry) {
+  if (entry.art === "rechnung") {
+    const i = entry.item;
+    return {
+      key: `rechnung-${i.id}`,
+      Icon: IconReceipt,
+      title: ["Rechnung", i.kontakt.name, i.nummer].filter(Boolean).join(" "),
+      archived: i.archiviert,
+      details: [
+        i.datum && formatDate(i.datum),
+        formatMoney(i.betrag),
+        i.status,
+        i.ueberfaellig && "überfällig",
+        !i.datei && "Ohne PDF",
+        ...i.aufteilung.map((a) => a.pfad),
+      ],
+    };
+  }
   if (entry.art === "angebot") {
-    const o = entry.offer;
+    const o = entry.item;
     return {
       key: `angebot-${o.id}`,
       Icon: IconFileEuro,
@@ -36,7 +56,7 @@ function view(entry: ListEntry) {
       ],
     };
   }
-  const d = entry.document;
+  const d = entry.item;
   if (d.chat) {
     const range = d.chat.von && d.chat.bis && d.chat.von !== d.chat.bis ? `${formatDate(d.chat.von)} – ` : "";
     return {

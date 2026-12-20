@@ -298,8 +298,11 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/dokumente",
     component: DocumentsPage,
-    validateSearch: (search: Record<string, unknown>): { dokument?: string; angebot?: string } => ({
+    validateSearch: (
+      search: Record<string, unknown>,
+    ): { dokument?: string; angebot?: string; rechnung?: string } => ({
       dokument: typeof search.dokument === "string" ? search.dokument : undefined,
+      rechnung: typeof search.rechnung === "string" ? search.rechnung : undefined,
       angebot: typeof search.angebot === "string" ? search.angebot : undefined,
     }),
   }),

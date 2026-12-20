@@ -3,7 +3,9 @@ import { Button, Card, Group, Modal, Stack, Text } from "@mantine/core";
 import { useRef, useState } from "react";
 import { formatDate } from "../format.ts";
 
-/** Was mit einer Datei geschieht, deren Inhalt schon als Dokument oder Angebot abgelegt ist. */
+const fileTypes = { doc: "Dokument", angebot: "Angebot", rechnung: "Rechnung" };
+
+/** Was mit einer Datei geschieht, deren Inhalt schon als Dokument, Rechnung oder Angebot abgelegt ist. */
 export type DuplicateChoice =
   { art: "vorhanden"; ziel: FileDocument } | { art: "neu" } | { art: "abbrechen" };
 
@@ -63,8 +65,8 @@ export function useDuplicateDialog(useLabel: string) {
                   </Text>
                   <Text size="xs" c="dimmed">
                     {[
-                      d.art === "angebot" ? "Angebot" : d.plan ? "Plan" : "Dokument",
-                      `vom ${formatDate(d.datum)}`,
+                      d.plan ? "Plan" : fileTypes[d.art],
+                      d.datum && `vom ${formatDate(d.datum)}`,
                       d.fruehereFassung && `als Fassung ${d.fruehereFassung}`,
                     ]
                       .filter(Boolean)

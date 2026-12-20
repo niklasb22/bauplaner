@@ -1,3 +1,4 @@
+import type { FileDocument } from "@bauplaner/core";
 import { createContext, useContext } from "react";
 
 /**
@@ -18,4 +19,10 @@ export function useDocumentLink() {
     if (place) return { to: "/kontakte", search: { kontakt: place.kontakt, dokument } } as const;
     return { to: "/dokumente", search: { dokument } } as const;
   };
+}
+
+export function documentTarget(art: FileDocument["art"], id: string) {
+  if (art === "rechnung") return { rechnung: id };
+  if (art === "angebot") return { angebot: id };
+  return { dokument: id };
 }

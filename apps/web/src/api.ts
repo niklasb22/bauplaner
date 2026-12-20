@@ -93,7 +93,7 @@ export async function addDocument(
   return { art: "doc", id: result.id!, titel: titel ?? info.name };
 }
 
-/** Wo eine Datei liegt: in einem Dokument oder, schon vorhanden, in einem Angebot. */
+/** Wo eine Datei liegt: in einem Dokument, einer Rechnung oder einem Angebot. */
 export type Filed = Pick<FileDocument, "art" | "id" | "titel">;
 
 /** Mehrere Dateien nacheinander als Dokumente oder Pläne ablegen. Liefert sie, auch gewählte vorhandene. */

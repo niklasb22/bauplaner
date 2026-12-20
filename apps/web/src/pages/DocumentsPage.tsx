@@ -1,4 +1,4 @@
-import type { DocumentInfo, OfferInfo } from "@bauplaner/core";
+import type { DocumentInfo, InvoiceInfo, OfferInfo } from "@bauplaner/core";
 import {
   Alert,
   Button,
@@ -23,12 +23,26 @@ import { DocumentDrawer } from "../components/DocumentDrawer.tsx";
 import { DocumentList, type ListEntry } from "../components/DocumentList.tsx";
 import { DropZone } from "../components/DropZone.tsx";
 import { useDuplicateDialog } from "../components/DuplicateDialog.tsx";
+import { InvoiceDrawer } from "../components/InvoiceForm.tsx";
 import { OfferDrawer } from "../components/OfferDrawer.tsx";
 import type { FileRef } from "../components/PdfFile.tsx";
+import { documentTarget } from "../documentLink.ts";
 
 const searchText = (entry: ListEntry) => {
+  if (entry.art === "rechnung") {
+    const i = entry.item;
+    return [
+      "Rechnung",
+      i.kontakt.name,
+      i.nummer,
+      i.notiz,
+      i.status,
+      i.datei?.name,
+      ...i.aufteilung.map((a) => a.pfad),
+    ];
+  }
   if (entry.art === "angebot") {
-    const o = entry.offer;
+    const o = entry.item;
     return [
       "Angebot",
       o.kontakt.name,
@@ -37,7 +51,7 @@ const searchText = (entry: ListEntry) => {
       ...o.fassungen.flatMap((f) => [f.datei.name, f.aenderung]),
     ];
   }
-  const d = entry.document;
+  const d = entry.item;
   return [
     d.titel,
     d.beschreibung,
@@ -47,30 +61,48 @@ const searchText = (entry: ListEntry) => {
   ];
 };
 
-const dateOf = (entry: ListEntry) => (entry.art === "angebot" ? entry.offer.datum : entry.document.datum);
-
 export function DocumentsPage() {
   const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("alle");
   const documents = useData<DocumentInfo[]>("dokumente_lesen", { mitArchivierten: showArchived });
   const offers = useData<OfferInfo[]>("angebote_lesen", { mitArchivierten: showArchived });
+  const invoices = useData<InvoiceInfo[]>("rechnungen_lesen", { mitArchivierten: true });
+  const financial = kind === "angebote" || kind === "rechnungen";
+  const [invoiceFile, setInvoiceFile] = useState<FileRef | null>(null);
   const readOnly = useStand() !== undefined;
   const params = useSearch({ strict: false });
+  const client = useQueryClient();
   const navigate = useNavigate();
-  const open = (target: { dokument?: string; angebot?: string }) =>
+  const open = (target: { dokument?: string; angebot?: string; rechnung?: string }) =>
     void navigate({ to: "/dokumente", search: target });
+  const selectInvoice = (id?: string) => {
+    setInvoiceFile(null);
+    if (id && id !== "neu") void client.invalidateQueries({ queryKey: ["rechnungen_lesen"] });
+    open({ rechnung: id });
+  };
   // Ein neues Angebot, vielleicht schon mit hineingezogenem PDF.
   const [offering, setOffering] = useState<{ file: FileRef | null } | null>(null);
 
   const resetRef = useRef<() => void>(null);
-  const client = useQueryClient();
   const duplicate = useDuplicateDialog("Öffnen");
   const upload = useMutation({
     mutationFn: async (files: File[]) => {
-      // Im Reiter „Angebote“ wird aus einem PDF ein Angebot, das noch Position, Anbieter und Betrag braucht.
-      if (kind === "angebote") {
-        setOffering({ file: await uploadFile(files[0]!) });
+      if (financial) {
+        if (files.length !== 1 || files[0]!.type !== "application/pdf")
+          throw new Error("Bitte genau ein PDF ablegen.");
+        const file = files[0]!;
+        const info = await uploadFile(file);
+        if (info.dokumente.length) {
+          const choice = await duplicate.ask(file, info.dokumente, true);
+          if (choice.art === "vorhanden") return [choice.ziel];
+          if (choice.art === "abbrechen") return [];
+        }
+        if (kind === "angebote") setOffering({ file: info });
+        else {
+          setInvoiceFile(info);
+          open({ rechnung: "neu" });
+        }
         return [];
       }
       // Wer im Reiter „Pläne“ hochlädt, legt Pläne an.
@@ -80,7 +112,7 @@ export function DocumentsPage() {
     onSuccess: (filed) => {
       if (filed.length !== 1) return;
       const [one] = filed;
-      open(one!.art === "angebot" ? { angebot: one!.id } : { dokument: one!.id });
+      open(documentTarget(one!.art, one!.id));
     },
     onSettled: () => {
       resetRef.current?.();
@@ -92,9 +124,14 @@ export function DocumentsPage() {
   const text = search.toLocaleLowerCase("de");
   const entries: ListEntry[] = [
     ...(kind === "alle" || kind === "angebote"
-      ? (offers.data ?? []).map((offer) => ({ art: "angebot" as const, offer }))
+      ? (offers.data ?? []).map((item) => ({ art: "angebot" as const, item }))
       : []),
-    ...(kind === "angebote"
+    ...(kind === "alle" || kind === "rechnungen"
+      ? (invoices.data ?? [])
+          .filter((i) => showArchived || !i.archiviert)
+          .map((item) => ({ art: "rechnung" as const, item }))
+      : []),
+    ...(financial
       ? []
       : (documents.data ?? [])
           .filter(
@@ -102,13 +139,13 @@ export function DocumentsPage() {
               kind === "alle" ||
               (kind === "plaene" ? d.plan : kind === "chats" ? d.chat !== null : d.mail !== null),
           )
-          .map((document) => ({ art: "doc" as const, document }))),
+          .map((item) => ({ art: "doc" as const, item }))),
   ];
   const visible = entries
     .filter((entry) => searchText(entry).join(" ").toLocaleLowerCase("de").includes(text))
-    .sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
-  const error = documents.error ?? offers.error;
-  const loaded = documents.data && offers.data;
+    .sort((a, b) => (b.item.datum ?? "").localeCompare(a.item.datum ?? ""));
+  const error = documents.error ?? offers.error ?? invoices.error;
+  const loaded = documents.data && offers.data && invoices.data;
 
   return (
     <>
@@ -121,7 +158,12 @@ export function DocumentsPage() {
                 Angebot erfassen
               </Button>
             )}
-            {!readOnly && kind !== "angebote" && (
+            {!readOnly && kind === "rechnungen" && (
+              <Button leftSection={<IconPlus size={16} />} onClick={() => selectInvoice("neu")}>
+                Rechnung erfassen
+              </Button>
+            )}
+            {!readOnly && !financial && (
               <FileButton
                 multiple
                 resetRef={resetRef}
@@ -136,13 +178,17 @@ export function DocumentsPage() {
             )}
           </Group>
           {upload.error && <Alert color="red">{upload.error.message}</Alert>}
+
           <SegmentedControl
+            fullWidth
+            className="document-filters"
             value={kind}
             onChange={setKind}
             data={[
               { value: "alle", label: "Alle" },
               { value: "plaene", label: "Pläne" },
               { value: "angebote", label: "Angebote" },
+              { value: "rechnungen", label: "Rechnungen" },
               { value: "mails", label: "E-Mails" },
               { value: "chats", label: "Chats" },
             ]}
@@ -163,13 +209,17 @@ export function DocumentsPage() {
           {loaded && visible.length === 0 && <Text c="dimmed">Keine Dokumente.</Text>}
           <DocumentList
             entries={visible}
-            onSelect={(entry) =>
-              open(entry.art === "angebot" ? { angebot: entry.offer.id } : { dokument: entry.document.id })
-            }
+            onSelect={(entry) => open(documentTarget(entry.art, entry.item.id))}
           />
         </Stack>
       </DropZone>
       <DocumentDrawer id={params.dokument ?? null} onClose={() => open({})} />
+      <InvoiceDrawer
+        selected={params.rechnung ?? null}
+        invoices={invoices.data}
+        file={invoiceFile}
+        onSelect={selectInvoice}
+      />
       <OfferDrawer id={params.angebot ?? null} onClose={() => open({})} />
       <Modal opened={offering !== null} onClose={() => setOffering(null)} title="Angebot erfassen">
         {offering && (
