@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
-FROM node:24-bookworm-slim AS base
-ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable
+FROM node:26-bookworm-slim AS base
 WORKDIR /app
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json ./
+# Ohne Corepack direkt die im Projekt festgelegte pnpm-Version installieren.
+RUN npm install --global "$(node -p "require('./package.json').packageManager")"
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY packages/core/package.json packages/core/
@@ -21,7 +22,7 @@ FROM base AS deps
 RUN pnpm install --frozen-lockfile --prod --filter "@bauplaner/server..."
 COPY packages/core/src packages/core/src
 
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 # Chromium und Schriften für den PDF-Export, die Emoji-Schrift für WhatsApp-Chats.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends chromium fonts-dejavu fonts-liberation fonts-noto-color-emoji \
