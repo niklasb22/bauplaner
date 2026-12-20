@@ -50,7 +50,8 @@ test("Schätzung, Fortschritt und Rechnung ergeben die Prognose im Dashboard", a
 
   await page.goto("/kosten?ansicht=rechnungen");
   await page.getByRole("button", { name: "Rechnung erfassen" }).click();
-  await dialog.getByRole("combobox", { name: "Rechnungssteller" }).click();
+  await dialog.getByRole("combobox", { name: "Rechnungssteller" }).fill("gmbh bau");
+  await expect(page.getByRole("option").first()).toHaveText(company);
   await page.getByRole("option", { name: company }).click();
   await dialog.getByLabel("Betrag (brutto)").fill("6000");
   await dialog.locator('input[type="file"]').setInputFiles({

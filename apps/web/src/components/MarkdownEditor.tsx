@@ -30,6 +30,7 @@ import CodeMirror, { type ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addDocument, command, uploadImage, useReferences } from "../api.ts";
 import { formatDate } from "../format.ts";
+import { fuzzyItems } from "../fuzzy.ts";
 import { DropZone } from "./DropZone.tsx";
 import { useDuplicateDialog } from "./DuplicateDialog.tsx";
 
@@ -152,16 +153,17 @@ export function MarkdownEditor({ label, value, onChange, date, distribute }: Pro
     const mention = (context: CompletionContext) => {
       const typed = context.matchBefore(/@[^@\n[\]()]{0,40}/);
       if (!typed) return null;
-      const term = typed.text.slice(1).toLocaleLowerCase("de");
-      const options = candidates.current
-        .filter((c) => `${KINDS[c.art]} ${c.name} ${c.detail}`.toLocaleLowerCase("de").includes(term))
-        .slice(0, 30)
-        .map((c) => ({
-          label: c.name,
-          detail:
-            c.art === "pos" ? (c.detail === c.name ? undefined : c.detail) : `${KINDS[c.art]}, ${c.detail}`,
-          apply: `${referenceLink(c.art, c.id, c.name)} `,
-        }));
+      const options = fuzzyItems(
+        candidates.current,
+        typed.text.slice(1),
+        (c) => `${KINDS[c.art]} ${c.name} ${c.detail}`,
+        30,
+      ).map((c) => ({
+        label: c.name,
+        detail:
+          c.art === "pos" ? (c.detail === c.name ? undefined : c.detail) : `${KINDS[c.art]}, ${c.detail}`,
+        apply: `${referenceLink(c.art, c.id, c.name)} `,
+      }));
       return options.length ? { from: typed.from, options, filter: false } : null;
     };
     const receive = (event: Event, list: FileList | null | undefined) => {
