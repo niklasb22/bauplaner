@@ -41,6 +41,16 @@ async function setup() {
 }
 
 describe("Kosten", () => {
+  it("rundet halbe Cent in der Prognose für Position und Projekt auf", async () => {
+    const app = await openApp();
+    run(app, "position_anlegen", { name: "Mauerwerk" });
+    run(app, "schaetzung_setzen", { position: "Mauerwerk", betrag: 100.5 });
+    run(app, "position_aendern", { position: "Mauerwerk", fortschritt: 31 });
+    // 10.050 Cent × 69 % = 6.934,5 Cent.
+    expect(costs(app, "Mauerwerk").prognose).toBe(69.35);
+    expect(dashboard(app).gesamt.prognose).toBe(69.35);
+  });
+
   it("rechnet das Beispiel der Spezifikation: 10.000 € / 50 % / 6.000 € ergibt 11.000 €", async () => {
     const { app, invoice } = await setup();
     run(app, "schaetzung_setzen", { position: "Mauerwerk", betrag: 10_000 });
