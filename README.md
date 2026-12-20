@@ -26,7 +26,7 @@ Projektstart und Baustellenort eintragen und den [Rauchtest](#installation-prüf
 
 ### Installation prüfen
 
-Von einem Rechner mit Node.js 24:
+Von einem Rechner mit Node.js 26:
 
 ```sh
 node scripts/smoke.mjs http://<server>:3000
@@ -238,7 +238,7 @@ Erwähnungen sind im PDF anklickbar und führen zur Mail, zum Dokument, zur Posi
 
 ## Demo ausprobieren
 
-Ohne Docker, mit Node.js 24 und pnpm:
+Ohne Docker, mit Node.js 26 und pnpm:
 
 ```sh
 pnpm install
@@ -252,7 +252,8 @@ Ordner oder Port lässt sich mit `BAUPLANER_DEMO_DIR` und `BAUPLANER_DEMO_PORT` 
 
 ## Entwickeln
 
-Voraussetzungen: Node.js 24, pnpm (`corepack enable`).
+Voraussetzungen: Node.js 26, pnpm in der Version aus `package.json`.
+Im Projektordner lässt sich pnpm mit `npm install --global $(node -p "require('./package.json').packageManager")` installieren.
 
 ```sh
 pnpm install

@@ -17,7 +17,10 @@ runs:
         done
         docker logs bauplaner
         exit 1
-    # Das Node der Runner-Images genügt für das Skript.
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .node-version
+        package-manager-cache: false
     - name: Rauchtest
       shell: bash
       run: node scripts/smoke.mjs http://127.0.0.1:3000 || { docker logs bauplaner; exit 1; }
