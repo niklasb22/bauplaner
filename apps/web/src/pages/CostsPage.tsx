@@ -4,7 +4,6 @@ import {
   Badge,
   Button,
   Card,
-  Drawer,
   Group,
   Loader,
   Select,
@@ -21,7 +20,7 @@ import { IconAlertTriangle, IconPlus } from "@tabler/icons-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
 import { useContacts, useData, useStand } from "../api.ts";
-import { emptyInvoice, InvoiceForm } from "../components/InvoiceForm.tsx";
+import { InvoiceDrawer } from "../components/InvoiceForm.tsx";
 import { formatDate, formatMoney } from "../format.ts";
 
 const CostChart = lazy(() => import("../components/CostChart.tsx"));
@@ -216,7 +215,6 @@ function Invoices({ selected, onSelect }: { selected: string | null; onSelect(id
   const readOnly = useStand() !== undefined;
   const contacts = useContacts(true);
   const all = useData<InvoiceInfo[]>("rechnungen_lesen", { mitArchivierten: true });
-  const current = all.data?.find((i) => i.id === selected);
 
   const list = (all.data ?? [])
     .filter(
@@ -308,17 +306,7 @@ function Invoices({ selected, onSelect }: { selected: string | null; onSelect(id
           </Group>
         </Card>
       ))}
-      <Drawer
-        opened={selected !== null}
-        onClose={() => onSelect(undefined)}
-        position="right"
-        size="lg"
-        title={selected === "neu" ? "Neue Rechnung" : "Rechnung"}
-      >
-        {selected === "neu" && <InvoiceForm invoice={emptyInvoice} onCreated={onSelect} />}
-        {selected && selected !== "neu" && !current && <Loader />}
-        {current && <InvoiceForm key={current.id} invoice={current} />}
-      </Drawer>
+      <InvoiceDrawer selected={selected} invoices={all.data} onSelect={onSelect} />
     </Stack>
   );
 }

@@ -10,3 +10,12 @@
     font-size: 16px !important;
   }
 }
+
+/* Alle Dokumentarten auch auf schmalen Bildschirmen ohne seitliches Scrollen erreichbar halten. */
+@media (max-width: 40em) {
+  .document-filters[role="radiogroup"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --sc-font-size: var(--mantine-font-size-xs);
+  }
+}

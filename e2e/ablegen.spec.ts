@@ -16,6 +16,55 @@ async function drop(page: Page, target: Locator, name: string, type: string, con
   await target.dispatchEvent("drop", { dataTransfer });
 }
 
+test("Rechnungen unter Dokumente ablegen, wiederfinden und archivieren @mobil", async ({
+  page,
+  request,
+}, info) => {
+  const company = `Belegbau ${info.project.name}`;
+  const response = await request.post("/api/befehle/kontakt_anlegen", { data: { name: company } });
+  expect(response.ok()).toBe(true);
+  const content = `${PDF}\n% ${company}`;
+  await page.goto("/dokumente");
+  const heading = page.getByRole("heading", { name: "Dokumente" });
+  const filter = page.getByRole("radiogroup");
+  await expect(filter.getByText("Chats", { exact: true })).toBeInViewport();
+  await filter.getByText("Rechnungen", { exact: true }).click();
+  await drop(page, heading, "abschlag.pdf", "application/pdf", content);
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByText("abschlag.pdf")).toBeVisible();
+  await drawer.getByRole("combobox", { name: "Rechnungssteller" }).click();
+  await page.getByRole("option", { name: company }).click();
+  await drawer.getByLabel("Betrag (brutto)").fill("400");
+  await drawer.getByLabel("Rechnungsnummer").fill("AB-123");
+  await drawer.getByRole("button", { name: "Speichern" }).click();
+  await expect(drawer.getByRole("button", { name: "Archivieren" })).toBeVisible();
+  const id = new URL(page.url()).searchParams.get("rechnung");
+  await page.goto(`/kosten?rechnung=${id}`);
+  await expect(drawer.getByLabel("Rechnungsnummer")).toHaveValue("AB-123");
+  await page.goto("/dokumente");
+  const row = page.getByRole("button", { name: new RegExp(`${company} AB-123`) });
+  await expect(row).toBeVisible();
+  await filter.getByText("Rechnungen", { exact: true }).click();
+  const search = page.getByRole("textbox", { name: "Suchen", exact: true });
+  await search.fill("nicht-vorhanden");
+  await expect(row).toBeHidden();
+  await search.fill("abschlag.pdf");
+  await expect(row).toBeVisible();
+  await drop(page, heading, "kopie.pdf", "application/pdf", content);
+  await drawer.getByRole("button", { name: /Öffnen: Rechnung/ }).click();
+  await expect(drawer.getByLabel("Rechnungsnummer")).toHaveValue("AB-123");
+  await drawer.getByRole("button", { name: "Archivieren" }).click();
+  await expect(drawer.getByRole("button", { name: "Wiederherstellen" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(row).toBeHidden();
+  await page.getByRole("switch", { name: "Archivierte anzeigen" }).click();
+  await expect(row).toContainText("archiviert");
+  await row.click();
+  await drawer.getByRole("button", { name: "Wiederherstellen" }).click();
+  await expect(drawer.getByRole("button", { name: "Archivieren" })).toBeVisible();
+});
+
 test("Dateien lassen sich hineinziehen", async ({ page, request }, info) => {
   const suffix = info.project.name;
   const run = async (name: string, data: object) => {
