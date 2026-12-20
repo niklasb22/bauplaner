@@ -35,7 +35,7 @@ Durchgehend **TypeScript**, damit Datenmodell, Prüfungen und Berechnungen nur e
 
 | Bereich               | Wahl                                                            | Begründung                                                                                                                          |
 | --------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Laufzeit              | **Node.js 24 LTS**                                              | Langzeitsupport, offizielles MCP-SDK ist TypeScript                                                                                 |
+| Laufzeit              | **Node.js 26 LTS**                                              | Langzeitsupport, offizielles MCP-SDK ist TypeScript                                                                                 |
 | Paketverwaltung       | **pnpm** (Workspaces)                                           | Monorepo mit gemeinsamem Kernpaket                                                                                                  |
 | Server                | **Fastify 5**                                                   | schnell, ausgereift, gute Schema-Integration                                                                                        |
 | Schemas / Validierung | **Zod**                                                         | eine Definition für REST, MCP-Werkzeuge und Formulare                                                                               |
@@ -57,11 +57,11 @@ Durchgehend **TypeScript**, damit Datenmodell, Prüfungen und Berechnungen nur e
 | PDF-Ansicht           | **react-pdf** (pdf.js)                                          | funktioniert auch in iOS Safari, wo eingebettete PDFs nur die erste Seite zeigen                                                    |
 | Gantt                 | **SVAR React Gantt** (MIT), Ausweichlösung **Frappe Gantt**     | nur zur Darstellung. Die Terminberechnung macht die App selbst.                                                                     |
 | Tests                 | **Vitest** (Einheit/Integration), **Playwright** (Ende-zu-Ende) | Playwright ist ohnehin für den PDF-Export nötig                                                                                     |
-| Container             | Docker, Multi-Stage, Basis `node:24-bookworm-slim` + Chromium   | linux/amd64                                                                                                                         |
+| Container             | Docker, Multi-Stage, Basis `node:26-bookworm-slim` + Chromium   | linux/amd64                                                                                                                         |
 
 **Was du installieren musst:**
 
-- Zum Entwickeln: Node.js 24 LTS, pnpm (über `corepack enable`), Docker, Git.
+- Zum Entwickeln: Node.js 26 LTS, pnpm (Version aus `package.json`), Docker, Git.
 - Auf dem Server: nur Docker.
 
 ## 3. Datenhaltung im Detail

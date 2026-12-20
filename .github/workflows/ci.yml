@@ -26,7 +26,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # Das Node der Runner-Images genügt für beide Skripte.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
       - name: Commit-Nachrichten prüfen
         if: github.event_name != 'workflow_dispatch'
         run: node scripts/check-commits.mjs "$BASE..$HEAD"
@@ -53,7 +56,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
@@ -82,7 +85,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Chromium braucht der Server immer, für den PDF-Export.
