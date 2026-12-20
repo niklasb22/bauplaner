@@ -2,9 +2,11 @@ import { Readable } from "node:stream";
 import {
   type ContactDetail,
   type CostDashboard,
+  type DiaryDay,
   type InvoiceInfo,
   type PositionCostDetail,
   splitByPercent,
+  type TaskInfo,
   type TimelineEntry,
 } from "@bauplaner/core";
 import { PDFDocument, StandardFonts } from "pdf-lib";
@@ -41,6 +43,85 @@ async function setup() {
 }
 
 describe("Kosten", () => {
+  it("verknüpft eine Zahlung mit genau einer Aufgabe und dem tatsächlichen Bezahltag", async () => {
+    const { app, file } = await setup();
+    const tasks = () => app.query("aufgaben_lesen", {}) as TaskInfo[];
+    const day = (datum: string) => (app.query("tagebuch_lesen", { datum }) as DiaryDay).aufgaben;
+    const rechnung = run(app, "rechnung_erfassen", {
+      kontakt: "Müller Bau",
+      status: "erwartet",
+      betrag: 123,
+      nummer: "X-42",
+    }).id!;
+    expect(tasks()).toEqual([]);
+    run(app, "rechnung_aendern", {
+      rechnung,
+      status: "offen",
+      datei: file.hash,
+      faellig: "2025-01-15",
+      aufteilung: [{ position: "Mauerwerk" }],
+    });
+    const task = tasks()[0]!;
+    const aufgabe = task.id;
+    expect(task).toMatchObject({
+      rechnungId: rechnung,
+      termin: "2025-01-15",
+      erledigtAm: null,
+      kontakt: { name: "Müller Bau" },
+    });
+    expect(task.titel).toContain("Rechnung bezahlen");
+    run(app, "rechnung_aendern", { rechnung, faellig: "2025-01-20", betrag: 125 });
+    expect(tasks()).toMatchObject([{ id: aufgabe, termin: "2025-01-20" }]);
+    expect(() => run(app, "aufgabe_erledigen", { aufgabe, erwarteteVersion: task.version })).toThrow(
+      /Version/,
+    );
+    const paid = run(app, "aufgabe_erledigen", {
+      aufgabe,
+      datum: "2025-01-10",
+      erwarteteVersion: tasks()[0]!.version,
+    });
+    expect(invoices(app)[0]).toMatchObject({ status: "bezahlt", bezahltAm: "2025-01-10" });
+    expect(run(app, "aufgabe_erledigen", { aufgabe }).geaendert).toBe(false);
+    expect(day("2025-01-10")).toMatchObject([
+      {
+        id: aufgabe,
+        status: "erledigt",
+        titel: expect.stringMatching(/Rechnung bezahlt.*Müller Bau.*X-42.*125,00/),
+      },
+    ]);
+    run(app, "aufgabe_aendern", { aufgabe, erledigtAm: "2025-01-11" });
+    expect(day("2025-01-10")).toEqual([]);
+    expect(invoices(app)[0]!.bezahltAm).toBe("2025-01-11");
+    run(app, "aufgabe_oeffnen", { aufgabe });
+    expect(invoices(app)[0]).toMatchObject({ status: "offen", bezahltAm: null });
+    expect(day("2025-01-11")).toEqual([]);
+    run(app, "rechnung_aendern", { rechnung, status: "bezahlt", bezahltAm: "2025-01-13" });
+    expect(tasks()).toMatchObject([{ id: aufgabe, erledigtAm: "2025-01-13" }]);
+    expect(day("2025-01-13")).toHaveLength(1);
+    expect(app.query("aufgaben_lesen", { standSeq: paid.standSeq })).toMatchObject([
+      { id: aufgabe, erledigtAm: "2025-01-10" },
+    ]);
+    expect(() => run(app, "aufgabe_archivieren", { aufgabe })).toThrow(/Rechnung/);
+    expect(() => run(app, "aufgabe_aendern", { aufgabe, titel: "Anderer Titel" })).toThrow(/Rechnung/);
+    run(app, "rechnung_archivieren", { rechnung });
+    expect(tasks()).toEqual([]);
+    expect(day("2025-01-13")).toEqual([]);
+    run(app, "rechnung_wiederherstellen", { rechnung });
+    expect(day("2025-01-13")).toHaveLength(1);
+  });
+
+  it("zeigt direkt bezahlt erfasste Rechnungen ohne Fälligkeit im Tagebuch neben eigenem Text", async () => {
+    const { app, invoice } = await setup();
+    const datum = "2025-06-07";
+    run(app, "tagebuch_schreiben", { datum, text: "Eigenleistung" });
+    invoice({ betrag: 400, status: "bezahlt", bezahltAm: datum });
+    expect(app.query("tagebuch_lesen", { datum })).toMatchObject({
+      eintrag: { text: "Eigenleistung" },
+      aufgaben: [{ status: "erledigt", termin: null }],
+    });
+    expect(app.query("tagebuch_liste", {})).toMatchObject([{ datum, aufgaben: [{ status: "erledigt" }] }]);
+  });
+
   it("rundet halbe Cent in der Prognose für Position und Projekt auf", async () => {
     const app = await openApp();
     run(app, "position_anlegen", { name: "Mauerwerk" });

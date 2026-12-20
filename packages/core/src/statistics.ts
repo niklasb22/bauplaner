@@ -1,3 +1,4 @@
+import { allTasks } from "./paymentTasks.ts";
 // Zahlen zum Datenbestand. Den Speicherbedarf misst der Server.
 import type { State } from "./state.ts";
 import { isHidden } from "./tree.ts";
@@ -35,7 +36,7 @@ export function countEntries(state: State): EntryCount[] {
     count("Positionen", state.positions.values(), (p) => isHidden(state, p)),
     count("Tagebucheinträge", state.diary.values(), flag),
     count("Gesprächsnotizen", state.notes.values(), flag),
-    count("Aufgaben", state.tasks.values(), flag),
+    count("Aufgaben", allTasks(state), flag),
     count(
       "Dokumente und Pläne",
       documents.filter((d) => !isMail(d)),

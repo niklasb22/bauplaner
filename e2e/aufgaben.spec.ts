@@ -1,5 +1,49 @@
 import { expect, test } from "@playwright/test";
 
+test(
+  "Zahlung abhaken, im Tagebuch finden und die Rechnung wieder öffnen",
+  { tag: "@mobil" },
+  async ({ page, request }, info) => {
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
+    const company = `Zahlungstest ${info.project.name}-${info.retry}`;
+    const contact = await request.post("/api/befehle/kontakt_anlegen", { data: { name: company } });
+    const pdf = await request.post("/api/dateien", {
+      multipart: {
+        datei: {
+          name: "beleg.pdf",
+          mimeType: "application/pdf",
+          buffer: Buffer.from("%PDF-1.4\n% Zahlungstest\n%%EOF"),
+        },
+      },
+    });
+    const invoice = await request.post("/api/befehle/rechnung_erfassen", {
+      data: {
+        kontakt: (await contact.json()).id,
+        datei: (await pdf.json()).hash,
+        nummer: "ZA-77",
+        betrag: 321,
+        faellig: today,
+      },
+    });
+    expect(invoice.ok(), await invoice.text()).toBe(true);
+    const { id } = await invoice.json();
+    await page.goto("/aufgaben");
+    await page.getByRole("checkbox", { name: /Rechnung bezahlen.*ZA-77/ }).click();
+    await expect(page.getByRole("checkbox", { name: /Rechnung bezahlt.*ZA-77/ })).toBeChecked();
+    await page.goto(`/tagebuch/${today}`);
+    await page.getByRole("button", { name: /Rechnung bezahlt.*ZA-77/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("link", { name: "Rechnung öffnen" }).click();
+    await expect(page).toHaveURL(new RegExp(`/kosten\\?rechnung=${id}`));
+    await expect(dialog.getByRole("radio", { name: "bezahlt" })).toBeChecked();
+    await page.goto(`/tagebuch/${today}`);
+    await page.getByRole("checkbox", { name: /Rechnung bezahlt.*ZA-77/ }).click();
+    await expect(page.getByRole("checkbox", { name: /Rechnung bezahlen.*ZA-77/ })).not.toBeChecked();
+    await page.goto(`/kosten?rechnung=${id}`);
+    await expect(dialog.getByRole("radio", { name: "offen" })).toBeChecked();
+  },
+);
+
 test("Aufgabe anlegen, im Tagebuch abhaken", { tag: "@mobil" }, async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

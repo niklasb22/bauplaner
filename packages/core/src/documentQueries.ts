@@ -5,6 +5,7 @@ import { positionRef } from "./commands/shared.ts";
 import { type DiaryHit, mentionsOf } from "./diary.ts";
 import { baseSubject, contactsOfMail, mailThreads } from "./mail.ts";
 import { formatCents } from "./money.ts";
+import { allTasks } from "./paymentTasks.ts";
 import type { ReferenceKind } from "./references.ts";
 import { defineQuery, type Query } from "./registry.ts";
 import { standFields } from "./stand.ts";
@@ -251,7 +252,7 @@ export function referenceTargets(state: State): ReferenceTarget[] {
         .join(" › "),
       archiviert: wikiHidden(state, p),
     })),
-    ...[...state.tasks.values()].map((t) => ({
+    ...[...allTasks(state)].map((t) => ({
       art: "aufgabe" as const,
       id: t.id,
       name: t.title,

@@ -9,7 +9,7 @@ export function TaskCard({
   disabled,
   onOpen,
 }: {
-  task: { id: string; titel: string };
+  task: { id: string; titel: string; version: number };
   done: boolean;
   detail: string;
   /** Farbe der Zeile darunter, etwa für Überfälliges. */

@@ -53,6 +53,7 @@ const toDraft = (t: TaskDetail) => ({
 function Form({ task }: { task: TaskDetail }) {
   const historic = useStand() !== undefined;
   const readOnly = historic || task.archiviert;
+  const payment = Boolean(task.rechnungId);
   const form = useDraft(
     task,
     (t) => t.version,
@@ -84,11 +85,26 @@ function Form({ task }: { task: TaskDetail }) {
   return (
     <Stack>
       {task.archiviert && <Alert>Diese Aufgabe ist archiviert.</Alert>}
-      <TaskCheckbox task={task} done={task.erledigtAm !== null} label="Erledigt" disabled={readOnly} />
+      {payment && (
+        <>
+          <Title order={4}>{task.titel}</Title>
+          <Text size="sm" c="dimmed">
+            {task.termin && `Fällig am ${formatDate(task.termin)}. `}
+            Abhaken markiert die Rechnung als bezahlt. Beim Wiederöffnen wird sie wieder offen.
+          </Text>
+          <Markdown text={task.beschreibung} />
+        </>
+      )}
+      <TaskCheckbox
+        task={task}
+        done={task.erledigtAm !== null}
+        label={payment ? "Rechnung bezahlt" : "Erledigt"}
+        disabled={readOnly}
+      />
       <Stack component="form" onSubmit={submit}>
         {task.erledigtAm && (
           <DateInput
-            label="Erledigt am"
+            label={payment ? "Bezahlt am" : "Erledigt am"}
             valueFormat="DD.MM.YYYY"
             maxDate={berlinDate()}
             disabled={readOnly}
@@ -106,63 +122,67 @@ function Form({ task }: { task: TaskDetail }) {
             }
           />
         )}
-        <TextInput
-          label="Titel"
-          required
-          disabled={readOnly}
-          value={draft.titel}
-          onChange={(e) => set("titel", e.target.value)}
-        />
-        <DateInput
-          label="Zieltermin"
-          valueFormat="DD.MM.YYYY"
-          clearable
-          disabled={readOnly}
-          value={draft.termin}
-          onChange={(value) => set("termin", value)}
-        />
-        <Select
-          label="Position"
-          placeholder="Keine Position"
-          searchable
-          clearable
-          disabled={readOnly}
-          data={positionData}
-          value={draft.position}
-          onChange={(value) => set("position", value)}
-        />
-        <ContactSelect
-          label="Kontakt"
-          disabled={readOnly}
-          value={draft.kontakt}
-          onChange={(value) => set("kontakt", value)}
-        />
-        {!readOnly && (
-          <SegmentedControl
-            value={writing ? "schreiben" : "lesen"}
-            onChange={(value) => setWriting(value === "schreiben")}
-            data={[
-              { value: "lesen", label: "Lesen" },
-              { value: "schreiben", label: "Schreiben" },
-            ]}
-          />
-        )}
-        {writing && !readOnly ? (
-          <MarkdownEditor
-            label="Beschreibung"
-            value={draft.beschreibung}
-            onChange={(value) => set("beschreibung", value)}
-          />
-        ) : (
-          <Card withBorder>
-            {draft.beschreibung ? (
-              <Markdown text={draft.beschreibung} />
-            ) : (
-              <Text c="dimmed">Keine Beschreibung.</Text>
+        {!payment && (
+          <>
+            <TextInput
+              label="Titel"
+              required
+              disabled={readOnly}
+              value={draft.titel}
+              onChange={(e) => set("titel", e.target.value)}
+            />
+            <DateInput
+              label="Zieltermin"
+              valueFormat="DD.MM.YYYY"
+              clearable
+              disabled={readOnly}
+              value={draft.termin}
+              onChange={(value) => set("termin", value)}
+            />
+            <Select
+              label="Position"
+              placeholder="Keine Position"
+              searchable
+              clearable
+              disabled={readOnly}
+              data={positionData}
+              value={draft.position}
+              onChange={(value) => set("position", value)}
+            />
+            <ContactSelect
+              label="Kontakt"
+              disabled={readOnly}
+              value={draft.kontakt}
+              onChange={(value) => set("kontakt", value)}
+            />
+            {!readOnly && (
+              <SegmentedControl
+                value={writing ? "schreiben" : "lesen"}
+                onChange={(value) => setWriting(value === "schreiben")}
+                data={[
+                  { value: "lesen", label: "Lesen" },
+                  { value: "schreiben", label: "Schreiben" },
+                ]}
+              />
             )}
-          </Card>
+            {writing && !readOnly ? (
+              <MarkdownEditor
+                label="Beschreibung"
+                value={draft.beschreibung}
+                onChange={(value) => set("beschreibung", value)}
+              />
+            ) : (
+              <Card withBorder>
+                {draft.beschreibung ? (
+                  <Markdown text={draft.beschreibung} />
+                ) : (
+                  <Text c="dimmed">Keine Beschreibung.</Text>
+                )}
+              </Card>
+            )}
+          </>
         )}
-        {!readOnly && (
+        {!readOnly && (!payment || task.erledigtAm) && (
           <SaveBar
             dirty={form.dirty}
             pending={save.isPending}
@@ -187,7 +207,7 @@ function Form({ task }: { task: TaskDetail }) {
         </Anchor>
       ))}
       <WikiLinks pages={task.wissen} />
-      {!historic && (
+      {!historic && !payment && (
         <Button
           variant="subtle"
           color={task.archiviert ? "blue" : "red"}
