@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.3.0](https://github.com/niklasb22/bauplaner/compare/v1.2.0...v1.3.0) (2026-12-22)
+
+
+### Neu
+
+* **dokumente:** Rechnungen gemeinsam mit Angeboten und weiteren Dokumenten verwalten ([#15](https://github.com/niklasb22/bauplaner/issues/15)) ([074cec9](https://github.com/niklasb22/bauplaner/commit/074cec904c16633986ab50b52f14da6cbc2adb7c))
+* **kosten:** Rechnungszahlungen mit Aufgaben und Bautagebuch verknüpfen ([#17](https://github.com/niklasb22/bauplaner/issues/17)) ([8d8196c](https://github.com/niklasb22/bauplaner/commit/8d8196c40c9600abfb96fdf8706f200b1a55eeaa))
+* **suche:** Auswahllisten und Verweise mit fehlertoleranter Suche filtern ([#16](https://github.com/niklasb22/bauplaner/issues/16)) ([a9c068e](https://github.com/niklasb22/bauplaner/commit/a9c068e9c7371cb93f5a241dc28533c6ff8f2e83))
+
+
+### Behoben
+
+* **kosten:** Halbe Cent in der Kostenprognose korrekt aufrunden ([#14](https://github.com/niklasb22/bauplaner/issues/14)) ([c73fbf3](https://github.com/niklasb22/bauplaner/commit/c73fbf3ef46e5866fd4c5fb57f9310342e953e05))
+
+
+### Abhängigkeiten
+
+* **docker:** Build und Laufzeit auf Node 26 LTS aktualisieren ([#5](https://github.com/niklasb22/bauplaner/issues/5)) ([1d9dd89](https://github.com/niklasb22/bauplaner/commit/1d9dd899d7fb5215a319915d42a4335cd278c24e))
+* **npm:** Bump @biomejs/biome from 2.6.10 to 2.6.11 ([#7](https://github.com/niklasb22/bauplaner/issues/7)) ([7d811bf](https://github.com/niklasb22/bauplaner/commit/7d811bf66f30e9b459a9e156cbe70323c728c4f5))
+* **npm:** Bump @fastify/compress from 9.3.1 to 9.4.2 ([#10](https://github.com/niklasb22/bauplaner/issues/10)) ([7d561e1](https://github.com/niklasb22/bauplaner/commit/7d561e1a326e066a8fdd59a8726915a06ce9abd3))
+* **npm:** Bump @tabler/icons-react from 3.57.0 to 3.59.0 ([#9](https://github.com/niklasb22/bauplaner/issues/9)) ([d3ce40e](https://github.com/niklasb22/bauplaner/commit/d3ce40eb6bbcd7cd8ea0b7726260281c726390be))
+* **npm:** Bump @types/node from 24.19.5 to 26.6.12 ([#11](https://github.com/niklasb22/bauplaner/issues/11)) ([8c5e80d](https://github.com/niklasb22/bauplaner/commit/8c5e80d0334c7dcc773bc0bb61a56342222961ff))
+* **npm:** Bump @types/react from 19.3.3 to 19.3.4 ([#6](https://github.com/niklasb22/bauplaner/issues/6)) ([44b8a5b](https://github.com/niklasb22/bauplaner/commit/44b8a5b8b850956a95d2060696705253204fa59e))
+* **npm:** Bump croner from 11.1.0 to 11.2.0 ([#19](https://github.com/niklasb22/bauplaner/issues/19)) ([9af95bc](https://github.com/niklasb22/bauplaner/commit/9af95bc0a42d460df7192187fec1f1ff5961fc3e))
+
 ## [1.2.0](https://github.com/niklasb22/bauplaner/compare/v1.1.0...v1.2.0) (2026-12-20)
 
 
