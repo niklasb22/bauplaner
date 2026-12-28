@@ -12,7 +12,7 @@
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/lang-markdown": "^6.5.3",
     "@codemirror/view": "^6.44.3",
-    "@mantine/core": "^9.9.1",
+    "@mantine/core": "^9.9.2",
     "@mantine/dates": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
     "@svar-ui/react-gantt": "^2.8.5",
